@@ -61,13 +61,13 @@
         "strokeSubtle": { "$type": "color", "$value": "#2a221d" },
         "stroke": { "$type": "color", "$value": "#392e27" },
         "strokeControl": { "$type": "color", "$value": "#7d6b5d" },
-        "accent": { "$type": "color", "$value": "#d9623b" },
-        "danger": { "$type": "color", "$value": "#e46b47" },
-        "dangerSolid": { "$type": "color", "$value": "#b64223" },
+        "accent": { "$type": "color", "$value": "#be4a28" },
+        "danger": { "$type": "color", "$value": "#c44a2a" },
+        "dangerSolid": { "$type": "color", "$value": "#942b14" },
         "dangerOnSolid": { "$type": "color", "$value": "#f5efe6" },
-        "warning": { "$type": "color", "$value": "#e0a238" },
-        "success": { "$type": "color", "$value": "#64ad7e" },
-        "info": { "$type": "color", "$value": "#63a3d8" }
+        "warning": { "$type": "color", "$value": "#b87d1c" },
+        "success": { "$type": "color", "$value": "#55873e" },
+        "info": { "$type": "color", "$value": "#3e76a0" }
       }
     },
     "day": {
@@ -86,13 +86,13 @@
         "strokeSubtle": { "$type": "color", "$value": "#d7c7ae" },
         "stroke": { "$type": "color", "$value": "#c3b095" },
         "strokeControl": { "$type": "color", "$value": "#7c6c58" },
-        "accent": { "$type": "color", "$value": "#9c670d" },
-        "danger": { "$type": "color", "$value": "#b84422" },
-        "dangerSolid": { "$type": "color", "$value": "#a93d1d" },
+        "accent": { "$type": "color", "$value": "#965f0b" },
+        "danger": { "$type": "color", "$value": "#8f2812" },
+        "dangerSolid": { "$type": "color", "$value": "#84230e" },
         "dangerOnSolid": { "$type": "color", "$value": "#f7efe0" },
-        "warning": { "$type": "color", "$value": "#99650f" },
-        "success": { "$type": "color", "$value": "#3d6e2e" },
-        "info": { "$type": "color", "$value": "#2a6292" }
+        "warning": { "$type": "color", "$value": "#915c0a" },
+        "success": { "$type": "color", "$value": "#36541c" },
+        "info": { "$type": "color", "$value": "#1f4d6e" }
       }
     },
     "bluehour": {
@@ -111,13 +111,13 @@
         "strokeSubtle": { "$type": "color", "$value": "#1d2f39" },
         "stroke": { "$type": "color", "$value": "#29404d" },
         "strokeControl": { "$type": "color", "$value": "#547687" },
-        "accent": { "$type": "color", "$value": "#5ea3db" },
-        "danger": { "$type": "color", "$value": "#e67050" },
-        "dangerSolid": { "$type": "color", "$value": "#b34224" },
+        "accent": { "$type": "color", "$value": "#3f77a1" },
+        "danger": { "$type": "color", "$value": "#c44a2c" },
+        "dangerSolid": { "$type": "color", "$value": "#8f2812" },
         "dangerOnSolid": { "$type": "color", "$value": "#edf3f1" },
-        "warning": { "$type": "color", "$value": "#deb044" },
-        "success": { "$type": "color", "$value": "#58b583" },
-        "info": { "$type": "color", "$value": "#62a8e2" }
+        "warning": { "$type": "color", "$value": "#b37d1b" },
+        "success": { "$type": "color", "$value": "#4d804c" },
+        "info": { "$type": "color", "$value": "#417ca6" }
       }
     }
   }

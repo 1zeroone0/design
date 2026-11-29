@@ -37,9 +37,9 @@ var (
 		SurfaceSubtle: "#1d1714", SurfaceRaised: "#231c18",
 		Content: "#ede8df", ContentSec: "#b9afa2", Meta: "#988d7f",
 		StrokeSubtle: "#2a221d", Stroke: "#392e27", StrokeControl: "#7d6b5d",
-		Accent: "#d9623b", Danger: "#e46b47",
-		DangerSolid: "#b64223", DangerOnSolid: "#f5efe6",
-		Warning: "#e0a238", Success: "#64ad7e", Info: "#63a3d8",
+		Accent: "#be4a28", Danger: "#c44a2a",
+		DangerSolid: "#942b14", DangerOnSolid: "#f5efe6",
+		Warning: "#b87d1c", Success: "#55873e", Info: "#3e76a0",
 	}
 	Day = PhasePalette{
 		Name: "day", Label: "Day", IsDark: false,
@@ -47,9 +47,9 @@ var (
 		SurfaceSubtle: "#e2d3bc", SurfaceRaised: "#f7efe0",
 		Content: "#1e1a16", ContentSec: "#50463c", Meta: "#63574a",
 		StrokeSubtle: "#d7c7ae", Stroke: "#c3b095", StrokeControl: "#7c6c58",
-		Accent: "#9c670d", Danger: "#b84422",
-		DangerSolid: "#a93d1d", DangerOnSolid: "#f7efe0",
-		Warning: "#99650f", Success: "#3d6e2e", Info: "#2a6292",
+		Accent: "#965f0b", Danger: "#8f2812",
+		DangerSolid: "#84230e", DangerOnSolid: "#f7efe0",
+		Warning: "#915c0a", Success: "#36541c", Info: "#1f4d6e",
 	}
 	Bluehour = PhasePalette{
 		Name: "bluehour", Label: "Blue hour", IsDark: true,
@@ -57,8 +57,8 @@ var (
 		SurfaceSubtle: "#132027", SurfaceRaised: "#192a33",
 		Content: "#e8eeec", ContentSec: "#aac0c6", Meta: "#88a2aa",
 		StrokeSubtle: "#1d2f39", Stroke: "#29404d", StrokeControl: "#547687",
-		Accent: "#5ea3db", Danger: "#e67050",
-		DangerSolid: "#b34224", DangerOnSolid: "#edf3f1",
-		Warning: "#deb044", Success: "#58b583", Info: "#62a8e2",
+		Accent: "#3f77a1", Danger: "#c44a2c",
+		DangerSolid: "#8f2812", DangerOnSolid: "#edf3f1",
+		Warning: "#b37d1b", Success: "#4d804c", Info: "#417ca6",
 	}
 )

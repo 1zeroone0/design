@@ -32,13 +32,13 @@ export const PHASES = {
       "strokeSubtle": "#2a221d",
       "stroke": "#392e27",
       "strokeControl": "#7d6b5d",
-      "accent": "#d9623b",
-      "danger": "#e46b47",
-      "dangerSolid": "#b64223",
+      "accent": "#be4a28",
+      "danger": "#c44a2a",
+      "dangerSolid": "#942b14",
       "dangerOnSolid": "#f5efe6",
-      "warning": "#e0a238",
-      "success": "#64ad7e",
-      "info": "#63a3d8"
+      "warning": "#b87d1c",
+      "success": "#55873e",
+      "info": "#3e76a0"
     }
   },
   "day": {
@@ -57,13 +57,13 @@ export const PHASES = {
       "strokeSubtle": "#d7c7ae",
       "stroke": "#c3b095",
       "strokeControl": "#7c6c58",
-      "accent": "#9c670d",
-      "danger": "#b84422",
-      "dangerSolid": "#a93d1d",
+      "accent": "#965f0b",
+      "danger": "#8f2812",
+      "dangerSolid": "#84230e",
       "dangerOnSolid": "#f7efe0",
-      "warning": "#99650f",
-      "success": "#3d6e2e",
-      "info": "#2a6292"
+      "warning": "#915c0a",
+      "success": "#36541c",
+      "info": "#1f4d6e"
     }
   },
   "bluehour": {
@@ -82,13 +82,13 @@ export const PHASES = {
       "strokeSubtle": "#1d2f39",
       "stroke": "#29404d",
       "strokeControl": "#547687",
-      "accent": "#5ea3db",
-      "danger": "#e67050",
-      "dangerSolid": "#b34224",
+      "accent": "#3f77a1",
+      "danger": "#c44a2c",
+      "dangerSolid": "#8f2812",
       "dangerOnSolid": "#edf3f1",
-      "warning": "#deb044",
-      "success": "#58b583",
-      "info": "#62a8e2"
+      "warning": "#b37d1b",
+      "success": "#4d804c",
+      "info": "#417ca6"
     }
   }
 } as const;
