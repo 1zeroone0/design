@@ -4,23 +4,19 @@ Reusable, brand-agnostic UI infrastructure for **Web GUIs** and **Terminal UIs (
 
 <img src="assets/grammar.svg" width="880" alt="Architecture of design: W3C DTCG 2025.10 base tokens, optional 1-file brand overrides, and the closed 5-state contract compile through build-tokens.mjs and check.mjs (162 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens, terminal themes) consumed by Web GUIs and Developer TUIs and gated downstream by audit.mjs.">
 
-The operational **Web GUI** ([`specimens/workbench.html`](specimens/workbench.html)) separates surfaces with calibrated ceramic tonal stepping, a proportional Ledger Rail where the status bar *is* the filter strip, and a live `Agents` departures board:
+The operational **Web GUI** ([`specimens/workbench.html`](specimens/workbench.html)) separates surfaces with calibrated ceramic tonal stepping, a proportional Ledger Rail where the status bar *is* the filter strip, and a live `Agents` departures board — shown across **Dusk**, **Day**, and **Blue Hour** (with the non-locking 5-slot Inspector open):
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/workbench-dusk.png">
-  <img src="assets/workbench-day.png" width="880" alt="Operational Web GUI specimen showing ceramic tonal stepping, the proportional Ledger Rail, the live Agents departures board, and continuous physical status walls for Error and Blocked groups.">
-</picture>
+<img src="assets/workbench-dusk.png" width="880" alt="Operational Web GUI in Dusk: ceramic tonal stepping, proportional Ledger Rail, live Agents departures board, and continuous physical status walls.">
 
-Selecting any record opens the non-locking **5-slot Universal Inspector** live beside the collection — shown here in **Blue Hour**:
+<img src="assets/workbench-day.png" width="880" alt="Operational Web GUI in Day (light ground): warm parchment ceramic surfaces with deep Southwest mineral status walls and WCAG 2.2 AA contrast.">
 
 <img src="assets/workbench-bluehour.png" width="880" alt="Operational Web GUI in Blue Hour with a record open in the non-locking side-by-side 5-slot Universal Inspector (Header + Stepper, Identity & State, 2x2 Facts, Action Gate, and Activity).">
 
-The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) carries the exact same 5-state contract (`error` → `blocked` → `working` → `done` → `idle`) in pure host-respecting ANSI-16 and `Commit Mono` with `OSC 7501/7577` wire signals:
+The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) carries the exact same 5-state contract (`error` → `blocked` → `working` → `done` → `idle`) in pure host-respecting ANSI-16 and `Commit Mono` with `OSC 7501/7577` wire signals — shown in **Blue Hour** and **Day**:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/terminal-bluehour.png">
-  <img src="assets/terminal-day.png" width="880" alt="Developer TUI specimen running in pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille utilization sparklines, and a 5-slot inspector.">
-</picture>
+<img src="assets/terminal-bluehour.png" width="880" alt="Developer TUI in Blue Hour: pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille sparklines, and 5-slot inspector.">
+
+<img src="assets/terminal-day.png" width="880" alt="Developer TUI in Day (light ground): pure ANSI-16 host-respecting light theme with Commit Mono and physical Unicode status stems.">
 
 A personal editorial expression built on the same tokens — five solar phases and an atmospheric monument, kept strictly separate from the operational grammar — is live at [roone.dev](https://roone.dev).
 
