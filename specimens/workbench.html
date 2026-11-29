@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Inbox · Iris</title>
+<title>Inbox · Folio</title>
 <script>
 (function () {
   var d = document.documentElement;
@@ -25,8 +25,8 @@
 
   var savedPhase = '', savedDensity = '';
   try {
-    savedPhase = (localStorage.getItem('iris-phase') || '').toLowerCase();
-    savedDensity = (localStorage.getItem('iris-density') || '').toLowerCase();
+    savedPhase = (localStorage.getItem('folio-phase') || '').toLowerCase();
+    savedDensity = (localStorage.getItem('folio-density') || '').toLowerCase();
   } catch (e) {}
 
   var phase = validPhases[rawPhase] ? rawPhase : (validPhases[savedPhase] ? savedPhase : 'dusk');
@@ -3433,7 +3433,7 @@ html[data-density="compact"] .t-title small { display: none; }
       <button class="brand-btn" id="btn-phase" data-act="phase" aria-label="Cycle daylight phase">
         <span class="pupil-ring" aria-hidden="true"><span class="pupil-dot"></span></span>
         <span class="brand-copy">
-          <span class="brand-name disp">Iris</span>
+          <span class="brand-name disp">Folio</span>
           <span class="brand-phase-row">
             <span class="phase-dots" aria-hidden="true"><i data-p="dusk"></i><i data-p="day"></i><i data-p="bluehour"></i></span>
             <span class="brand-phase" id="phase-label">Dusk</span>
@@ -4022,7 +4022,7 @@ html[data-density="compact"] .t-title small { display: none; }
         { at: '20m ago', duration: '420ms', status: 'Blocked', text: 'Proposed release for INV-2041 ($48,200.00) — gated by FIN-PAY-07' },
         { at: '1d ago', duration: '285ms', status: 'Done', text: 'Settled INV-2029 (Harrow Logistics, $7,820.00)' }
       ],
-      source: '// kernel/agents/pay_reconciler.rs\n#[iris::agent(runtime = "rust", owner = "S. Lindholm")]\npub fn reconcile(ctx: &SyscallCtx, inv: InvoiceId) -> Result<Outcome> {\n    let doc = ctx.call("invoices.read", inv)?;\n    let matched = ctx.call("po.match", doc.po_id)?;\n    if matched.variance_cents == 0 {\n        return ctx.call_gated("payments.propose", doc, Threshold::Usd(25_000));\n    }\n    Ok(Outcome::FlagVariance(matched))\n}'
+      source: '// kernel/agents/pay_reconciler.rs\n#[folio::agent(runtime = "rust", owner = "S. Lindholm")]\npub fn reconcile(ctx: &SyscallCtx, inv: InvoiceId) -> Result<Outcome> {\n    let doc = ctx.call("invoices.read", inv)?;\n    let matched = ctx.call("po.match", doc.po_id)?;\n    if matched.variance_cents == 0 {\n        return ctx.call_gated("payments.propose", doc, Threshold::Usd(25_000));\n    }\n    Ok(Outcome::FlagVariance(matched))\n}'
     },
     {
       id: 'AGT-02',
@@ -4046,7 +4046,7 @@ html[data-density="compact"] .t-title small { display: none; }
         { at: '4m ago', duration: '240ms', status: 'Working', text: 'Drafted ETA update for SUP-5131 (Tabor Controls)' },
         { at: '2h 5m ago', duration: '195ms', status: 'Blocked', text: 'Routed REQ-879 dock choice to S. Lindholm' }
       ],
-      source: '-- scripts/vendor_triage.lua\nlocal iris = require("iris.syscall")\n\nfunction on_thread(thread)\n  local doc = iris.call("support.read", { id = thread.id })\n  if doc.kind == "Auth" then\n    return iris.block("SEC-TOK-01", "Blocked on OAuth scope refresh")\n  end\n  iris.call("support.draft", { id = doc.id, tone = "direct" })\nend'
+      source: '-- scripts/vendor_triage.lua\nlocal folio = require("folio.syscall")\n\nfunction on_thread(thread)\n  local doc = folio.call("support.read", { id = thread.id })\n  if doc.kind == "Auth" then\n    return folio.block("SEC-TOK-01", "Blocked on OAuth scope refresh")\n  end\n  folio.call("support.draft", { id = doc.id, tone = "direct" })\nend'
     },
     {
       id: 'AGT-03',
@@ -4092,7 +4092,7 @@ html[data-density="compact"] .t-title small { display: none; }
         { at: '1h ago', duration: '88ms', status: 'Done', text: 'Verified dual-control log for ACH batch #904' },
         { at: '3h ago', duration: '95ms', status: 'Done', text: 'Confirmed SEC-TOK-01 expiry lock on Redwood Drayage' }
       ],
-      source: '// kernel/agents/policy_guard.rs\n#[iris::agent(runtime = "rust", schedule = "every 15m")]\npub fn audit(ctx: &SyscallCtx) -> Result<AuditReport> {\n    let grants = ctx.call("entitlements.audit", ())?;\n    ctx.call("approvals.verify", grants.window_hours(24))\n}'
+      source: '// kernel/agents/policy_guard.rs\n#[folio::agent(runtime = "rust", schedule = "every 15m")]\npub fn audit(ctx: &SyscallCtx) -> Result<AuditReport> {\n    let grants = ctx.call("entitlements.audit", ())?;\n    ctx.call("approvals.verify", grants.window_hours(24))\n}'
     },
     {
       id: 'AGT-05',
@@ -4115,7 +4115,7 @@ html[data-density="compact"] .t-title small { display: none; }
         { at: '2h ago', duration: '640ms', status: 'Done', text: 'Attached BOL #8821 to INV-2044' },
         { at: '5h ago', duration: '580ms', status: 'Done', text: 'Synced inbound pallet count for SKU-70290' }
       ],
-      source: '-- scripts/carrier_sync.lua\nlocal iris = require("iris.syscall")\n\nfunction sync_carrier(carrier)\n  local events = iris.call("shipments.read", { carrier = carrier, timeout_ms = 5000 })\n  for _, ev in ipairs(events) do\n    iris.call("invoices.attach", { bol = ev.bol, invoice = ev.invoice_id })\n  end\nend'
+      source: '-- scripts/carrier_sync.lua\nlocal folio = require("folio.syscall")\n\nfunction sync_carrier(carrier)\n  local events = folio.call("shipments.read", { carrier = carrier, timeout_ms = 5000 })\n  for _, ev in ipairs(events) do\n    folio.call("invoices.attach", { bol = ev.bol, invoice = ev.invoice_id })\n  end\nend'
     }
   ];
 
@@ -4620,7 +4620,7 @@ html[data-density="compact"] .t-title small { display: none; }
       ? 'Plug-in programs operating on the kernel syscall table.'
       : MODULES[state.view].lede;
 
-    document.title = title + ' · Iris';
+    document.title = title + ' · Folio';
     $('#view-title').textContent = title;
     $('#view-lede').textContent = lede;
     $('#btn-plug-agent').hidden = !isAgents;
@@ -5230,7 +5230,7 @@ html[data-density="compact"] .t-title small { display: none; }
             '<div class="field"><label for="ag-owner">Delegating owner</label><select id="ag-owner"><option>S. Lindholm</option><option>D. Okafor</option><option>R. Kowalski</option><option>T. Morales</option></select></div>' +
             '<div class="field"><label for="ag-gate">Human gate rule (optional)</label><input id="ag-gate" placeholder="e.g. gate > $10,000.00" autocomplete="off"></div>' +
             '<div class="field"><label>Declared syscall scopes</label><div class="scope-checks">' + scopeHtml + '</div></div>' +
-            '<div class="field"><label for="ag-src">Lua script or manifest</label><textarea id="ag-src">-- Attached Iris kernel program\nlocal iris = require("iris.syscall")\n\nfunction run(ctx)\n  return iris.call("invoices.read", ctx)\nend</textarea></div>' +
+            '<div class="field"><label for="ag-src">Lua script or manifest</label><textarea id="ag-src">-- Attached Folio kernel program\nlocal folio = require("folio.syscall")\n\nfunction run(ctx)\n  return folio.call("invoices.read", ctx)\nend</textarea></div>' +
             '<div class="btn-row">' +
               '<button type="submit" class="btn is-primary">Attach agent</button>' +
               '<button type="button" class="btn" data-act="close-detail">Cancel</button>' +
@@ -5582,7 +5582,7 @@ html[data-density="compact"] .t-title small { display: none; }
   function setDensity(next) {
     if (next !== 'comfortable' && next !== 'compact') return;
     root.setAttribute('data-density', next);
-    try { localStorage.setItem('iris-density', next); } catch (e) {}
+    try { localStorage.setItem('folio-density', next); } catch (e) {}
     syncUrl();
     renderChrome();
   }
@@ -5591,7 +5591,7 @@ html[data-density="compact"] .t-title small { display: none; }
     var cur = root.getAttribute('data-phase') || 'dusk';
     var next = PHASES[(PHASES.indexOf(cur) + 1) % PHASES.length];
     root.setAttribute('data-phase', next);
-    try { localStorage.setItem('iris-phase', next); } catch (e) {}
+    try { localStorage.setItem('folio-phase', next); } catch (e) {}
     var btn = $('#btn-phase');
     btn.classList.remove('blink');
     void btn.offsetWidth;
@@ -5876,7 +5876,7 @@ html[data-density="compact"] .t-title small { display: none; }
       var targetPhase = phaseBtn.getAttribute('data-set-phase');
       if (PHASES.indexOf(targetPhase) !== -1) {
         root.setAttribute('data-phase', targetPhase);
-        try { localStorage.setItem('iris-phase', targetPhase); } catch (err) {}
+        try { localStorage.setItem('folio-phase', targetPhase); } catch (err) {}
         syncUrl();
         renderChrome();
       }

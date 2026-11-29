@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>coda</title>
+<title>rack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -534,7 +534,7 @@
       <!-- Harness -->
       <header class="harness" aria-label="Preview controls">
         <div class="harness-left">
-          <span class="harness-wordmark">coda</span>
+          <span class="harness-wordmark">rack</span>
           <div class="phase-dots" role="group" aria-label="Phase">
             <button type="button" class="phase-dot" data-set-phase="dusk" title="dusk" aria-label="dusk"></button>
             <button type="button" class="phase-dot" data-set-phase="day" title="day" aria-label="day"></button>
@@ -555,18 +555,18 @@
         </div>
       </header>
 
-      <section class="rex-window" aria-label="Rex terminal running Coda">
+      <section class="rex-window" aria-label="Rex terminal running Rack">
         <!-- Tab bar -->
         <div class="rex-tabbar">
           <div class="rex-tabs">
             <div class="rex-tab active" id="rex-tab-active">
               <span class="rex-tab-glyph a1 b" id="rex-tab-glyph">┆</span>
-              <span class="rex-tab-title" id="rex-tab-title">coda top</span>
+              <span class="rex-tab-title" id="rex-tab-title">rack top</span>
               <span class="rex-tab-badge a1" id="rex-tab-badge">error sbx-2e91</span>
             </div>
             <div class="rex-tab secondary">
               <span class="rex-tab-glyph d">◦</span>
-              <span>zsh  ~/work/coda</span>
+              <span>zsh  ~/work/rack</span>
             </div>
           </div>
         </div>
@@ -579,7 +579,7 @@
         </div>
 
         <!-- Grid -->
-        <div class="term-wrap" id="term-wrap" tabindex="0" aria-label="Coda terminal grid">
+        <div class="term-wrap" id="term-wrap" tabindex="0" aria-label="Rack terminal grid">
           <div class="term-grid" id="term-grid" role="application"></div>
         </div>
       </section>
@@ -885,8 +885,8 @@
         tps: '0 t/s',
         burn: 24.60,
         uptime: '14m',
-        delegate: '◇ coda-deploy',
-        delegatePlain: 'agent:coda-deploy',
+        delegate: '◇ rack-deploy',
+        delegatePlain: 'agent:rack-deploy',
         digest: 'sha256:4f88c0e1',
         prevDigest: 'sha256:3d71a9b0',
         progress: 0.35,
@@ -901,7 +901,7 @@
           ['14:10:04', 'info', 'efa   fabric=verified  bw=3.2tbps  gpus=8xh100'],
           ['14:11:37', 'info', 'ecr   pull  img=trt-llm-llama4-fp8'],
           ['14:12:02', 'warn', 'ecr   auth token expired  status=401'],
-          ['14:12:03', 'warn', 'coda  state=blocked  kind=auth  grant=qk4m-9x2p'],
+          ['14:12:03', 'warn', 'rack  state=blocked  kind=auth  grant=qk4m-9x2p'],
           ['14:12:03', 'info', 'hint  press [a] refresh aws-sso or [x] suspend']
         ]
       },
@@ -927,8 +927,8 @@
         detail: 'serving batch queue (12 req/s), kv-cache 81% warm',
         spark: [64, 68, 72, 75, 79, 84, 86, 88, 91, 89, 93, 92, 90, 94, 91, 92, 95, 92, 93, 92],
         logs: [
-          ['14:15:11', 'info', 'boot  coda-agentd=0.9.2  kernel=6.8.0-aws'],
-          ['14:16:04', 'info', 'iam   nitro attestation ok  role=coda-runner'],
+          ['14:15:11', 'info', 'boot  rack-agentd=0.9.2  kernel=6.8.0-aws'],
+          ['14:16:04', 'info', 'iam   nitro attestation ok  role=rack-runner'],
           ['14:16:48', 'info', 'cuda  driver=560.35  gpu=1xa10g  vram=24gib'],
           ['14:17:22', 'info', 'wg0   peer=10.42.9.20/32  handshake=ok'],
           ['14:18:02', 'info', 'ec2   instance=g5.2xlarge  az=us-west-2a'],
@@ -980,7 +980,7 @@
         blockedKind: null,
         region: 'us-west-2',
         instance: 'g5.4xlarge',
-        runtime: 'coda-eval-harness',
+        runtime: 'rack-eval-harness',
         gpu: 0,
         vramUsed: 0.0,
         vramTotal: 24.0,
@@ -1000,7 +1000,7 @@
           ['11:52:40', 'info', 'eval  done=240/480  pass@1=90.8%'],
           ['13:18:05', 'info', 'eval  done=480/480  aggregating traces'],
           ['13:20:11', 'ok',   'eval  passed=439/480  pass@1=91.4%  exit=0'],
-          ['13:20:12', 'info', 's3    uploaded  uri=s3://coda-eval/run-94.jsonl'],
+          ['13:20:12', 'info', 's3    uploaded  uri=s3://rack-eval/run-94.jsonl'],
           ['13:20:45', 'ok',   'ec2   instance stopped  burn=—']
         ]
       },
@@ -1027,8 +1027,8 @@
         spark: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         logs: [
           ['09:10:02', 'info', 'sccache  listen=10.42.8.14:4226  mem=32gib'],
-          ['11:44:21', 'info', 'sccache  hits=318  target=coda-cli-release'],
-          ['13:50:00', 'info', 'coda     state=idle  hint=press [u] to wake']
+          ['11:44:21', 'info', 'sccache  hits=318  target=rack-cli-release'],
+          ['13:50:00', 'info', 'rack     state=idle  hint=press [u] to wake']
         ]
       }
     ];
@@ -1039,7 +1039,7 @@
     return [
       {
         id: 'agt-deploy',
-        name: '◇ coda-deploy',
+        name: '◇ rack-deploy',
         runtime: 'built-in · rust',
         state: 'blocked',
         blockedKind: 'auth',
@@ -1105,7 +1105,7 @@
         detail: 'orchestrating lora rank-64 epoch 3/4 checkpoints on sbx-8a40',
         syscalls: [
           { scope: 'sbx.read',    mode: 'allowed',     detail: 'poll loss & nccl allreduce' },
-          { scope: 's3.put_ckpt', mode: 'allowed',     detail: 'flush checkpoints to s3://coda-ckpt' },
+          { scope: 's3.put_ckpt', mode: 'allowed',     detail: 'flush checkpoints to s3://rack-ckpt' },
           { scope: 'sbx.scale',   mode: 'human-gated', detail: 'resize p4d/p5 reservation' },
           { scope: 'sbx.suspend', mode: 'human-gated', detail: 'pause training node' }
         ],
@@ -1504,8 +1504,8 @@
     cmds.push({ id: 'view:agents', label: 'view: agents', key: '2', detail: state.agents.length + ' programs' });
     cmds.push({ id: 'view:fleet', label: 'view: fleet', key: '3', detail: state.fleet.length + ' sandboxes' });
     cmds.push({ id: 'osc', label: 'rex: toggle osc wire', key: 'o', detail: '7501/7577' });
-    cmds.push({ id: 'mode-inline', label: 'mode: coda up', key: 'm', detail: 'inline' });
-    cmds.push({ id: 'mode-cli', label: 'mode: coda ls', key: 'm', detail: '--plain/--json' });
+    cmds.push({ id: 'mode-inline', label: 'mode: rack up', key: 'm', detail: 'inline' });
+    cmds.push({ id: 'mode-cli', label: 'mode: rack ls', key: 'm', detail: '--plain/--json' });
     return cmds;
   }
 
@@ -1634,7 +1634,7 @@
       sbx.progress = 0.34;
       sbx.progressLabel = 'warming runtime';
       sbx.detail = 'resuming from snapshot, binding worker pool';
-      sbx.logs.push([nowTime(), 'info', 'coda  wake requested  restoring state']);
+      sbx.logs.push([nowTime(), 'info', 'rack  wake requested  restoring state']);
       setToast('╵', 'a4', 'waking ' + sbx.id + '…');
     } else if (cmdId === 'restart' && sbx.state === 'error') {
       sbx.state = 'working';
@@ -1697,12 +1697,12 @@
     var s7577 = '';
     var tabGlyph = '◦';
     var tabGlyphCls = 'd';
-    var tabTitle = 'coda';
+    var tabTitle = 'rack';
     var tabBadge = 'idle';
     var tabBadgeCls = 'd';
 
     if (state.mode === 'top') {
-      tabTitle = 'coda top';
+      tabTitle = 'rack top';
       var errored = null;
       var blocked = null;
       var workingCount = 0;
@@ -1753,9 +1753,9 @@
         s7501 = 'state=done;active=0;burn=' + fleetBurnTotal().toFixed(2);
       }
       var focusArg = entry ? ' --view ' + state.view + ' --focus ' + entry.id : '';
-      s7577 = 'cmd=coda top' + focusArg + ';cwd=~/work/coda;alt=1';
+      s7577 = 'cmd=rack top' + focusArg + ';cwd=~/work/rack;alt=1';
     } else if (state.mode === 'inline') {
-      tabTitle = 'coda up';
+      tabTitle = 'rack up';
       var pct = Math.round(state.inline.progress * 100);
       if (state.inline.phase === 'done') {
         tabGlyph = '•';
@@ -1763,30 +1763,30 @@
         tabBadge = 'ready sbx-9f2a';
         tabBadgeCls = 'a2';
         s7501 = 'state=done;id=sbx-9f2a;instance=g5.2xlarge;burn=1.21';
-        s7577 = 'cmd=coda attach sbx-9f2a;cwd=~/work/coda;alt=0';
+        s7577 = 'cmd=rack attach sbx-9f2a;cwd=~/work/rack;alt=0';
       } else if (state.inline.phase === 'blocked') {
         tabGlyph = '┃';
         tabGlyphCls = 'a3';
         tabBadge = 'auth ' + pct + '%';
         tabBadgeCls = 'a3';
         s7501 = 'state=blocked;kind=auth;id=sbx-9f2a;progress=' + pct;
-        s7577 = 'cmd=coda up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/coda;alt=0';
+        s7577 = 'cmd=rack up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/rack;alt=0';
       } else {
         tabGlyph = SPINNER[state.spinnerFrame];
         tabGlyphCls = 'a4';
         tabBadge = pct + '% g5.2xlarge';
         tabBadgeCls = 'a4';
         s7501 = 'state=working;id=sbx-9f2a;progress=' + pct;
-        s7577 = 'cmd=coda up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/coda;alt=0';
+        s7577 = 'cmd=rack up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/rack;alt=0';
       }
     } else {
-      tabTitle = 'coda ls';
+      tabTitle = 'rack ls';
       tabGlyph = '◦';
       tabGlyphCls = 'd';
       tabBadge = '--' + state.cliFormat;
       tabBadgeCls = 'd';
       s7501 = 'state=idle;exit=0;tty=pipe-clean';
-      s7577 = 'cmd=coda ls --' + state.cliFormat + ';cwd=~/work/coda;alt=0';
+      s7577 = 'cmd=rack ls --' + state.cliFormat + ';cwd=~/work/rack;alt=0';
     }
 
     return {
@@ -2834,7 +2834,7 @@
     grid.putRight(rightEdge, telY + 3, formatBurn(fleetBurnTotal()), 'b');
   }
 
-  // Mode 1: coda top (Wide 118-col)
+  // Mode 1: rack top (Wide 118-col)
   function renderTopWide(grid) {
     var W = grid.cols;
     var unfiltered = collectionUnfiltered();
@@ -2926,7 +2926,7 @@
     renderFooter(grid, entry, false, splitX);
   }
 
-  // Mode 1: coda top (Narrow 54-col)
+  // Mode 1: rack top (Narrow 54-col)
   function renderTopNarrow(grid) {
     var W = grid.cols;
     var unfiltered = collectionUnfiltered();
@@ -3072,7 +3072,7 @@
       ['d',             'destroy sandbox (confirm [y/n])'],
       ['[ / ]',         'step prev / next inspector item'],
       ['o',             'toggle osc 7501/7577 wire bar'],
-      ['m',             'cycle coda top / up / ls']
+      ['m',             'cycle rack top / up / ls']
     ];
 
     if (!narrow) {
@@ -3119,7 +3119,7 @@
     grid.put(0, ROWS - 1, 'press ? or esc to return', 'd');
   }
 
-  // Mode 2: coda up (inline scrollback)
+  // Mode 2: rack up (inline scrollback)
   function renderInline(grid) {
     var W = grid.cols;
     var narrow = W <= 60;
@@ -3128,11 +3128,11 @@
 
     // Prior shell scrollback
     grid.put(0, y, 'operator@host', 'd');
-    grid.put(13, y, '~/work/coda', '');
+    grid.put(13, y, '~/work/rack', '');
     if (!narrow) grid.put(26, y, 'main   ' + OPERATOR_CTX, 'd');
     y++;
     grid.put(0, y, '%', 'ap');
-    grid.putTrunc(2, y, 'coda env check --region us-west-2', '', W - 2);
+    grid.putTrunc(2, y, 'rack env check --region us-west-2', '', W - 2);
     y++;
     grid.put(0, y, '•', 'a2');
     grid.putTrunc(2, y, narrow ? 'aws-sso ok  us-west-2  8/16 g5 free' : 'aws-sso active  us-west-2  quota 8/16 g5.2xlarge available', 'd', W - 2);
@@ -3140,10 +3140,10 @@
 
     // Invocation
     grid.put(0, y, 'operator@host', 'd');
-    grid.put(13, y, '~/work/coda', '');
+    grid.put(13, y, '~/work/rack', '');
     y++;
     grid.put(0, y, '%', 'ap');
-    grid.putTrunc(2, y, narrow ? 'coda up --instance g5.2xlarge --model qwen3-14b-awq' : 'coda up --instance g5.2xlarge --region us-west-2 --model qwen3-14b-awq', 'b', W - 2);
+    grid.putTrunc(2, y, narrow ? 'rack up --instance g5.2xlarge --model qwen3-14b-awq' : 'rack up --instance g5.2xlarge --region us-west-2 --model qwen3-14b-awq', 'b', W - 2);
     y++;
     grid.putTrunc(0, y, '◇ codex   target g5.2xlarge (1x a10g 24 gib, $1.21/hr)', 'd', W);
     y += 2;
@@ -3190,7 +3190,7 @@
       grid.hline(0, y, W, '─', 'd');
       y++;
       grid.put(0, y, 'endpoint', 'd');
-      grid.putTrunc(10, y, 'https://sbx-9f2a.coda.internal/v1', 'b', W - 10);
+      grid.putTrunc(10, y, 'https://sbx-9f2a.rack.internal/v1', 'b', W - 10);
       y++;
       grid.put(0, y, 'telemetry', 'd');
       grid.put(10, y, brailleSpark(inl.ioSeries, narrow ? 8 : 12), 'd');
@@ -3258,11 +3258,11 @@
     }
   }
 
-  // Mode 3: coda ls (--plain / --json) — preserves user:operator / agent:codex pipe contract
+  // Mode 3: rack ls (--plain / --json) — preserves user:operator / agent:codex pipe contract
   function buildCliJsonPayload() {
     var fl = sortedFleet();
     return {
-      schema: 'coda.fleet.v1',
+      schema: 'rack.fleet.v1',
       count: fl.length,
       burn_usd_per_hr: Number(fleetBurnTotal().toFixed(2)),
       sandboxes: fl.map(function(s) {
@@ -3285,7 +3285,7 @@
     var fl = sortedFleet();
     var lines = [];
     if (state.cliFormat === 'plain') {
-      lines.push('$ coda ls --plain');
+      lines.push('$ rack ls --plain');
       if (!isNarrow) {
         lines.push('ID        STATE    KIND   REGION        INSTANCE      GPU    BURN_HR  DELEGATE');
         for (var i = 0; i < fl.length; i++) {
@@ -3316,8 +3316,8 @@
       }
       lines.push('');
       lines.push(isNarrow
-        ? '$ coda ls --plain | awk \'$2=="blocked"{print $1}\''
-        : '$ coda ls --plain | awk \'$2=="blocked"{print $1,$3}\'');
+        ? '$ rack ls --plain | awk \'$2=="blocked"{print $1}\''
+        : '$ rack ls --plain | awk \'$2=="blocked"{print $1,$3}\'');
       var blockedCount = 0;
       for (var b = 0; b < fl.length; b++) {
         if (fl[b].state === 'blocked') {
@@ -3330,8 +3330,8 @@
       if (blockedCount === 0) lines.push('(0 rows)');
       lines.push('');
       lines.push(isNarrow
-        ? '$ coda ls --plain | awk \'/work/{s+=$4}END{print s}\''
-        : '$ coda ls --plain | awk \'$2=="working"{sum+=$7} END {printf "working_burn=%.2f\\n", sum}\'');
+        ? '$ rack ls --plain | awk \'/work/{s+=$4}END{print s}\''
+        : '$ rack ls --plain | awk \'$2=="working"{sum+=$7} END {printf "working_burn=%.2f\\n", sum}\'');
       var wSum = 0;
       for (var k = 0; k < fl.length; k++) {
         if (fl[k].state === 'working') wSum += fl[k].burn;
@@ -3340,7 +3340,7 @@
       lines.push('');
       lines.push('$ ');
     } else {
-      lines.push('$ coda ls --json');
+      lines.push('$ rack ls --json');
       var jsonLines = JSON.stringify(buildCliJsonPayload(), null, 2).split('\n');
       for (var ji = 0; ji < jsonLines.length; ji++) {
         lines.push(jsonLines[ji]);
@@ -3603,7 +3603,7 @@
       e.preventDefault();
     }
 
-    // ---- Mode 2: Inline Live (`coda up`) ----
+    // ---- Mode 2: Inline Live (`rack up`) ----
     if (state.mode === 'inline') {
       if (key === 'o') { toggleOscWire(); return; }
       if (key === 'm') { cycleMode(); return; }
@@ -3629,7 +3629,7 @@
       return;
     }
 
-    // ---- Mode 3: Pipe-Clean CLI (`coda ls`) ----
+    // ---- Mode 3: Pipe-Clean CLI (`rack ls`) ----
     if (state.mode === 'cli') {
       if (key === 'o') { toggleOscWire(); return; }
       if (key === 'm') { cycleMode(); return; }
@@ -3651,7 +3651,7 @@
       return;
     }
 
-    // ---- Mode 1: Alt-Screen (`coda top`) ----
+    // ---- Mode 1: Alt-Screen (`rack top`) ----
     // 1. Tier-2 Consequence Confirmation (Default No)
     if (state.submode === 'confirm') {
       if (key === 'y' || key === 'Y') {
