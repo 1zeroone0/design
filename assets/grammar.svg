@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="880" height="356" role="img" aria-labelledby="t d">
   <title id="t">design — multi-surface design grammar</title>
-  <desc id="d">Source tokens (W3C DTCG 2025.10 base tokens, optional 1-file brand override, and closed 5-state contract) compile through build-tokens.mjs and check.mjs (162 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens, terminal themes) consumed by Web GUIs and Terminal UIs, gated downstream by audit.mjs.</desc>
+  <desc id="d">Source tokens (W3C DTCG 2025.10 base tokens, optional 1-file brand override, and closed 5-state contract) compile through build-tokens.mjs and check.mjs (163 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens including Swift, terminal themes) consumed by Web GUIs and Terminal UIs, gated downstream by audit.mjs.</desc>
   <style>
     svg {
       --bg: #e9dcc7; --surface: #f1e6d4; --subtle: #e2d3bc; --ink: #1e1a16; --muted: #50463c; --faint: #63574a; --line: #c3b095;
@@ -65,13 +65,13 @@
 
   <rect class="box" x="28" y="150" width="368" height="64" rx="10"/>
   <text class="b" x="44" y="175">build-tokens.mjs + check.mjs</text>
-  <text class="m" x="44" y="195">162 checks: DTCG schema · WCAG 2.2 AA · freshness</text>
+  <text class="m" x="44" y="195">163 checks: DTCG schema · WCAG 2.2 AA · freshness</text>
 
   <path class="ln" d="M396 182H430" marker-end="url(#arr)"/>
 
   <rect class="box" x="434" y="150" width="418" height="64" rx="10"/>
   <text class="b" x="450" y="175">dist/  (zero-dependency committed outputs)</text>
-  <text class="mono" x="450" y="195">tokens.css · grammar.css · grammar.js · .ts .rs .go .lua</text>
+  <text class="mono" x="450" y="195">tokens.css · grammar.{css,js} · .ts .rs .go .lua .swift</text>
 
   <!-- Stepped Bus Row 2 -> Row 3 -->
   <path class="ln" d="M643 214V232H162V254" marker-end="url(#arr)"/>

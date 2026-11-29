@@ -3,7 +3,7 @@
 Reusable UI infrastructure for **Web GUIs** and **Terminal UIs (TUIs)**. Pull the calibrated tokens, structural stylesheet, and behavior runtime off the shelf; read `spec/composition.md` to see which invariants stay fixed and which blocks are yours to compose around the application's POV.
 
 ## Commands
-- `npm run build` — emit `dist/` token artifacts (`tokens.css`, `tokens.ts`, `tokens.rs`, `tokens.go`, `tokens.lua`, `states.json`, `theme.rex.json`, `theme.ghostty`) from `tokens/base.tokens.json`.
+- `npm run build` — emit `dist/` token artifacts (`tokens.css`, `tokens.ts`, `tokens.rs`, `tokens.go`, `tokens.lua`, `tokens.swift`, `states.json`, `theme.rex.json`, `theme.ghostty`) from `tokens/base.tokens.json`.
 - `npm run check` — hard gate on this repo: DTCG schema, WCAG 2.2 AA contrast (4.5:1 text / 3:1 UI), stale `dist/` check, grammar runtime tests, and specimen hygiene.
 - `npm run rebrand tokens/brands/<name>.tokens.json` — emit `dist/` using a brand/style-guide override (supports `--out <dir>`).
 - `npm run check:brand tokens/brands/<name>.tokens.json` — verify a brand override + its emitted outputs (supports `--out <dir>`).

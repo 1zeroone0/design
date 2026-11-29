@@ -1,8 +1,8 @@
 # design
 
-Reusable, brand-agnostic UI infrastructure for **Web GUIs** and **Terminal UIs (TUIs)** — built for systems engineers shipping polished front ends over real kernels across TypeScript, Rust, Go, and Lua, and structured for deterministic consumption by coding agents without forcing rigid sameness.
+Reusable, brand-agnostic UI infrastructure for **Web GUIs**, **native macOS**, and **Terminal UIs (TUIs)** — built for systems engineers shipping polished front ends over real kernels across TypeScript, Rust, Go, Lua, and Swift, and structured for deterministic consumption by coding agents without forcing rigid sameness.
 
-<img src="assets/grammar.svg" width="880" alt="Architecture of design: W3C DTCG 2025.10 base tokens, optional 1-file brand overrides, and the closed 5-state contract compile through build-tokens.mjs and check.mjs (162 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens, terminal themes) consumed by Web GUIs and Developer TUIs and gated downstream by audit.mjs.">
+<img src="assets/grammar.svg" width="880" alt="Architecture of design: W3C DTCG 2025.10 base tokens, optional 1-file brand overrides, and the closed 5-state contract compile through build-tokens.mjs and check.mjs (163 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens including Swift, terminal themes) consumed by Web GUIs, native macOS tools, and Developer TUIs and gated downstream by audit.mjs.">
 
 The operational **Web GUI** ([`specimens/workbench.html`](specimens/workbench.html)) separates surfaces with calibrated ceramic tonal stepping, a proportional Ledger Rail where the status bar *is* the filter strip, and a live `Agents` departures board — shown across **Dusk**, **Day**, and **Blue Hour** (with the non-locking 5-slot Inspector open):
 
@@ -28,11 +28,11 @@ A personal editorial expression built on the same tokens — five solar phases a
 
 - **`tokens/`** — Canonical **W3C DTCG `2025.10`** semantic tokens (`base.tokens.json`), closed 5-state contract (`states.json` backed by Rex `OSC 7501/7577` + OSTEP), JSON schema, and a 1-file `brands/enterprise.example.tokens.json` override.
 - **`dist/`** — Zero-dependency, pull-off-the-shelf outputs:
-  - **Tokens:** `tokens.css` (semantic colors + auto-derived ceramic elevation/well variables for any dark or light brand), `tokens.ts`, `tokens.rs`, `tokens.go`, `tokens.lua`, `states.json`, `theme.rex.json`, `theme.ghostty`.
+  - **Tokens:** `tokens.css` (semantic colors + auto-derived ceramic elevation/well variables for any dark or light brand), `tokens.ts`, `tokens.rs`, `tokens.go`, `tokens.lua`, `tokens.swift` (zero-dep Swift 6 core with conditional AppKit `NSColor` & SwiftUI `Color` bridges), `states.json`, `theme.rex.json`, `theme.ghostty`.
   - **Structural Primitives & Runtime:** `grammar.css` (framework-agnostic `.dg-*` layout, ceramic slabs, physical `[data-state]` stems, Ledger Rail, Live Agent Departures Board, 5-slot Inspector, `.dg-stage` custom domain canvas) + `grammar.js` / `grammar.d.ts` (`projectState`, `computeLedgerSegments`, `bindGrammarKeys`, `initPreferences`, `formatStepper`).
 - **`templates/web-starter.html`** — Clean ~200-line working starter shell importing `tokens.css` + `grammar.css` + `grammar.js` (zero mock bloat).
 - **`spec/composition.md`** — Concise guide separating non-negotiable polish invariants from composable building blocks and custom domain views.
-- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (162 checks: schema + WCAG 2.2 AA + freshness + runtime tests), and `audit.mjs` downstream conformance linter for any app you build.
+- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (163 checks: schema + WCAG 2.2 AA + freshness + runtime tests), and `audit.mjs` downstream conformance linter for any app you build.
 - **`specimens/`** — Full interactive reference proofs:
   - [`specimens/workbench.html`](specimens/workbench.html) — Full operational Web GUI reference.
   - [`specimens/terminal.html`](specimens/terminal.html) — Full developer TUI reference (host-respecting ANSI-16, `top`/`up`/`ls`, `118`/`54`-col collapse).
