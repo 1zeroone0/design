@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 356" width="880" height="356" role="img" aria-labelledby="t d">
+  <title id="t">design — multi-surface design grammar</title>
+  <desc id="d">Source tokens (W3C DTCG 2025.10 base tokens, optional 1-file brand override, and closed 5-state contract) compile through build-tokens.mjs and check.mjs (162 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens, terminal themes) consumed by Web GUIs and Terminal UIs, gated downstream by audit.mjs.</desc>
+  <style>
+    svg {
+      --bg: #e9dcc7; --surface: #f1e6d4; --subtle: #e2d3bc; --ink: #1e1a16; --muted: #50463c; --faint: #63574a; --line: #c3b095;
+      --err: #8f2812; --blk: #915c0a; --wrk: #1f4d6e; --don: #36541c; --idl: #63574a; --acc: #965f0b;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg: #14100e; --surface: #181310; --subtle: #1d1714; --ink: #ede8df; --muted: #b9afa2; --faint: #988d7f; --line: #392e27;
+        --err: #c44a2a; --blk: #b87d1c; --wrk: #3e76a0; --don: #55873e; --idl: #988d7f; --acc: #be4a28;
+      }
+    }
+    text { font: 13px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; fill: var(--ink); }
+    .h { font-size: 10.5px; font-weight: 600; letter-spacing: .09em; fill: var(--faint); }
+    .b { font-weight: 600; }
+    .m { fill: var(--muted); font-size: 12px; }
+    .mono { font: 11.5px ui-monospace, "SFMono-Regular", Menlo, monospace; fill: var(--muted); }
+    .box { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+    .sub { fill: var(--subtle); stroke: var(--line); stroke-width: 1; }
+    .ln { stroke: var(--faint); stroke-width: 1.25; fill: none; }
+    .dash { stroke-dasharray: 4 3; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L8 4L0 8z" fill="var(--faint)"/>
+    </marker>
+  </defs>
+
+  <rect width="880" height="356" rx="14" fill="var(--bg)"/>
+
+  <!-- Row 1: Source of Truth -->
+  <text class="h" x="28" y="32">1 · SOURCE OF TRUTH (DATA, NOT PROSE)</text>
+
+  <rect class="box" x="28" y="44" width="236" height="62" rx="10"/>
+  <text class="b" x="44" y="68">tokens/base.tokens.json</text>
+  <text class="m" x="44" y="88">W3C DTCG 2025.10 · 3 phases</text>
+
+  <rect class="sub" x="284" y="44" width="230" height="62" rx="10" stroke-dasharray="4 3"/>
+  <text class="b" x="300" y="68">brands/&lt;corp&gt;.tokens.json</text>
+  <text class="m" x="300" y="88">optional 1-file style-guide swap</text>
+
+  <rect class="box" x="534" y="44" width="318" height="62" rx="10"/>
+  <text class="b" x="550" y="67">tokens/states.json</text>
+  <text class="m" x="684" y="67">closed 5-state contract</text>
+  <line x1="554" y1="79" x2="554" y2="93" stroke="var(--err)" stroke-width="2.5" stroke-dasharray="3 2.5"/>
+  <text class="mono" x="562" y="90">error</text>
+  <line x1="612" y1="79" x2="612" y2="93" stroke="var(--blk)" stroke-width="2.8" stroke-linecap="round"/>
+  <text class="mono" x="620" y="90">blocked</text>
+  <line x1="684" y1="81" x2="684" y2="91" stroke="var(--wrk)" stroke-width="2.5" stroke-linecap="round"/>
+  <text class="mono" x="692" y="90">working</text>
+  <circle cx="758" cy="86" r="3.2" fill="var(--don)"/>
+  <text class="mono" x="766" y="90">done</text>
+  <circle cx="808" cy="86" r="2.8" fill="var(--idl)"/>
+  <text class="mono" x="816" y="90">idle</text>
+
+  <!-- Arrows Row 1 -> Row 2 -->
+  <path class="ln" d="M146 106V146" marker-end="url(#arr)"/>
+  <path class="ln dash" d="M399 106V124H250V146" marker-end="url(#arr)"/>
+  <path class="ln" d="M693 106V124H350V146" marker-end="url(#arr)"/>
+
+  <!-- Row 2: Compile & Gate -->
+  <text class="h" x="28" y="138">2 · COMPILE &amp; DETERMINISTIC GATE</text>
+
+  <rect class="box" x="28" y="150" width="368" height="64" rx="10"/>
+  <text class="b" x="44" y="175">build-tokens.mjs + check.mjs</text>
+  <text class="m" x="44" y="195">162 checks: DTCG schema · WCAG 2.2 AA · freshness</text>
+
+  <path class="ln" d="M396 182H430" marker-end="url(#arr)"/>
+
+  <rect class="box" x="434" y="150" width="418" height="64" rx="10"/>
+  <text class="b" x="450" y="175">dist/  (zero-dependency committed outputs)</text>
+  <text class="mono" x="450" y="195">tokens.css · grammar.css · grammar.js · .ts .rs .go .lua</text>
+
+  <!-- Stepped Bus Row 2 -> Row 3 -->
+  <path class="ln" d="M643 214V232H162V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M438 232V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M643 232H716V254" marker-end="url(#arr)"/>
+
+  <!-- Row 3: Surfaces & Downstream Conformance -->
+  <text class="h" x="28" y="246">3 · PULL OFF THE SHELF &amp; GATE YOUR APP</text>
+
+  <rect class="box" x="28" y="258" width="268" height="70" rx="10"/>
+  <text class="b" x="44" y="283">Web GUI  (.dg-* + .dg-stage)</text>
+  <text class="m" x="44" y="302">ceramic stepping · Ledger Rail · Agents</text>
+  <text class="m" x="44" y="317">5-slot inspector · custom POV stage</text>
+
+  <rect class="box" x="312" y="258" width="252" height="70" rx="10"/>
+  <text class="b" x="328" y="283">Developer TUI  (ANSI-16)</text>
+  <text class="m" x="328" y="302">host-respecting palette · Commit Mono</text>
+  <text class="m" x="328" y="317">top / up / ls · OSC 7501/7577</text>
+
+  <rect class="sub" x="580" y="258" width="272" height="70" rx="10"/>
+  <text class="b" x="596" y="283">scripts/audit.mjs &lt;app-src&gt;</text>
+  <text class="m" x="596" y="302">downstream conformance linter:</text>
+  <text class="m" x="596" y="317">token hygiene · zero B/W · 5 states</text>
+</svg>

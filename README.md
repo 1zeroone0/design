@@ -2,6 +2,30 @@
 
 Reusable, brand-agnostic UI infrastructure for **Web GUIs** and **Terminal UIs (TUIs)** — built for systems engineers shipping polished front ends over real kernels across TypeScript, Rust, Go, and Lua, and structured for deterministic consumption by coding agents without forcing rigid sameness.
 
+<img src="assets/grammar.svg" width="880" alt="Architecture of design: W3C DTCG 2025.10 base tokens, optional 1-file brand overrides, and the closed 5-state contract compile through build-tokens.mjs and check.mjs (162 WCAG 2.2 AA and schema checks) into zero-dependency dist outputs (tokens.css, grammar.css, grammar.js, multi-language tokens, terminal themes) consumed by Web GUIs and Developer TUIs and gated downstream by audit.mjs.">
+
+The operational **Web GUI** ([`specimens/workbench.html`](specimens/workbench.html)) separates surfaces with calibrated ceramic tonal stepping, a proportional Ledger Rail where the status bar *is* the filter strip, and a live `Agents` departures board:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/workbench-dusk.png">
+  <img src="assets/workbench-day.png" width="880" alt="Operational Web GUI specimen showing ceramic tonal stepping, the proportional Ledger Rail, the live Agents departures board, and continuous physical status walls for Error and Blocked groups.">
+</picture>
+
+Selecting any record opens the non-locking **5-slot Universal Inspector** live beside the collection — shown here in **Blue Hour**:
+
+<img src="assets/workbench-bluehour.png" width="880" alt="Operational Web GUI in Blue Hour with a record open in the non-locking side-by-side 5-slot Universal Inspector (Header + Stepper, Identity & State, 2x2 Facts, Action Gate, and Activity).">
+
+The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) carries the exact same 5-state contract (`error` → `blocked` → `working` → `done` → `idle`) in pure host-respecting ANSI-16 and `Commit Mono` with `OSC 7501/7577` wire signals:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/terminal-bluehour.png">
+  <img src="assets/terminal-day.png" width="880" alt="Developer TUI specimen running in pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille utilization sparklines, and a 5-slot inspector.">
+</picture>
+
+A personal editorial expression built on the same tokens — five solar phases and an atmospheric monument, kept strictly separate from the operational grammar — is live at [roone.dev](https://roone.dev).
+
+---
+
 ## What's Inside
 
 - **`tokens/`** — Canonical **W3C DTCG `2025.10`** semantic tokens (`base.tokens.json`), closed 5-state contract (`states.json` backed by Rex `OSC 7501/7577` + OSTEP), JSON schema, and a 1-file `brands/enterprise.example.tokens.json` override.
@@ -10,7 +34,7 @@ Reusable, brand-agnostic UI infrastructure for **Web GUIs** and **Terminal UIs (
   - **Structural Primitives & Runtime:** `grammar.css` (framework-agnostic `.dg-*` layout, ceramic slabs, physical `[data-state]` stems, Ledger Rail, Live Agent Departures Board, 5-slot Inspector, `.dg-stage` custom domain canvas) + `grammar.js` / `grammar.d.ts` (`projectState`, `computeLedgerSegments`, `bindGrammarKeys`, `initPreferences`, `formatStepper`).
 - **`templates/web-starter.html`** — Clean ~200-line working starter shell importing `tokens.css` + `grammar.css` + `grammar.js` (zero mock bloat).
 - **`spec/composition.md`** — Concise guide separating non-negotiable polish invariants from composable building blocks and custom domain views.
-- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (schema + WCAG 2.2 AA + freshness + runtime tests), and `audit.mjs` downstream conformance linter for any app you build.
+- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (162 checks: schema + WCAG 2.2 AA + freshness + runtime tests), and `audit.mjs` downstream conformance linter for any app you build.
 - **`specimens/`** — Full interactive reference proofs:
   - [`specimens/workbench.html`](specimens/workbench.html) — Full operational Web GUI reference.
   - [`specimens/terminal.html`](specimens/terminal.html) — Full developer TUI reference (host-respecting ANSI-16, `top`/`up`/`ls`, `118`/`54`-col collapse).
@@ -28,6 +52,9 @@ npm run check
 # Swap in an internal/corporate style guide and verify WCAG 2.2 AA + emitted outputs
 npm run rebrand tokens/brands/enterprise.example.tokens.json
 npm run check:brand tokens/brands/enterprise.example.tokens.json
+
+# Or emit tokens + grammar primitives directly into an external app directory
+node scripts/build-tokens.mjs --brand /path/to/corp.tokens.json --out /path/to/app/vendor/design --with-grammar
 
 # Audit any downstream app built with this grammar
 npm run audit -- /path/to/your-app/src
