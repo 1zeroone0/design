@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en" data-phase="dusk" data-density="comfortable">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kernel Console — Design Grammar Starter</title>
+  <link rel="stylesheet" href="../dist/tokens.css">
+  <link rel="stylesheet" href="../dist/grammar.css">
+</head>
+<body class="dg-body">
+  <div class="dg-shell">
+    <aside class="dg-rail" aria-label="Primary navigation">
+      <div class="dg-rail-head">
+        <button class="dg-brand" id="btn-phase" title="Cycle phase">
+          <span class="dg-brand-mark" aria-hidden="true"></span>
+          <span class="dg-brand-name">Kernel</span>
+        </button>
+      </div>
+
+      <button class="dg-rail-search" id="btn-search">
+        <span>Search</span>
+        <kbd class="dg-rail-kbd">⌘K</kbd>
+      </button>
+
+      <nav class="dg-rail-nav">
+        <button class="dg-nav-item" aria-current="page">
+          <span class="dg-nav-label">Inbox</span>
+          <span class="dg-nav-count is-alert" id="nav-count">4</span>
+        </button>
+        <button class="dg-nav-item">
+          <span class="dg-nav-label">Runs</span>
+          <span class="dg-nav-count">12</span>
+        </button>
+        <div class="dg-rail-sep" aria-hidden="true"></div>
+        <button class="dg-nav-item">
+          <span class="dg-nav-label">Telemetry</span>
+        </button>
+      </nav>
+
+      <div class="dg-rail-foot">
+        <button class="dg-id-btn" id="btn-density" title="Toggle density">
+          <span class="dg-id-avatar" aria-hidden="true">O</span>
+          <span class="dg-id-meta">
+            <span class="dg-id-name">Operator</span>
+            <span class="dg-id-role" id="role-sub">Dusk · Comfortable</span>
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="dg-workspace" id="workspace">
+      <section class="dg-pane dg-main-pane" aria-label="Workspace">
+        <div class="dg-pane-scroll">
+          <header class="dg-header">
+            <h1 class="dg-title">Inbox</h1>
+            <div class="dg-header-right">
+              <dl class="dg-stats">
+                <div class="dg-stat">
+                  <dd class="dg-stat-val" id="stat-total">4</dd>
+                  <dt class="dg-stat-lbl">Items</dt>
+                </div>
+                <div class="dg-stat">
+                  <dd class="dg-stat-val">99.4%</dd>
+                  <dt class="dg-stat-lbl">Verified</dt>
+                </div>
+              </dl>
+            </div>
+          </header>
+
+          <div class="dg-deck">
+            <div class="dg-ledger" id="ledger" role="group" aria-label="Filter by status"></div>
+
+            <div class="dg-toolbar">
+              <label class="dg-filter-wrap">
+                <input class="dg-filter-input" id="filter-input" type="search" placeholder="Filter this view..." autocomplete="off">
+                <kbd class="dg-filter-kbd" aria-hidden="true">/</kbd>
+              </label>
+              <div class="dg-segmented" role="group" aria-label="Density">
+                <button class="dg-seg-opt" data-density="comfortable" aria-pressed="true">Comfortable</button>
+                <span class="dg-seg-slash" aria-hidden="true">/</span>
+                <button class="dg-seg-opt" data-density="compact" aria-pressed="false">Compact</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="dg-slab" aria-label="Records">
+            <div class="dg-slab-head">
+              <span>Active queue</span>
+              <span class="dg-slab-count" id="slab-count">4</span>
+            </div>
+            <div class="dg-slab-rows" id="rows"></div>
+          </section>
+
+          <section class="dg-stage" aria-label="Custom domain view">
+            <div class="dg-stage-head">
+              <span class="dg-stage-title">Custom domain stage</span>
+              <span class="dg-stage-meta dg-mono">Replace with graphs, traces, diffs, or live telemetry</span>
+            </div>
+            <pre class="dg-code">kernel.verify(proof_id="prf-091") -> ok (1.4ms, 0 counterexamples)</pre>
+          </section>
+        </div>
+      </section>
+
+      <aside class="dg-pane dg-inspector" id="inspector" aria-label="Inspector" hidden></aside>
+    </main>
+  </div>
+
+  <div class="dg-scrim" id="palette-scrim" hidden>
+    <div class="dg-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="dg-palette-top">
+        <input class="dg-palette-input" id="palette-input" placeholder="Search records or run command..." autocomplete="off">
+        <button class="dg-tool dg-tool-close" id="palette-close" aria-label="Close">×</button>
+      </div>
+      <div class="dg-palette-list" id="palette-list"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      STATE_META,
+      computeLedgerSegments,
+      formatStepper,
+      initPreferences,
+      setPhase,
+      setDensity,
+      bindGrammarKeys
+    } from '../dist/grammar.js';
+
+    const PHASES = ['dusk', 'day', 'bluehour'];
+    const RECORDS = [
+      { id: 'RUN-401', state: 'error',   title: 'Invariant check failed on shard-3', sub: 'verifier · 2m ago', val: '1 fault',  owner: 'verifier-bot', latency: '412ms', note: 'Counterexample trace captured in artifact store.' },
+      { id: 'RUN-402', state: 'blocked', title: 'Approve snapshot promotion to prod', sub: 'release-gate · 9m ago', val: 'Gate', owner: 'deploy-agent', latency: '18ms',  note: 'Requires human sign-off under policy REL-02.' },
+      { id: 'RUN-403', state: 'working', title: 'Replaying WAL segments 1040..1088',  sub: 'storage-core · live',  val: '68%',  owner: 'wal-worker',   latency: '6.2ms', note: 'Streaming deterministic state checks.' },
+      { id: 'RUN-404', state: 'done',    title: 'Nightly proof suite settled',        sub: 'ci-runner · 1h ago',   val: '248/248', owner: 'ci-runner', latency: '14.1s', note: 'All obligations discharged.' }
+    ];
+
+    let { phase, density } = initPreferences({ defaultPhase: 'dusk', validPhases: PHASES });
+    let activeState = 'all';
+    let query = '';
+    let selectedId = null;
+    let expanded = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function visibleRecords() {
+      return RECORDS.filter((r) => {
+        if (activeState !== 'all' && r.state !== activeState) return false;
+        if (query && !(`${r.id} ${r.title} ${r.sub}`.toLowerCase().includes(query))) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      const counts = RECORDS.reduce((acc, r) => ((acc[r.state] = (acc[r.state] || 0) + 1), acc), {});
+      $('ledger').innerHTML = computeLedgerSegments(counts).map((seg) => {
+        const isAll = seg.key === 'all';
+        return `<button class="dg-ledger-cell ${isAll ? 'is-all' : ''}" ${seg.state ? `data-state="${seg.state}"` : ''} style="--n:${seg.flex}" aria-pressed="${activeState === seg.key}" data-filter="${seg.key}">
+          <span class="dg-ledger-left">${seg.state ? `<span class="dg-stem-mini" data-state="${seg.state}"></span>` : ''}<span class="dg-ledger-lbl">${seg.label}</span></span>
+          <span class="dg-ledger-n">${seg.count}</span>
+        </button>`;
+      }).join('');
+
+      const list = visibleRecords();
+      $('slab-count').textContent = String(list.length);
+      $('stat-total').textContent = String(list.length);
+      $('rows').innerHTML = list.length ? list.map((r) => `
+        <button class="dg-row ${r.id === selectedId ? 'is-selected' : ''}" data-state="${r.state}" data-id="${r.id}">
+          <span class="dg-stem" aria-hidden="true"></span>
+          <span class="dg-row-main">
+            <span class="dg-row-title">${r.title}</span>
+            <span class="dg-row-sub"><span class="dg-mono">${r.id}</span> · ${r.sub}</span>
+          </span>
+          <span class="dg-row-side">
+            <span class="dg-row-val">${r.val}</span>
+            <span class="dg-row-meta">${STATE_META[r.state].label}</span>
+          </span>
+        </button>`).join('') : '<div class="dg-empty">No matching records.</div>';
+
+      const idx = list.findIndex((r) => r.id === selectedId);
+      const rec = idx >= 0 ? list[idx] : null;
+      $('workspace').classList.toggle('has-detail', Boolean(rec));
+      $('workspace').classList.toggle('detail-expanded', Boolean(rec && expanded));
+      $('inspector').hidden = !rec;
+
+      if (rec) {
+        $('inspector').innerHTML = `
+          <div data-slot="header">
+            <span class="dg-detail-id">${rec.id}</span>
+            <div class="dg-stepper">
+              <button class="dg-stepper-btn" id="step-prev" ${idx <= 0 ? 'disabled' : ''}>‹</button>
+              <span class="dg-stepper-count">${formatStepper(idx, list.length)}</span>
+              <button class="dg-stepper-btn" id="step-next" ${idx >= list.length - 1 ? 'disabled' : ''}>›</button>
+            </div>
+            <button class="dg-tool" id="btn-expand">${expanded ? 'Side by side' : 'Expand'}</button>
+            <button class="dg-tool dg-tool-close" id="btn-close" aria-label="Close">×</button>
+          </div>
+          <div class="dg-inspector-scroll"><div class="dg-inspector-inner">
+            <div data-slot="identity" data-state="${rec.state}">
+              <span class="dg-stem" aria-hidden="true"></span>
+              <div>
+                <span class="dg-chip" data-state="${rec.state}"><span class="dg-stem-mini"></span>${STATE_META[rec.state].label}</span>
+                <h2 class="dg-detail-title">${rec.title}</h2>
+                <p class="dg-detail-sub">${rec.sub}</p>
+              </div>
+            </div>
+            <dl data-slot="facts">
+              <div><dt>Delegate</dt><dd class="dg-mono">${rec.owner}</dd></div>
+              <div><dt>Latency</dt><dd>${rec.latency}</dd></div>
+              <div><dt>Signal</dt><dd>${STATE_META[rec.state].label}</dd></div>
+              <div><dt>Summary</dt><dd>${rec.val}</dd></div>
+            </dl>
+            <div data-slot="gate">
+              <div class="dg-decision-box" data-state="${rec.state}">
+                <p class="dg-detail-sub" style="margin:0">${rec.note}</p>
+                <div class="dg-btn-row">
+                  <button class="dg-btn is-primary">Continue</button>
+                  <button class="dg-btn">Inspect logs</button>
+                </div>
+              </div>
+            </div>
+            <div data-slot="sections">
+              <div class="dg-section">
+                <h3 class="dg-section-title">Activity</h3>
+                <div class="dg-section-body">
+                  <div class="dg-section-row"><span>State transitioned to ${STATE_META[rec.state].label}</span><span class="dg-mono">now</span></div>
+                </div>
+              </div>
+            </div>
+          </div></div>`;
+        $('step-prev')?.addEventListener('click', () => { if (idx > 0) { selectedId = list[idx - 1].id; render(); } });
+        $('step-next')?.addEventListener('click', () => { if (idx < list.length - 1) { selectedId = list[idx + 1].id; render(); } });
+        $('btn-expand')?.addEventListener('click', () => { expanded = !expanded; render(); });
+        $('btn-close')?.addEventListener('click', () => { selectedId = null; expanded = false; render(); });
+      }
+
+      $('role-sub').textContent = `${phase} · ${density}`;
+      document.querySelectorAll('[data-density]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.density === density)));
+    }
+
+    $('ledger').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      activeState = btn.dataset.filter;
+      render();
+    });
+    $('rows').addEventListener('click', (e) => {
+      const row = e.target.closest('[data-id]');
+      if (!row) return;
+      selectedId = row.dataset.id;
+      render();
+    });
+    $('filter-input').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+    $('btn-phase').addEventListener('click', () => { phase = setPhase(PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length]); render(); });
+    $('btn-density').addEventListener('click', () => { density = setDensity(density === 'compact' ? 'comfortable' : 'compact'); render(); });
+    document.querySelectorAll('[data-density]').forEach((b) => b.addEventListener('click', () => { density = setDensity(b.dataset.density); render(); }));
+
+    const openPalette = () => {
+      $('palette-scrim').hidden = false;
+      $('palette-list').innerHTML = RECORDS.map((r) => `<button class="dg-palette-item" data-pick="${r.id}"><span>${r.title}</span><span class="dg-mono">${r.id}</span></button>`).join('');
+      $('palette-input').focus();
+    };
+    const closePalette = () => { $('palette-scrim').hidden = true; };
+    $('btn-search').addEventListener('click', openPalette);
+    $('palette-close').addEventListener('click', closePalette);
+    $('palette-scrim').addEventListener('click', (e) => { if (e.target === $('palette-scrim')) closePalette(); });
+    $('palette-list').addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-pick]');
+      if (!pick) return;
+      selectedId = pick.dataset.pick;
+      closePalette();
+      render();
+    });
+
+    bindGrammarKeys({
+      onSearch: openPalette,
+      onFilter: () => $('filter-input').focus(),
+      onEscape: () => {
+        if (!$('palette-scrim').hidden) closePalette();
+        else if (selectedId) { selectedId = null; expanded = false; render(); }
+        else if (query) { query = ''; $('filter-input').value = ''; render(); }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

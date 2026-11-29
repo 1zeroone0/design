@@ -1,0 +1,18 @@
+{
+  "name": "design-grammar",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "App- and brand-agnostic multi-surface design grammar (Web GUI + TUI/CLI) backed by W3C DTCG 2025.10 tokens, Rex OSC 7501/7577 states, and deterministic WCAG 2.2 AA gates.",
+  "scripts": {
+    "build": "node scripts/build-tokens.mjs",
+    "check": "node scripts/check.mjs",
+    "rebrand": "node scripts/build-tokens.mjs --brand",
+    "check:brand": "node scripts/check.mjs --brand",
+    "audit": "node scripts/audit.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

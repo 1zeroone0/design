@@ -1,0 +1,124 @@
+{
+  "$schema": "./semantic.schema.json",
+  "$description": "Canonical app- and brand-agnostic design tokens (W3C DTCG 2025.10 compatible). Default 3-phase mineral seed: dusk, day, bluehour.",
+  "brand": {
+    "name": { "$type": "string", "$value": "Studio Mineral" },
+    "defaultPhase": { "$type": "string", "$value": "dusk" },
+    "logoSlot": { "$type": "string", "$value": "neutral-mark" }
+  },
+  "typography": {
+    "display": {
+      "$type": "fontFamily",
+      "$value": ["Instrument Sans", "Inter", "-apple-system", "system-ui", "sans-serif"]
+    },
+    "ui": {
+      "$type": "fontFamily",
+      "$value": ["Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"]
+    },
+    "mono": {
+      "$type": "fontFamily",
+      "$value": ["Commit Mono", "SF Mono", "ui-monospace", "monospace"]
+    },
+    "scale": {
+      "pageTitle": { "$type": "dimension", "$value": "42px" },
+      "pageMetric": { "$type": "dimension", "$value": "26px" },
+      "groupTitle": { "$type": "dimension", "$value": "18px" },
+      "groupTotal": { "$type": "dimension", "$value": "17px" },
+      "body": { "$type": "dimension", "$value": "14px" },
+      "meta": { "$type": "dimension", "$value": "12px" },
+      "terminalCell": { "$type": "dimension", "$value": "13px" }
+    }
+  },
+  "radius": {
+    "sheet": { "$type": "dimension", "$value": "22px" },
+    "slab": { "$type": "dimension", "$value": "18px" },
+    "row": { "$type": "dimension", "$value": "12px" },
+    "control": { "$type": "dimension", "$value": "10px" },
+    "pill": { "$type": "dimension", "$value": "999px" }
+  },
+  "layout": {
+    "unit": { "$type": "dimension", "$value": "4px" },
+    "railWide": { "$type": "dimension", "$value": "224px" },
+    "railCollapsed": { "$type": "dimension", "$value": "64px" },
+    "inspectorWide": { "$type": "dimension", "$value": "432px" },
+    "terminalColsWide": { "$type": "number", "$value": 118 },
+    "terminalColsNarrow": { "$type": "number", "$value": 54 }
+  },
+  "phases": {
+    "dusk": {
+      "polarity": { "$type": "string", "$value": "dark" },
+      "label": { "$type": "string", "$value": "Dusk" },
+      "color": {
+        "canvas": { "$type": "color", "$value": "#14100e" },
+        "surface": { "$type": "color", "$value": "#181310" },
+        "surfaceSubtle": { "$type": "color", "$value": "#1d1714" },
+        "surfaceRaised": { "$type": "color", "$value": "#231c18" },
+        "content": { "$type": "color", "$value": "#ede8df" },
+        "contentSec": { "$type": "color", "$value": "#b9afa2" },
+        "meta": { "$type": "color", "$value": "#988d7f" },
+        "receded": { "$type": "color", "$value": "#b6aca0" },
+        "recededSec": { "$type": "color", "$value": "#988d7f" },
+        "strokeSubtle": { "$type": "color", "$value": "#2a221d" },
+        "stroke": { "$type": "color", "$value": "#392e27" },
+        "strokeControl": { "$type": "color", "$value": "#7d6b5d" },
+        "accent": { "$type": "color", "$value": "#d9623b" },
+        "danger": { "$type": "color", "$value": "#e46b47" },
+        "dangerSolid": { "$type": "color", "$value": "#b64223" },
+        "dangerOnSolid": { "$type": "color", "$value": "#f5efe6" },
+        "warning": { "$type": "color", "$value": "#e0a238" },
+        "success": { "$type": "color", "$value": "#64ad7e" },
+        "info": { "$type": "color", "$value": "#63a3d8" }
+      }
+    },
+    "day": {
+      "polarity": { "$type": "string", "$value": "light" },
+      "label": { "$type": "string", "$value": "Day" },
+      "color": {
+        "canvas": { "$type": "color", "$value": "#e9dcc7" },
+        "surface": { "$type": "color", "$value": "#f1e6d4" },
+        "surfaceSubtle": { "$type": "color", "$value": "#e2d3bc" },
+        "surfaceRaised": { "$type": "color", "$value": "#f7efe0" },
+        "content": { "$type": "color", "$value": "#1e1a16" },
+        "contentSec": { "$type": "color", "$value": "#50463c" },
+        "meta": { "$type": "color", "$value": "#63574a" },
+        "receded": { "$type": "color", "$value": "#4a4037" },
+        "recededSec": { "$type": "color", "$value": "#63574a" },
+        "strokeSubtle": { "$type": "color", "$value": "#d7c7ae" },
+        "stroke": { "$type": "color", "$value": "#c3b095" },
+        "strokeControl": { "$type": "color", "$value": "#7c6c58" },
+        "accent": { "$type": "color", "$value": "#9c670d" },
+        "danger": { "$type": "color", "$value": "#b84422" },
+        "dangerSolid": { "$type": "color", "$value": "#a93d1d" },
+        "dangerOnSolid": { "$type": "color", "$value": "#f7efe0" },
+        "warning": { "$type": "color", "$value": "#99650f" },
+        "success": { "$type": "color", "$value": "#3d6e2e" },
+        "info": { "$type": "color", "$value": "#2a6292" }
+      }
+    },
+    "bluehour": {
+      "polarity": { "$type": "string", "$value": "dark" },
+      "label": { "$type": "string", "$value": "Blue hour" },
+      "color": {
+        "canvas": { "$type": "color", "$value": "#0a1216" },
+        "surface": { "$type": "color", "$value": "#0e171c" },
+        "surfaceSubtle": { "$type": "color", "$value": "#132027" },
+        "surfaceRaised": { "$type": "color", "$value": "#192a33" },
+        "content": { "$type": "color", "$value": "#e8eeec" },
+        "contentSec": { "$type": "color", "$value": "#aac0c6" },
+        "meta": { "$type": "color", "$value": "#88a2aa" },
+        "receded": { "$type": "color", "$value": "#a8bec4" },
+        "recededSec": { "$type": "color", "$value": "#88a2aa" },
+        "strokeSubtle": { "$type": "color", "$value": "#1d2f39" },
+        "stroke": { "$type": "color", "$value": "#29404d" },
+        "strokeControl": { "$type": "color", "$value": "#547687" },
+        "accent": { "$type": "color", "$value": "#5ea3db" },
+        "danger": { "$type": "color", "$value": "#e67050" },
+        "dangerSolid": { "$type": "color", "$value": "#b34224" },
+        "dangerOnSolid": { "$type": "color", "$value": "#edf3f1" },
+        "warning": { "$type": "color", "$value": "#deb044" },
+        "success": { "$type": "color", "$value": "#58b583" },
+        "info": { "$type": "color", "$value": "#62a8e2" }
+      }
+    }
+  }
+}

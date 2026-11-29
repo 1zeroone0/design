@@ -1,0 +1,113 @@
+{
+  "$description": "App-agnostic state and structural grammar contract: Rex OSC 7501/7577 -> OSTEP lifecycle -> forced 5-state DomainProjection.",
+  "protocol": {
+    "status": "OSC 7501 (program-status)",
+    "resume": "OSC 7577 (program-resume)"
+  },
+  "order": [
+    "error",
+    "blocked",
+    "working",
+    "done",
+    "idle"
+  ],
+  "states": {
+    "error": {
+      "label": "Error",
+      "tone": "danger",
+      "ansi": 1,
+      "webStem": "continuous-dashed",
+      "tuiStem": "┆",
+      "tuiBar": "╍",
+      "meaning": "Faulted, failed, breached, or halted abnormally."
+    },
+    "blocked": {
+      "label": "Blocked",
+      "tone": "warning",
+      "ansi": 3,
+      "webStem": "continuous-solid",
+      "tuiStem": "┃",
+      "tuiBar": "━",
+      "blockedKinds": [
+        "permission",
+        "auth",
+        "question"
+      ],
+      "meaning": "Stopped cleanly; cannot proceed until a human decides or authenticates."
+    },
+    "working": {
+      "label": "Working",
+      "tone": "info",
+      "ansi": 4,
+      "webStem": "floating-open",
+      "tuiStem": "╵",
+      "tuiBar": "─",
+      "meaning": "Actively executing, syncing, or in motion."
+    },
+    "done": {
+      "label": "Done",
+      "tone": "success",
+      "ansi": 2,
+      "webStem": "dot",
+      "tuiStem": "•",
+      "tuiBar": "·",
+      "meaning": "Settled, cleared, or completed."
+    },
+    "idle": {
+      "label": "Idle",
+      "tone": "meta",
+      "ansi": 8,
+      "webStem": "dot-muted",
+      "tuiStem": "◦",
+      "tuiBar": "·",
+      "meaning": "At rest, draft, paused, revoked, or awaiting next instruction."
+    }
+  },
+  "bannedSynonyms": [
+    "Pending",
+    "Open",
+    "Waiting",
+    "In review",
+    "In progress",
+    "Approved",
+    "Resolved"
+  ],
+  "structure": {
+    "topNavigationTrio": [
+      "Search (⌘K)",
+      "Inbox",
+      "Agents"
+    ],
+    "views": [
+      "Groups",
+      "Table"
+    ],
+    "densities": [
+      "Comfortable",
+      "Compact"
+    ],
+    "inspection": {
+      "mode": "non-locking-side-by-side",
+      "toggle": "Expand <-> Side by side",
+      "slots": [
+        "1. Header Bar (ID | < 01/05 > stepper | Expand | More | Close)",
+        "2. Identity & State (Physical stem + Status qualifier + Title + Subtitle/◇ delegate)",
+        "3. Core Facts (2x2 tabular grid)",
+        "4. Action / Gate Slot (Decision anatomy + primary/secondary actions; destructive in More with Tier-2 confirmation)",
+        "5. Detail Sections (Uniform hairline list containers: Activity, Capabilities, Runs, Logs, Source)"
+      ]
+    },
+    "agentControl": {
+      "delegateMark": "◇",
+      "webButtonShape": "live-agent-departures-board",
+      "tuiButtonShape": "⟨ agents ⟩"
+    },
+    "optionalBlocks": [
+      "telemetry"
+    ],
+    "queries": {
+      "outer": "⌘K (or : in TUI) — global search, syscalls, agent dispatch",
+      "inner": "/ — inline view filter"
+    }
+  }
+}

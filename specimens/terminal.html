@@ -1,0 +1,4138 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="dusk" data-mode="top" data-width="wide" data-osc="0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>coda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5/400.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5/700.css" rel="stylesheet">
+<script>
+// Query hydration
+(function() {
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var phase = (p.get('phase') || p.get('mood') || 'dusk').toLowerCase();
+    if (phase === 'paper') phase = 'day';
+    if (phase !== 'dusk' && phase !== 'day' && phase !== 'bluehour') phase = 'dusk';
+    var mode = (p.get('mode') || 'top').toLowerCase();
+    if (mode === 'up') mode = 'inline';
+    if (mode === 'ls') mode = 'cli';
+    if (mode !== 'top' && mode !== 'inline' && mode !== 'cli') mode = 'top';
+    var width = (p.get('width') || 'wide').toLowerCase();
+    if (width !== 'wide' && width !== 'narrow') width = 'wide';
+    var oscParam = p.get('osc');
+    var osc = (oscParam === '1' || oscParam === 'true') ? '1' : '0';
+    var font = (p.get('font') || 'commit').toLowerCase();
+    if (['commit','plex','geist','spline','redhat','jb'].indexOf(font) === -1) font = 'commit';
+    var root = document.documentElement;
+    root.setAttribute('data-phase', phase);
+    root.setAttribute('data-mode', mode);
+    root.setAttribute('data-width', width);
+    root.setAttribute('data-osc', osc);
+    root.setAttribute('data-font', font);
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    --font-display: 'Instrument Sans', system-ui, sans-serif;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'Commit Mono', 'SF Mono', ui-monospace, monospace;
+    --cols: 118;
+    --cell-size: 13px;
+    --row-h: 19px;
+  }
+  html[data-font="plex"]   { --font-mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace; }
+  html[data-font="commit"] { --font-mono: 'Commit Mono', 'SF Mono', ui-monospace, monospace; }
+  html[data-font="geist"]  { --font-mono: 'Geist Mono', 'SF Mono', ui-monospace, monospace; }
+  html[data-font="spline"] { --font-mono: 'Spline Sans Mono', 'SF Mono', ui-monospace, monospace; }
+  html[data-font="redhat"] { --font-mono: 'Red Hat Mono', 'SF Mono', ui-monospace, monospace; }
+  html[data-font="jb"]     { --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace; }
+
+  /* Dusk */
+  html[data-phase="dusk"] {
+    color-scheme: dark;
+    --page-bg: #14100e;
+    --term-bg: #181310;
+    --surface-subtle: #1d1714;
+    --surface-raised: #231c18;
+    --content: #ede8df;
+    --content-sec: #b9afa2;
+    --meta: #988d7f;
+    --rule: #392e27;
+    --rule-subtle: #2a221d;
+    --pupil: #d9623b;
+    --term-fg: #ede8df;
+    --term-dim: #988d7f;
+    --ansi-1: #e46b47;
+    --ansi-2: #64ad7e;
+    --ansi-3: #e0a238;
+    --ansi-4: #63a3d8;
+  }
+
+  /* Day */
+  html[data-phase="day"] {
+    color-scheme: light;
+    --page-bg: #e9dcc7;
+    --term-bg: #f1e6d4;
+    --surface-subtle: #e2d3bc;
+    --surface-raised: #f7efe0;
+    --content: #1e1a16;
+    --content-sec: #50463c;
+    --meta: #63574a;
+    --rule: #c3b095;
+    --rule-subtle: #d7c7ae;
+    --pupil: #a66f10;
+    --term-fg: #1e1a16;
+    --term-dim: #63574a;
+    --ansi-1: #b84422;
+    --ansi-2: #3d6e2e;
+    --ansi-3: #99650f;
+    --ansi-4: #2a6292;
+  }
+
+  /* Blue Hour */
+  html[data-phase="bluehour"] {
+    color-scheme: dark;
+    --page-bg: #0a1216;
+    --term-bg: #0e171c;
+    --surface-subtle: #132027;
+    --surface-raised: #192a33;
+    --content: #e8eeec;
+    --content-sec: #aac0c6;
+    --meta: #88a2aa;
+    --rule: #29404d;
+    --rule-subtle: #1d2f39;
+    --pupil: #5ea3db;
+    --term-fg: #e8eeec;
+    --term-dim: #88a2aa;
+    --ansi-1: #e67050;
+    --ansi-2: #58b583;
+    --ansi-3: #deb044;
+    --ansi-4: #62a8e2;
+  }
+
+  html[data-width="narrow"] {
+    --cols: 54;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--page-bg);
+    color: var(--content);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Static outer-page mineral grain */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 200px 200px;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 24px;
+  }
+
+  /* Stage */
+  .stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 16px 0;
+  }
+
+  .frame-col {
+    display: inline-flex;
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  /* Harness */
+  .harness {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 2px 10px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--meta);
+    user-select: none;
+  }
+
+  .harness-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .harness-wordmark {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: var(--content);
+    line-height: 1;
+  }
+
+  .phase-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .phase-dot {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: 0.42;
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+
+  .phase-dot:hover {
+    opacity: 0.82;
+  }
+
+  .phase-dot.active {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+
+  .phase-dot[data-set-phase="dusk"] { background: #d9623b; }
+  .phase-dot[data-set-phase="day"] { background: #c78b22; }
+  .phase-dot[data-set-phase="bluehour"] { background: #5ea3db; }
+
+  .harness-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .harness-modes {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .harness-toggles {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .h-link {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--meta);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 400;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .h-link:hover {
+    color: var(--content-sec);
+  }
+
+  .h-link.active,
+  .h-link[aria-pressed="true"] {
+    color: var(--content);
+    font-weight: 500;
+  }
+
+  /* Terminal frame */
+  .rex-window {
+    background: var(--term-bg);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    overflow: hidden;
+    display: inline-flex;
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  /* Tab bar */
+  .rex-tabbar {
+    height: 30px;
+    background: var(--term-bg);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 20px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    user-select: none;
+  }
+
+  html[data-width="narrow"] .rex-tabbar {
+    padding: 0 10px;
+  }
+
+  .rex-tabs {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .rex-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--meta);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rex-tab.active {
+    color: var(--content);
+  }
+
+  html[data-width="narrow"] .rex-tab.secondary {
+    display: none;
+  }
+
+  .rex-tab-glyph {
+    font-family: var(--font-mono);
+    display: inline-block;
+    width: 1ch;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .rex-tab-title {
+    font-weight: 500;
+  }
+
+  .rex-tab-badge {
+    margin-left: 6px;
+    font-size: 12px;
+  }
+
+  /* OSC wire inspector */
+  .osc-wire {
+    display: none;
+    background: var(--term-bg);
+    border-bottom: 1px solid var(--rule-subtle);
+    padding: 5px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--term-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html[data-osc="1"] .osc-wire {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+
+  html[data-width="narrow"][data-osc="1"] .osc-wire {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 10px;
+  }
+
+  .osc-seg {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .osc-tag {
+    color: var(--pupil);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .osc-esc {
+    color: var(--term-dim);
+  }
+
+  .osc-code {
+    color: var(--ansi-4);
+    font-weight: 700;
+  }
+
+  .osc-kv {
+    color: var(--term-fg);
+  }
+
+  .osc-kv.hot {
+    color: var(--ansi-3);
+  }
+
+  .osc-div {
+    color: var(--rule);
+    flex-shrink: 0;
+  }
+
+  html[data-width="narrow"] .osc-div {
+    display: none;
+  }
+
+  /* Grid */
+  .term-wrap {
+    background: var(--term-bg);
+    padding: 10px 14px 12px;
+    cursor: default;
+    outline: none;
+  }
+
+  html[data-width="narrow"] .term-wrap {
+    padding: 8px 10px 10px;
+  }
+
+  .term-grid {
+    font-family: var(--font-mono);
+    font-size: var(--cell-size);
+    line-height: var(--row-h);
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+    color: var(--term-fg);
+    background: transparent;
+    width: calc(var(--cols) * 1ch);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .tr {
+    height: var(--row-h);
+    line-height: var(--row-h);
+    white-space: pre;
+    overflow: hidden;
+    display: block;
+  }
+
+  .tr.clickable,
+  .act {
+    cursor: pointer;
+  }
+
+  .act:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .g {
+    display: inline-block;
+    width: 1ch;
+    text-align: center;
+    vertical-align: top;
+  }
+
+  /* Cell attributes (pure ANSI-16, zero arbitrary background slabs) */
+  .b { font-weight: 700; }
+  .d { color: var(--term-dim); }
+  .u {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  .a1 { color: var(--ansi-1); }
+  .a2 { color: var(--ansi-2); }
+  .a3 { color: var(--ansi-3); }
+  .a4 { color: var(--ansi-4); }
+  .ap { color: var(--pupil); }
+
+  /* Pure ANSI SGR 7 reverse-video status tags (selected ID only) */
+  .rev-a1, .rev-a2, .rev-a3, .rev-a4, .rev-fg {
+    display: inline-block;
+    height: var(--row-h);
+    line-height: var(--row-h);
+    vertical-align: top;
+    color: var(--term-bg);
+  }
+  .rev-a1 { background: var(--ansi-1); }
+  .rev-a2 { background: var(--ansi-2); }
+  .rev-a3 { background: var(--ansi-3); }
+  .rev-a4 { background: var(--ansi-4); }
+  .rev-fg { background: var(--term-fg); }
+
+  /* Terminal text caret (SGR 7 reverse on active input cell only) */
+  .cur {
+    background: var(--term-fg);
+    color: var(--term-bg);
+  }
+
+  /* Width probe */
+  #ch-probe {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    visibility: hidden;
+    font-family: var(--font-mono);
+    font-size: 100px;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  /* Viewport fallback */
+  @media (max-width: 1000px) {
+    html[data-width="wide"] {
+      --cell-size: 11.5px;
+      --row-h: 17px;
+    }
+  }
+
+  @media (max-width: 820px) {
+    html[data-width="wide"] {
+      --cell-size: 9.75px;
+      --row-h: 14px;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <div class="frame-col">
+      <!-- Harness -->
+      <header class="harness" aria-label="Preview controls">
+        <div class="harness-left">
+          <span class="harness-wordmark">coda</span>
+          <div class="phase-dots" role="group" aria-label="Phase">
+            <button type="button" class="phase-dot" data-set-phase="dusk" title="dusk" aria-label="dusk"></button>
+            <button type="button" class="phase-dot" data-set-phase="day" title="day" aria-label="day"></button>
+            <button type="button" class="phase-dot" data-set-phase="bluehour" title="blue hour" aria-label="blue hour"></button>
+          </div>
+        </div>
+        <div class="harness-right">
+          <div class="harness-modes" role="group" aria-label="Mode">
+            <button type="button" class="h-link" data-set-mode="top">top</button>
+            <button type="button" class="h-link" data-set-mode="inline">up</button>
+            <button type="button" class="h-link" data-set-mode="cli">ls</button>
+          </div>
+          <div class="harness-toggles">
+            <button type="button" class="h-link" id="cli-format-toggle" style="display:none" title="toggle cli output format">--json</button>
+            <button type="button" class="h-link" id="width-toggle" title="toggle column width">54</button>
+            <button type="button" class="h-link" id="osc-toggle" aria-pressed="false" title="toggle osc 7501/7577 wire bar (o)">osc</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="rex-window" aria-label="Rex terminal running Coda">
+        <!-- Tab bar -->
+        <div class="rex-tabbar">
+          <div class="rex-tabs">
+            <div class="rex-tab active" id="rex-tab-active">
+              <span class="rex-tab-glyph a1 b" id="rex-tab-glyph">┆</span>
+              <span class="rex-tab-title" id="rex-tab-title">coda top</span>
+              <span class="rex-tab-badge a1" id="rex-tab-badge">error sbx-2e91</span>
+            </div>
+            <div class="rex-tab secondary">
+              <span class="rex-tab-glyph d">◦</span>
+              <span>zsh  ~/work/coda</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- OSC wire inspector -->
+        <div class="osc-wire" id="osc-wire" aria-live="polite">
+          <span class="osc-seg"><span class="osc-tag">7501</span><span id="osc-7501-raw"></span></span>
+          <span class="osc-div" aria-hidden="true">│</span>
+          <span class="osc-seg"><span class="osc-tag">7577</span><span id="osc-7577-raw"></span></span>
+        </div>
+
+        <!-- Grid -->
+        <div class="term-wrap" id="term-wrap" tabindex="0" aria-label="Coda terminal grid">
+          <div class="term-grid" id="term-grid" role="application"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <span id="ch-probe" aria-hidden="true">0000000000</span>
+
+<script>
+(function() {
+  'use strict';
+
+  // Canonical state ordering & physical 4-state (+ idle) stems
+  var STATUS_ORDER = ['error', 'blocked', 'working', 'done', 'idle'];
+  var STATUS_RANK = { error: 0, blocked: 1, working: 2, done: 3, idle: 4 };
+  var PROP_GLYPH = {
+    error:   { ch: '╍', cls: 'a1' },
+    blocked: { ch: '━', cls: 'a3' },
+    working: { ch: '─', cls: 'a4' },
+    done:    { ch: '·', cls: 'a2' },
+    idle:    { ch: '·', cls: 'd'  }
+  };
+  var SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+  var BRAILLE_L = [0x00, 0x40, 0x04, 0x02, 0x01];
+  var BRAILLE_R = [0x00, 0x80, 0x20, 0x10, 0x08];
+  var OPERATOR_CTX = 'operator · ops-kernel';
+
+  function statusStem(st) {
+    if (st === 'error')   return { ch: '┆', cls: 'a1 b', cont: '┆', contCls: 'a1 b' };
+    if (st === 'blocked') return { ch: '┃', cls: 'a3',   cont: '┃', contCls: 'a3' };
+    if (st === 'working') return { ch: '╵', cls: 'a4',   cont: ' ', contCls: '' };
+    if (st === 'done')    return { ch: '•', cls: 'a2',   cont: ' ', contCls: '' };
+    return                       { ch: '◦', cls: 'd',    cont: ' ', contCls: '' };
+  }
+
+  function statusAccent(st) {
+    if (st === 'error') return 'a1';
+    if (st === 'blocked') return 'a3';
+    if (st === 'working') return 'a4';
+    if (st === 'done') return 'a2';
+    return 'd';
+  }
+
+  function selectedIdClass(st, leftFocused) {
+    var rev = st === 'error' ? 'rev-a1'
+      : st === 'blocked' ? 'rev-a3'
+      : st === 'working' ? 'rev-a4'
+      : st === 'done' ? 'rev-a2'
+      : 'rev-fg';
+    return leftFocused ? rev + ' b' : rev;
+  }
+
+  function formatBurn(burn) {
+    return burn > 0 ? '$' + burn.toFixed(2) + '/hr' : '—';
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function brailleSpark(values, cells) {
+    var needed = cells * 2;
+    var slice = values.slice(-needed);
+    while (slice.length < needed) slice.unshift(slice.length ? slice[0] : 0);
+    var out = '';
+    for (var i = 0; i < cells; i++) {
+      var lv = Math.max(0, Math.min(100, slice[i * 2]));
+      var rv = Math.max(0, Math.min(100, slice[i * 2 + 1]));
+      var lh = lv === 0 ? 0 : Math.min(4, Math.max(1, Math.round((lv / 100) * 4)));
+      var rh = rv === 0 ? 0 : Math.min(4, Math.max(1, Math.round((rv / 100) * 4)));
+      var mask = BRAILLE_L[lh] | BRAILLE_R[rh];
+      out += mask ? String.fromCharCode(0x2800 | mask) : ' ';
+    }
+    return out;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function padR(str, width) {
+    var s = String(str);
+    while (s.length < width) s += ' ';
+    return s;
+  }
+
+  function charLen(s) {
+    return Array.from(String(s)).length;
+  }
+
+  function needsCellLock(ch) {
+    var code = ch.charCodeAt(0);
+    return code < 0x20 || code > 0x7e;
+  }
+
+  function TermGrid(cols, rows) {
+    this.cols = cols;
+    this.rows = rows;
+    this.cells = new Array(rows);
+    this.rowAction = new Array(rows);
+    this.clear();
+  }
+
+  TermGrid.prototype.clear = function() {
+    for (var y = 0; y < this.rows; y++) {
+      var row = new Array(this.cols);
+      for (var x = 0; x < this.cols; x++) {
+        row[x] = { ch: ' ', cls: '', act: '' };
+      }
+      this.cells[y] = row;
+      this.rowAction[y] = null;
+    }
+  };
+
+  TermGrid.prototype.put = function(x, y, text, cls, maxLen, act) {
+    if (y < 0 || y >= this.rows) return;
+    var chars = Array.from(String(text));
+    var limit = typeof maxLen === 'number' ? Math.min(chars.length, maxLen) : chars.length;
+    var row = this.cells[y];
+    var c = cls || '';
+    var a = act || '';
+    for (var i = 0; i < limit; i++) {
+      var cx = x + i;
+      if (cx < 0) continue;
+      if (cx >= this.cols) break;
+      row[cx] = { ch: chars[i], cls: c, act: a };
+    }
+  };
+
+  TermGrid.prototype.putAct = function(x, y, text, cls, act) {
+    this.put(x, y, text, cls, undefined, act);
+  };
+
+  TermGrid.prototype.putTrunc = function(x, y, text, cls, maxLen, act) {
+    var chars = Array.from(String(text));
+    if (chars.length <= maxLen) {
+      this.put(x, y, text, cls, undefined, act);
+    } else if (maxLen > 1) {
+      this.put(x, y, chars.slice(0, maxLen - 1).join('') + '…', cls, undefined, act);
+    } else if (maxLen === 1) {
+      this.put(x, y, '…', cls, undefined, act);
+    }
+  };
+
+  TermGrid.prototype.putRight = function(rightX, y, text, cls, act) {
+    var len = Array.from(String(text)).length;
+    this.put(rightX - len + 1, y, text, cls, undefined, act);
+  };
+
+  TermGrid.prototype.hline = function(x, y, len, ch, cls) {
+    if (len <= 0) return;
+    this.put(x, y, (ch || '─').repeat(len), cls === undefined ? 'd' : cls);
+  };
+
+  TermGrid.prototype.vline = function(x, y, len, ch, cls) {
+    var glyph = ch || '│';
+    var style = cls === undefined ? 'd' : cls;
+    for (var i = 0; i < len; i++) {
+      this.put(x, y + i, glyph, style);
+    }
+  };
+
+  TermGrid.prototype.clearRect = function(x, y, w, h) {
+    for (var ry = y; ry < y + h; ry++) {
+      if (ry < 0 || ry >= this.rows) continue;
+      for (var rx = x; rx < x + w; rx++) {
+        if (rx < 0 || rx >= this.cols) continue;
+        this.cells[ry][rx] = { ch: ' ', cls: '', act: '' };
+      }
+    }
+  };
+
+  TermGrid.prototype.putProgress = function(x, y, width, ratio, fillCls) {
+    var clamped = Math.max(0, Math.min(1, ratio));
+    var filled = Math.round(clamped * width);
+    if (filled > 0) this.put(x, y, '━'.repeat(filled), fillCls || 'a4');
+    if (width - filled > 0) this.put(x + filled, y, '─'.repeat(width - filled), 'd');
+  };
+
+  TermGrid.prototype.putBayer = function(x, y, width, ratio, fillCls) {
+    var clamped = Math.max(0, Math.min(1, ratio));
+    var exact = clamped * width;
+    var solid = Math.floor(exact);
+    var frac = exact - solid;
+    var mid = frac >= 0.28 && solid < width ? 1 : 0;
+    var empty = Math.max(0, width - solid - mid);
+    if (solid > 0) this.put(x, y, '━'.repeat(solid), fillCls || 'a4');
+    if (mid > 0) this.put(x + solid, y, '╸', fillCls || 'a4');
+    if (empty > 0) this.put(x + solid + mid, y, '─'.repeat(empty), 'd');
+  };
+
+  TermGrid.prototype.setRowAction = function(y, action) {
+    if (y >= 0 && y < this.rows) this.rowAction[y] = action;
+  };
+
+  TermGrid.prototype.toPlainLines = function() {
+    var lines = [];
+    for (var y = 0; y < this.rows; y++) {
+      var s = '';
+      var row = this.cells[y];
+      for (var x = 0; x < this.cols; x++) s += row[x].ch;
+      lines.push(s);
+    }
+    return lines;
+  };
+
+  TermGrid.prototype.toHTML = function() {
+    var out = '';
+    for (var y = 0; y < this.rows; y++) {
+      var row = this.cells[y];
+      var act = this.rowAction[y];
+      var rowAttr = act ? ' class="tr clickable" data-act="' + escapeHtml(act) + '"' : ' class="tr"';
+      out += '<div' + rowAttr + '>';
+      var buf = '';
+      var curCls = null;
+      var curAct = null;
+
+      function flush() {
+        if (!buf) return;
+        var fullCls = (curCls || '') + (curAct ? (curCls ? ' act' : 'act') : '');
+        if (fullCls || curAct) {
+          out += '<span' +
+            (fullCls ? ' class="' + fullCls + '"' : '') +
+            (curAct ? ' data-act="' + escapeHtml(curAct) + '"' : '') +
+            '>' + escapeHtml(buf) + '</span>';
+        } else {
+          out += escapeHtml(buf);
+        }
+        buf = '';
+      }
+
+      for (var x = 0; x < this.cols; x++) {
+        var cell = row[x];
+        if (needsCellLock(cell.ch)) {
+          flush();
+          var gCls = 'g' + (cell.cls ? ' ' + cell.cls : '') + (cell.act ? ' act' : '');
+          out += '<span class="' + gCls + '"' +
+            (cell.act ? ' data-act="' + escapeHtml(cell.act) + '"' : '') +
+            '>' + escapeHtml(cell.ch) + '</span>';
+          curCls = null;
+          curAct = null;
+        } else {
+          if (cell.cls !== curCls || cell.act !== curAct) {
+            flush();
+            curCls = cell.cls;
+            curAct = cell.act;
+          }
+          buf += cell.ch;
+        }
+      }
+      flush();
+      out += '</div>';
+    }
+    return out;
+  };
+
+  // Fleet data (sandboxes)
+  function createInitialFleet() {
+    return [
+      {
+        id: 'sbx-2e91',
+        state: 'error',
+        blockedKind: null,
+        region: 'eu-central-1',
+        instance: 'g6.2xlarge',
+        runtime: 'sglang-router',
+        gpu: 0,
+        vramUsed: 0.0,
+        vramTotal: 24.0,
+        tps: '0 t/s',
+        burn: 0.98,
+        uptime: '9m',
+        delegate: '◇ codex',
+        delegatePlain: 'agent:codex',
+        digest: 'sha256:c91d4402',
+        prevDigest: 'sha256:5a0b12e7',
+        progress: 0.42,
+        progressLabel: 'oom-killed (exit 137)',
+        detail: 'cudamalloc failed: requested 24.1 gib, 22.4 gib l4 avail',
+        faultCause: 'cudamalloc 24.1 gib > 22.4 gib l4 (exit 137)',
+        faultImpact: 'sglang-router down · 0 t/s · $0.98/hr active',
+        faultRemedy: 'restart with 18.4 gib cap or rollback image',
+        spark: [20, 35, 58, 79, 94, 99, 100, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        logs: [
+          ['14:13:02', 'info', 'sglang  start  instance=g6.2xlarge  mem=0.96'],
+          ['14:14:18', 'info', 'sglang  load_draft  size=4.2gib  gpu=1xl4'],
+          ['14:15:09', 'warn', 'cuda    headroom=480mib  used=21.9/22.4gib'],
+          ['14:15:14', 'err',  'cuda    oom  req=24.1gib  avail=22.4gib'],
+          ['14:15:14', 'err',  'proc    pid=1842  signal=sigkill  exit=137'],
+          ['14:15:15', 'info', 'hint    press [R] restart safe-mem or [r] rollback']
+        ]
+      },
+      {
+        id: 'sbx-4c18',
+        state: 'blocked',
+        blockedKind: 'auth',
+        region: 'us-east-1',
+        instance: 'p5.48xlarge',
+        runtime: 'trt-llm-llama4',
+        gpu: 0,
+        vramUsed: 0.0,
+        vramTotal: 640.0,
+        tps: '0 t/s',
+        burn: 24.60,
+        uptime: '14m',
+        delegate: '◇ coda-deploy',
+        delegatePlain: 'agent:coda-deploy',
+        digest: 'sha256:4f88c0e1',
+        prevDigest: 'sha256:3d71a9b0',
+        progress: 0.35,
+        progressLabel: 'awaiting aws-sso token',
+        detail: 'aws-sso expired for role prod-ml-deploy (grant qk4m-9x2p)',
+        gateChange: 'pull trt-llm-llama4-fp8 onto p5.48xlarge',
+        gatePolicy: 'aws-sso role prod-ml-deploy (qk4m-9x2p)',
+        gateConsequence: 'resumes 8x h100 rollout; $24.60/hr stays on',
+        spark: [12, 24, 38, 42, 40, 35, 18, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        logs: [
+          ['14:08:11', 'info', 'ec2   instance=p5.48xlarge  cap=cb-09f4c18'],
+          ['14:10:04', 'info', 'efa   fabric=verified  bw=3.2tbps  gpus=8xh100'],
+          ['14:11:37', 'info', 'ecr   pull  img=trt-llm-llama4-fp8'],
+          ['14:12:02', 'warn', 'ecr   auth token expired  status=401'],
+          ['14:12:03', 'warn', 'coda  state=blocked  kind=auth  grant=qk4m-9x2p'],
+          ['14:12:03', 'info', 'hint  press [a] refresh aws-sso or [x] suspend']
+        ]
+      },
+      {
+        id: 'sbx-9f2a',
+        state: 'working',
+        blockedKind: null,
+        region: 'us-west-2',
+        instance: 'g5.2xlarge',
+        runtime: 'vllm-qwen3-14b-awq',
+        gpu: 92,
+        vramUsed: 19.4,
+        vramTotal: 24.0,
+        tps: '13.8k t/s',
+        burn: 1.21,
+        uptime: '1h 18m',
+        delegate: '◇ codex',
+        delegatePlain: 'agent:codex',
+        digest: 'sha256:9c4e21a8',
+        prevDigest: 'sha256:7b10f4c2',
+        progress: 0.78,
+        progressLabel: 'batch 312/400',
+        detail: 'serving batch queue (12 req/s), kv-cache 81% warm',
+        spark: [64, 68, 72, 75, 79, 84, 86, 88, 91, 89, 93, 92, 90, 94, 91, 92, 95, 92, 93, 92],
+        logs: [
+          ['14:15:11', 'info', 'boot  coda-agentd=0.9.2  kernel=6.8.0-aws'],
+          ['14:16:04', 'info', 'iam   nitro attestation ok  role=coda-runner'],
+          ['14:16:48', 'info', 'cuda  driver=560.35  gpu=1xa10g  vram=24gib'],
+          ['14:17:22', 'info', 'wg0   peer=10.42.9.20/32  handshake=ok'],
+          ['14:18:02', 'info', 'ec2   instance=g5.2xlarge  az=us-west-2a'],
+          ['14:19:14', 'info', 'nvme  mounted=/weights  model=qwen3-14b-awq'],
+          ['14:20:09', 'info', 'vllm  init  tp=1  quant=awq  max_len=32768'],
+          ['14:20:44', 'ok',   'http  get /v1/models  status=200  lat=18ms'],
+          ['14:21:19', 'info', 'vllm  kv_cache=19.4/24.0gib  prefix_hit=64%'],
+          ['14:21:35', 'info', 'vllm  batch=11  tok/s=13840  ttft_p95=44ms'],
+          ['14:21:51', 'info', 'vllm  batch=14  tok/s=14180  ttft_p95=41ms'],
+          ['14:22:01', 'info', 'metrics :9108  scraped=1420  err=0'],
+          ['14:22:08', 'info', 's3    trace flush  key=9f2a/batch-300.jsonl'],
+          ['14:22:14', 'info', 'auth  delegate=codex  session=412'],
+          ['14:22:21', 'info', 'vllm  batch=15  tok/s=14240  ttft_p95=39ms'],
+          ['14:22:29', 'ok',   'vllm  spec_accept=0.78  speedup=1.4x']
+        ]
+      },
+      {
+        id: 'sbx-8a40',
+        state: 'working',
+        blockedKind: null,
+        region: 'us-west-2',
+        instance: 'p4d.24xlarge',
+        runtime: 'fine-tune-lora',
+        gpu: 97,
+        vramUsed: 298.0,
+        vramTotal: 320.0,
+        tps: '41.6k t/s',
+        burn: 32.77,
+        uptime: '5h 09m',
+        delegate: '◇ trainer-bot',
+        delegatePlain: 'agent:trainer-bot',
+        digest: 'sha256:77ab901f',
+        prevDigest: 'sha256:61ce209a',
+        progress: 0.77,
+        progressLabel: 'epoch 3/4  step 1840/2400',
+        detail: 'lora rank-64, loss 0.842 -> 0.619, 8x a100 nvlink',
+        spark: [91, 94, 95, 96, 97, 98, 96, 97, 99, 98, 96, 97, 98, 97, 96, 98, 97, 99, 97, 97],
+        logs: [
+          ['13:45:00', 'info', 'train  epoch=3/4  lr=1.4e-5  sched=cosine'],
+          ['14:02:18', 'info', 'train  step=1600/2400  loss=0.648  gnorm=0.41'],
+          ['14:14:09', 'ok',   'ckpt   step=1800  flush=1.9s  dst=s3'],
+          ['14:21:55', 'info', 'train  step=1840/2400  loss=0.619  tok/s=41620'],
+          ['14:22:10', 'info', 'nccl   allreduce_p99=0.38ms  temp=67c']
+        ]
+      },
+      {
+        id: 'sbx-7d03',
+        state: 'done',
+        blockedKind: null,
+        region: 'us-west-2',
+        instance: 'g5.4xlarge',
+        runtime: 'coda-eval-harness',
+        gpu: 0,
+        vramUsed: 0.0,
+        vramTotal: 24.0,
+        tps: '—',
+        burn: 0.00,
+        uptime: '3h 42m',
+        delegate: 'operator',
+        delegatePlain: 'user:operator',
+        digest: 'sha256:e204b77d',
+        prevDigest: 'sha256:81af3c19',
+        progress: 1.0,
+        progressLabel: '480/480 passed',
+        detail: 'eval run #94 settled, pass@1 91.4% (+2.1%), compute stopped',
+        spark: [72, 78, 84, 81, 79, 82, 76, 68, 54, 40, 22, 8, 0, 0, 0, 0, 0, 0, 0, 0],
+        logs: [
+          ['10:40:12', 'info', 'eval  suite=swe-bench-verified  tasks=480'],
+          ['11:52:40', 'info', 'eval  done=240/480  pass@1=90.8%'],
+          ['13:18:05', 'info', 'eval  done=480/480  aggregating traces'],
+          ['13:20:11', 'ok',   'eval  passed=439/480  pass@1=91.4%  exit=0'],
+          ['13:20:12', 'info', 's3    uploaded  uri=s3://coda-eval/run-94.jsonl'],
+          ['13:20:45', 'ok',   'ec2   instance stopped  burn=—']
+        ]
+      },
+      {
+        id: 'sbx-1b6c',
+        state: 'idle',
+        blockedKind: null,
+        region: 'us-west-2',
+        instance: 'c7i.4xlarge',
+        runtime: 'build-cache-warm',
+        gpu: 0,
+        vramUsed: 0.0,
+        vramTotal: 0.0,
+        tps: '—',
+        burn: 0.68,
+        uptime: '12h 04m',
+        delegate: 'operator',
+        delegatePlain: 'user:operator',
+        digest: 'sha256:12de884a',
+        prevDigest: 'sha256:09ac441b',
+        progress: 0.0,
+        progressLabel: 'standby sccache',
+        detail: 'warm rust/cuda build cache standing by, 94% hit ratio',
+        spark: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        logs: [
+          ['09:10:02', 'info', 'sccache  listen=10.42.8.14:4226  mem=32gib'],
+          ['11:44:21', 'info', 'sccache  hits=318  target=coda-cli-release'],
+          ['13:50:00', 'info', 'coda     state=idle  hint=press [u] to wake']
+        ]
+      }
+    ];
+  }
+
+  // First-class attached kernel agents
+  function createInitialAgents() {
+    return [
+      {
+        id: 'agt-deploy',
+        name: '◇ coda-deploy',
+        runtime: 'built-in · rust',
+        state: 'blocked',
+        blockedKind: 'auth',
+        owner: 'operator',
+        runs: 142,
+        lastActive: '2m ago',
+        target: 'sbx-4c18',
+        revoked: false,
+        detail: 'rollout trt-llm-llama4 paused on iam.assume_role',
+        gateChange: 'assume prod-ml-deploy for sbx-4c18 ecr pull',
+        gatePolicy: 'iam.assume_role human-gated (qk4m-9x2p)',
+        gateConsequence: '15m scoped pull token; no destroy rights',
+        syscalls: [
+          { scope: 'sbx.read',        mode: 'allowed',     detail: 'inspect fleet & digests' },
+          { scope: 'ecr.pull',        mode: 'allowed',     detail: 'fetch verified images' },
+          { scope: 'iam.assume_role', mode: 'human-gated', detail: 'operator aws-sso grant' },
+          { scope: 'sbx.deploy',      mode: 'human-gated', detail: 'swap production runtime' }
+        ],
+        logs: [
+          ['14:08:12', 'info', 'run#142  attach target=sbx-4c18  plan=llama4-fp8'],
+          ['14:11:36', 'info', 'syscall  ecr.pull  allowed  digest=sha256:4f88c0e1'],
+          ['14:12:02', 'warn', 'syscall  iam.assume_role  gate=human  status=401'],
+          ['14:12:03', 'warn', 'kernel   state=blocked  kind=auth  grant=qk4m-9x2p'],
+          ['13:20:09', 'ok',   'run#141  sbx-9f2a digest=sha256:9c4e21a8  exit=0']
+        ]
+      },
+      {
+        id: 'agt-codex',
+        name: '◇ codex',
+        runtime: 'external · go',
+        state: 'working',
+        blockedKind: null,
+        owner: 'operator',
+        runs: 89,
+        lastActive: 'live',
+        target: 'sbx-9f2a, sbx-2e91',
+        revoked: false,
+        detail: 'draining batch queue on sbx-9f2a · watching sbx-2e91 fault',
+        syscalls: [
+          { scope: 'sbx.read',    mode: 'allowed',     detail: 'stream logs & gpu telemetry' },
+          { scope: 'sbx.exec',    mode: 'allowed',     detail: 'run inference batch jobs' },
+          { scope: 'sbx.restart', mode: 'human-gated', detail: 'restart oom-killed sandbox' },
+          { scope: 'sbx.destroy', mode: 'human-gated', detail: 'terminate ec2 compute' }
+        ],
+        logs: [
+          ['14:22:29', 'ok',   'run#89   sbx-9f2a  batch=312/400  tok/s=13.8k'],
+          ['14:22:14', 'info', 'syscall  sbx.exec  allowed  session=412'],
+          ['14:15:15', 'warn', 'watch    sbx-2e91 oom-killed · restart gated'],
+          ['14:05:40', 'ok',   'run#88   kv-cache warmup  prefix_hit=64%']
+        ]
+      },
+      {
+        id: 'agt-trainer',
+        name: '◇ trainer-bot',
+        runtime: 'lua script',
+        state: 'working',
+        blockedKind: null,
+        owner: 'operator',
+        runs: 34,
+        lastActive: 'live',
+        target: 'sbx-8a40',
+        revoked: false,
+        detail: 'orchestrating lora rank-64 epoch 3/4 checkpoints on sbx-8a40',
+        syscalls: [
+          { scope: 'sbx.read',    mode: 'allowed',     detail: 'poll loss & nccl allreduce' },
+          { scope: 's3.put_ckpt', mode: 'allowed',     detail: 'flush checkpoints to s3://coda-ckpt' },
+          { scope: 'sbx.scale',   mode: 'human-gated', detail: 'resize p4d/p5 reservation' },
+          { scope: 'sbx.suspend', mode: 'human-gated', detail: 'pause training node' }
+        ],
+        logs: [
+          ['14:22:10', 'info', 'run#34   step=1840/2400  loss=0.619  temp=67c'],
+          ['14:14:09', 'ok',   'syscall  s3.put_ckpt  allowed  flush=1.9s'],
+          ['13:45:02', 'info', 'sched    epoch=3/4  lr=1.4e-5  cosine'],
+          ['11:12:44', 'ok',   'run#33   epoch=2/4 settled  val_loss=0.681']
+        ]
+      },
+      {
+        id: 'agt-cost',
+        name: '◇ cost-guard',
+        runtime: 'built-in · rust',
+        state: 'idle',
+        blockedKind: null,
+        owner: 'operator',
+        runs: 618,
+        lastActive: '4m ago',
+        target: 'fleet (6 sbx)',
+        revoked: false,
+        detail: 'standing by · burn ceiling $75.00/hr · idle watch active',
+        syscalls: [
+          { scope: 'billing.read', mode: 'allowed',     detail: 'sample hourly fleet burn' },
+          { scope: 'sbx.read',     mode: 'allowed',     detail: 'check idle gpu duration' },
+          { scope: 'sbx.suspend',  mode: 'human-gated', detail: 'suspend idle gpu > 30m' },
+          { scope: 'sbx.destroy',  mode: 'human-gated', detail: 'never auto-destroy compute' }
+        ],
+        logs: [
+          ['14:18:00', 'ok',   'run#618  fleet burn $60.24/hr < $75.00/hr cap'],
+          ['14:18:00', 'info', 'audit    sbx-7d03 stopped (burn=—)  ok'],
+          ['14:18:00', 'info', 'audit    sbx-4c18 blocked 14m  flagged inbox'],
+          ['13:48:00', 'ok',   'run#617  fleet burn $60.24/hr  no action']
+        ]
+      }
+    ];
+  }
+
+  function createInitialInline() {
+    return {
+      phase: 'blocked',
+      progress: 0.72,
+      rateMb: 418,
+      vramUsed: 8.5,
+      vramTotal: 24.0,
+      ioSeries: [48, 62, 74, 80, 86, 82, 79, 84, 88, 82, 81, 84, 83, 82, 85, 84]
+    };
+  }
+
+  // State
+  var qs = new URLSearchParams(window.location.search);
+  var initRoot = document.documentElement;
+  var initialFleet = createInitialFleet();
+  var initialAgents = createInitialAgents();
+
+  var viewParam = (qs.get('view') || 'fleet').toLowerCase();
+  if (viewParam !== 'inbox' && viewParam !== 'agents' && viewParam !== 'fleet') viewParam = 'fleet';
+
+  var layoutParam = (qs.get('layout') || '').toLowerCase();
+  var defaultLayouts = { inbox: 'groups', agents: 'groups', fleet: 'table' };
+  if (layoutParam === 'groups' || layoutParam === 'table') {
+    defaultLayouts[viewParam] = layoutParam;
+  }
+
+  var densityParam = (qs.get('density') || 'comfortable').toLowerCase();
+  if (densityParam !== 'comfortable' && densityParam !== 'compact') densityParam = 'comfortable';
+
+  var focusParam = qs.get('focus');
+  var initFleetSel = 'sbx-2e91';
+  if (focusParam) {
+    for (var fi0 = 0; fi0 < initialFleet.length; fi0++) {
+      if (initialFleet[fi0].id === focusParam) {
+        initFleetSel = focusParam;
+        break;
+      }
+    }
+  }
+
+  var initStatusFilter = (qs.get('status') || '').toLowerCase();
+  if (STATUS_ORDER.indexOf(initStatusFilter) === -1) initStatusFilter = '';
+
+  var state = {
+    phase: initRoot.getAttribute('data-phase') || 'dusk',
+    mode: initRoot.getAttribute('data-mode') || 'top',
+    width: initRoot.getAttribute('data-width') || 'wide',
+    oscOpen: initRoot.getAttribute('data-osc') === '1',
+    cliFormat: (qs.get('cli') || 'plain').toLowerCase() === 'json' ? 'json' : 'plain',
+
+    view: viewParam,
+    viewLayout: defaultLayouts,
+    density: densityParam,
+    zoomed: qs.get('zoom') === '1',
+    chatOpen: qs.get('chat') === '1',
+    chatInput: '',
+    chatMessages: [
+      { who: 'kernel', text: 'ops-kernel online · ask about burn, errors, auth gates, or agents' }
+    ],
+
+    fleet: initialFleet,
+    agents: initialAgents,
+    selectedByView: {
+      inbox: 'sbx-2e91',
+      agents: 'agt-deploy',
+      fleet: initFleetSel
+    },
+    statusFilter: initStatusFilter,
+
+    focusPane: 'left',
+    narrowView: 'list',
+    logScroll: 0,
+    cliScroll: 0,
+
+    submode: 'normal',
+    filterQuery: '',
+    filterInput: '',
+    paletteQuery: '',
+    paletteIdx: 0,
+    confirmAction: null,
+
+    pendingG: false,
+    pendingGTimer: null,
+    pendingGPrevLayout: null,
+    toast: null,
+
+    inline: createInitialInline(),
+
+    spinnerFrame: 0,
+    tickCount: 0,
+    prevOsc7501: '',
+    prevOsc7577: ''
+  };
+
+  var ROWS = 36;
+
+  function cols() {
+    return state.width === 'narrow' ? 54 : 118;
+  }
+
+  function currentLayout() {
+    return state.viewLayout[state.view] || 'table';
+  }
+
+  function sortedFleet() {
+    return state.fleet.slice().sort(function(a, b) {
+      return STATUS_RANK[a.state] - STATUS_RANK[b.state];
+    });
+  }
+
+  function sortedAgents() {
+    return state.agents.slice().sort(function(a, b) {
+      return STATUS_RANK[a.state] - STATUS_RANK[b.state];
+    });
+  }
+
+  function allAttentionCount() {
+    var n = 0;
+    for (var i = 0; i < state.fleet.length; i++) {
+      if (state.fleet[i].state === 'error' || state.fleet[i].state === 'blocked') n++;
+    }
+    for (var j = 0; j < state.agents.length; j++) {
+      if (state.agents[j].state === 'error' || state.agents[j].state === 'blocked') n++;
+    }
+    return n;
+  }
+
+  function hasAnyError() {
+    for (var i = 0; i < state.fleet.length; i++) {
+      if (state.fleet[i].state === 'error') return true;
+    }
+    for (var j = 0; j < state.agents.length; j++) {
+      if (state.agents[j].state === 'error') return true;
+    }
+    return false;
+  }
+
+  function collectionUnfiltered(viewName) {
+    var v = viewName || state.view;
+    var out = [];
+    if (v === 'fleet') {
+      var fl = sortedFleet();
+      for (var i = 0; i < fl.length; i++) {
+        out.push({ kind: 'sandbox', id: fl[i].id, state: fl[i].state, item: fl[i] });
+      }
+    } else if (v === 'agents') {
+      var ag = sortedAgents();
+      for (var j = 0; j < ag.length; j++) {
+        out.push({ kind: 'agent', id: ag[j].id, state: ag[j].state, item: ag[j] });
+      }
+    } else {
+      var fl2 = sortedFleet();
+      for (var k = 0; k < fl2.length; k++) {
+        if (fl2[k].state === 'error' || fl2[k].state === 'blocked') {
+          out.push({ kind: 'sandbox', id: fl2[k].id, state: fl2[k].state, item: fl2[k] });
+        }
+      }
+      var ag2 = sortedAgents();
+      for (var m = 0; m < ag2.length; m++) {
+        if (ag2[m].state === 'error' || ag2[m].state === 'blocked') {
+          out.push({ kind: 'agent', id: ag2[m].id, state: ag2[m].state, item: ag2[m] });
+        }
+      }
+      out.sort(function(a, b) {
+        return STATUS_RANK[a.state] - STATUS_RANK[b.state];
+      });
+    }
+    return out;
+  }
+
+  function visibleEntries(viewName) {
+    var all = collectionUnfiltered(viewName);
+    var st = state.statusFilter;
+    var q = state.filterQuery.trim().toLowerCase();
+    return all.filter(function(entry) {
+      if (st && entry.state !== st) return false;
+      if (!q) return true;
+      var it = entry.item;
+      if (entry.kind === 'sandbox') {
+        return (
+          it.id.toLowerCase().indexOf(q) !== -1 ||
+          it.state.toLowerCase().indexOf(q) !== -1 ||
+          (it.blockedKind && it.blockedKind.toLowerCase().indexOf(q) !== -1) ||
+          it.region.toLowerCase().indexOf(q) !== -1 ||
+          it.instance.toLowerCase().indexOf(q) !== -1 ||
+          it.runtime.toLowerCase().indexOf(q) !== -1 ||
+          it.delegate.toLowerCase().indexOf(q) !== -1
+        );
+      }
+      return (
+        it.id.toLowerCase().indexOf(q) !== -1 ||
+        it.name.toLowerCase().indexOf(q) !== -1 ||
+        it.state.toLowerCase().indexOf(q) !== -1 ||
+        it.runtime.toLowerCase().indexOf(q) !== -1 ||
+        it.target.toLowerCase().indexOf(q) !== -1 ||
+        it.detail.toLowerCase().indexOf(q) !== -1
+      );
+    });
+  }
+
+  function selectedEntry() {
+    var list = visibleEntries();
+    if (!list.length) return null;
+    var selId = state.selectedByView[state.view];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === selId) return list[i];
+    }
+    state.selectedByView[state.view] = list[0].id;
+    return list[0];
+  }
+
+  function selectedIndex() {
+    var list = visibleEntries();
+    var selId = state.selectedByView[state.view];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === selId) return i;
+    }
+    return 0;
+  }
+
+  function setToast(glyph, cls, text) {
+    state.toast = { glyph: glyph, cls: cls, text: String(text).toLowerCase(), expires: Date.now() + 3800 };
+  }
+
+  function nowTime() {
+    var d = new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function fleetBurnTotal() {
+    var sum = 0;
+    for (var i = 0; i < state.fleet.length; i++) sum += state.fleet[i].burn;
+    return sum;
+  }
+
+  function fleetTpsTotal() {
+    var sum = 0;
+    for (var i = 0; i < state.fleet.length; i++) {
+      var m = String(state.fleet[i].tps).match(/([\d.]+)k/);
+      if (m) sum += parseFloat(m[1]);
+    }
+    return sum > 0 ? sum.toFixed(1) + 'k t/s' : '0 t/s';
+  }
+
+  function fleetSparkAggregate() {
+    var out = [];
+    for (var i = 0; i < 20; i++) {
+      var sum = 0;
+      var active = 0;
+      for (var j = 0; j < state.fleet.length; j++) {
+        var s = state.fleet[j];
+        if (s.spark[i] !== undefined) {
+          sum += s.spark[i];
+          active++;
+        }
+      }
+      out.push(active ? Math.round(sum / active) : 0);
+    }
+    return out;
+  }
+
+  // Grounded terse agent chat replies
+  function generateKernelReply(query) {
+    var q = query.trim().toLowerCase();
+    var fl = sortedFleet();
+    var ag = sortedAgents();
+    var errs = fl.filter(function(s) { return s.state === 'error'; });
+    var blks = fl.filter(function(s) { return s.state === 'blocked'; });
+    var blkAg = ag.filter(function(a) { return a.state === 'blocked'; });
+    var wrks = fl.filter(function(s) { return s.state === 'working'; });
+    var burn = fleetBurnTotal().toFixed(2);
+    var sel = selectedEntry();
+
+    if (/burn|cost|spend|price|\$|bill|budget/.test(q)) {
+      var top = fl.slice().sort(function(a, b) { return b.burn - a.burn; })[0];
+      return 'fleet burn $' + burn + '/hr across ' + fl.length + ' sbx · top: ' +
+        (top ? top.id + ' (' + formatBurn(top.burn) + ', ' + top.instance + ')' : 'none') +
+        ' · cap $75.00/hr (◇ cost-guard)';
+    }
+    if (/err|oom|crash|fail|2e91|fault|kill/.test(q)) {
+      if (!errs.length) return '0 errored sandboxes · fleet healthy';
+      var e0 = errs[0];
+      return e0.id + ' (' + e0.runtime + ') exit=137 oom on ' + e0.instance +
+        ' · press [R] restart safe-mem (18.4 gib) or [r] rollback';
+    }
+    if (/block|auth|sso|gate|4c18|approve|grant|token/.test(q)) {
+      if (!blks.length && !blkAg.length) return '0 blocked gates · all tokens current';
+      var parts = [];
+      if (blks.length) parts.push(blks[0].id + ' (aws-sso qk4m-9x2p)');
+      if (blkAg.length) parts.push(blkAg[0].name + ' (iam.assume_role)');
+      return 'blocked: ' + parts.join(' · ') + ' · press [a] to approve or [x] suspend';
+    }
+    if (/agent|syscall|codex|deploy|trainer|cost-guard|plugin|lua|rust/.test(q)) {
+      var summary = ag.map(function(a) { return a.name.replace('◇ ', '') + ':' + a.state; }).join(' · ');
+      return ag.length + ' attached agents (' + summary + ') · press [2] to inspect syscalls';
+    }
+    if (/vram|gpu|tps|perf|util|metric/.test(q)) {
+      var used = 0, tot = 0;
+      for (var i = 0; i < fl.length; i++) { used += fl[i].vramUsed; tot += fl[i].vramTotal; }
+      return 'vram ' + Math.round(used) + '/' + Math.round(tot) + ' gib · ' +
+        wrks.length + ' working · throughput ' + fleetTpsTotal();
+    }
+    var ctx = sel ? (sel.kind === 'agent' ? sel.item.name : sel.id) + ' (' + sel.state + ')' : 'fleet';
+    return ctx + ' · ' + errs.length + ' error · ' + (blks.length + blkAg.length) +
+      ' blocked · ' + wrks.length + ' working · burn $' + burn + '/hr';
+  }
+
+  function submitChatQuery(text) {
+    var clean = String(text || '').trim();
+    if (!clean) return;
+    state.chatMessages.push({ who: 'operator', text: clean.toLowerCase() });
+    state.chatMessages.push({ who: 'kernel', text: generateKernelReply(clean) });
+    if (state.chatMessages.length > 24) {
+      state.chatMessages = state.chatMessages.slice(-24);
+    }
+    state.chatInput = '';
+    render();
+  }
+
+  // Transitions and commands
+  function legalCommandsFor(entry) {
+    var cmds = [];
+    if (entry && entry.kind === 'sandbox') {
+      var sbx = entry.item;
+      cmds.push({ id: 'inspect', label: 'sandbox: inspect', key: '↵', detail: sbx.id });
+      if (sbx.state === 'blocked') {
+        cmds.push({ id: 'approve', label: 'sandbox: refresh aws-sso', key: 'a', detail: 'kind=auth' });
+      }
+      if (sbx.state === 'idle') {
+        cmds.push({ id: 'wake', label: 'sandbox: wake', key: 'u', detail: sbx.id });
+      }
+      if (sbx.state === 'error') {
+        cmds.push({ id: 'restart', label: 'sandbox: restart safe-mem', key: 'R', detail: '18.4 gib cap' });
+      }
+      if (sbx.state === 'working' || sbx.state === 'done' || sbx.state === 'blocked') {
+        cmds.push({ id: 'suspend', label: 'sandbox: suspend', key: 'x', detail: sbx.id });
+      }
+      if (sbx.state === 'done' || sbx.state === 'error' || sbx.state === 'working') {
+        cmds.push({ id: 'rollback', label: 'deploy: rollback', key: 'r', detail: sbx.prevDigest.slice(0, 14) });
+      }
+      cmds.push({ id: 'destroy', label: 'sandbox: destroy', key: 'd', detail: 'confirm [y/n]' });
+    } else if (entry && entry.kind === 'agent') {
+      var agt = entry.item;
+      if (agt.state === 'blocked') {
+        cmds.push({ id: 'agt:approve', label: 'agent: approve syscall gate', key: 'a', detail: agt.name });
+      }
+      cmds.push({ id: 'agt:run', label: 'agent: run', key: 'u', detail: agt.name });
+      if (agt.state === 'working' || agt.state === 'blocked') {
+        cmds.push({ id: 'agt:pause', label: 'agent: pause', key: 'p', detail: agt.name });
+      }
+      cmds.push({ id: 'agt:revoke', label: 'agent: revoke lease', key: 'x', detail: agt.name });
+    }
+    cmds.push({ id: 'chat:toggle', label: 'agents: toggle inline chat', key: 'c', detail: '⟨ agents ⟩' });
+    cmds.push({ id: 'layout:toggle', label: 'layout: toggle groups/table', key: 'g', detail: currentLayout() });
+    cmds.push({ id: 'density:toggle', label: 'density: toggle compact/comfy', key: 'v', detail: state.density });
+    cmds.push({ id: 'zoom:toggle', label: 'pane: toggle expand', key: 'z', detail: state.zoomed ? 'expand' : 'side by side' });
+    cmds.push({ id: 'view:inbox', label: 'view: inbox', key: '1', detail: allAttentionCount() + ' attention' });
+    cmds.push({ id: 'view:agents', label: 'view: agents', key: '2', detail: state.agents.length + ' programs' });
+    cmds.push({ id: 'view:fleet', label: 'view: fleet', key: '3', detail: state.fleet.length + ' sandboxes' });
+    cmds.push({ id: 'osc', label: 'rex: toggle osc wire', key: 'o', detail: '7501/7577' });
+    cmds.push({ id: 'mode-inline', label: 'mode: coda up', key: 'm', detail: 'inline' });
+    cmds.push({ id: 'mode-cli', label: 'mode: coda ls', key: 'm', detail: '--plain/--json' });
+    return cmds;
+  }
+
+  function filteredPaletteCommands() {
+    var all = legalCommandsFor(selectedEntry());
+    var q = state.paletteQuery.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(function(c) {
+      return c.label.toLowerCase().indexOf(q) !== -1 || c.detail.toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function triggerConfirm(type, sbx) {
+    if (!sbx) return;
+    if (type === 'destroy') {
+      state.confirmAction = {
+        type: 'destroy',
+        sbxId: sbx.id,
+        prompt: 'destroy ' + sbx.id + ' (' + sbx.region + ', ' + formatBurn(sbx.burn) + ')? [y/n]'
+      };
+    } else if (type === 'rollback') {
+      state.confirmAction = {
+        type: 'rollback',
+        sbxId: sbx.id,
+        prompt: 'rollback ' + sbx.id + ' to ' + sbx.prevDigest.slice(0, 14) + '? [y/n]'
+      };
+    }
+    state.submode = 'confirm';
+    render();
+  }
+
+  function executeCommand(cmdId) {
+    var entry = selectedEntry();
+    state.submode = 'normal';
+    state.paletteQuery = '';
+    state.paletteIdx = 0;
+
+    if (cmdId === 'osc') { toggleOscWire(); return; }
+    if (cmdId === 'mode-inline') { setMode('inline'); return; }
+    if (cmdId === 'mode-cli') { setMode('cli'); return; }
+    if (cmdId === 'view:inbox') { setView('inbox'); return; }
+    if (cmdId === 'view:agents') { setView('agents'); return; }
+    if (cmdId === 'view:fleet') { setView('fleet'); return; }
+    if (cmdId === 'layout:toggle') { toggleLayout(); return; }
+    if (cmdId === 'density:toggle') { toggleDensity(); return; }
+    if (cmdId === 'zoom:toggle') { toggleZoom(); return; }
+    if (cmdId === 'chat:toggle') { toggleChat(); return; }
+    if (cmdId === 'chat:open') { openChat(); return; }
+
+    if (!entry) return;
+
+    // Agent commands
+    if (entry.kind === 'agent') {
+      var agt = entry.item;
+      if (cmdId === 'agt:approve' || (cmdId === 'approve' && agt.state === 'blocked')) {
+        agt.state = 'working';
+        agt.blockedKind = null;
+        agt.revoked = false;
+        agt.lastActive = 'live';
+        agt.detail = 'iam.assume_role granted · streaming trt-llm-llama4 to sbx-4c18';
+        agt.logs.unshift([nowTime(), 'ok', 'syscall  iam.assume_role  granted by operator (15m)']);
+        setToast('•', 'a2', 'approved ' + agt.name + ' syscall gate');
+      } else if (cmdId === 'agt:run') {
+        agt.state = 'working';
+        agt.blockedKind = null;
+        agt.revoked = false;
+        agt.runs += 1;
+        agt.lastActive = 'live';
+        agt.detail = 'run #' + agt.runs + ' executing on ' + agt.target;
+        agt.logs.unshift([nowTime(), 'info', 'run#' + agt.runs + '  started by operator  target=' + agt.target]);
+        setToast('╵', 'a4', 'running ' + agt.name + ' (#' + agt.runs + ')');
+      } else if (cmdId === 'agt:pause' && (agt.state === 'working' || agt.state === 'blocked')) {
+        agt.state = 'idle';
+        agt.blockedKind = null;
+        agt.lastActive = 'paused';
+        agt.detail = 'paused by operator · press [u] to run';
+        agt.logs.unshift([nowTime(), 'info', 'kernel   paused by operator · lease intact']);
+        setToast('◦', 'd', 'paused ' + agt.name);
+      } else if (cmdId === 'agt:revoke') {
+        agt.state = 'idle';
+        agt.blockedKind = null;
+        agt.revoked = true;
+        agt.lastActive = 'revoked';
+        agt.detail = 'syscall lease revoked by operator · press [u] to re-attach';
+        agt.logs.unshift([nowTime(), 'warn', 'kernel   syscall lease revoked by operator']);
+        setToast('◦', 'a3', 'revoked lease for ' + agt.name);
+      }
+      render();
+      return;
+    }
+
+    // Sandbox commands
+    var sbx = entry.item;
+    if (cmdId === 'inspect') {
+      if (state.width === 'narrow') state.narrowView = 'detail';
+      else state.focusPane = 'right';
+      state.logScroll = 0;
+    } else if (cmdId === 'approve' && sbx.state === 'blocked') {
+      sbx.state = 'working';
+      sbx.blockedKind = null;
+      sbx.gpu = 68;
+      sbx.vramUsed = Math.round(sbx.vramTotal * 0.48);
+      sbx.tps = '28.4k t/s';
+      sbx.progress = 0.56;
+      sbx.progressLabel = 'pulling trt-llm 4/7';
+      sbx.detail = 'aws-sso refreshed, streaming fp8 weights onto ' + sbx.instance;
+      sbx.logs.push([nowTime(), 'ok', 'sso   refreshed via keychain  role=prod-ml-deploy']);
+      sbx.logs.push([nowTime(), 'info', 'ecr   resuming pull  rate=11.4gb/s']);
+      setToast('•', 'a2', 'aws-sso refreshed, ' + sbx.id + ' resumed');
+    } else if (cmdId === 'suspend' && (sbx.state === 'working' || sbx.state === 'done' || sbx.state === 'blocked')) {
+      sbx.state = 'idle';
+      sbx.blockedKind = null;
+      sbx.gpu = 0;
+      sbx.vramUsed = 0;
+      sbx.tps = '—';
+      sbx.burn = 0.00;
+      sbx.progressLabel = 'suspended snapshot warm';
+      sbx.detail = 'compute stopped, ebs/nvme snapshot preserved (burn —)';
+      sbx.logs.push([nowTime(), 'info', 'ec2   suspended  snap=snap-' + sbx.id.slice(4) + '  burn=—']);
+      setToast('◦', 'd', 'suspended ' + sbx.id + ' (burn —)');
+    } else if (cmdId === 'wake' && sbx.state === 'idle') {
+      sbx.state = 'working';
+      sbx.gpu = sbx.vramTotal > 0 ? 46 : 0;
+      sbx.tps = sbx.vramTotal > 0 ? '3.1k t/s' : '—';
+      sbx.burn = sbx.id === 'sbx-1b6c' ? 0.68 : 1.21;
+      sbx.progress = 0.34;
+      sbx.progressLabel = 'warming runtime';
+      sbx.detail = 'resuming from snapshot, binding worker pool';
+      sbx.logs.push([nowTime(), 'info', 'coda  wake requested  restoring state']);
+      setToast('╵', 'a4', 'waking ' + sbx.id + '…');
+    } else if (cmdId === 'restart' && sbx.state === 'error') {
+      sbx.state = 'working';
+      sbx.gpu = 58;
+      sbx.vramUsed = 16.2;
+      sbx.tps = '5.4k t/s';
+      sbx.progress = 0.45;
+      sbx.progressLabel = 'restarting (mem=0.82)';
+      sbx.detail = 'restarted with safe vram cap (18.4 gib), recovering router';
+      sbx.logs.push([nowTime(), 'ok', 'sglang  restarted  mem_frac=0.82  cap=18.4gib']);
+      setToast('╵', 'a4', 'restarted ' + sbx.id + ' with safe vram cap');
+    } else if (cmdId === 'rollback') {
+      triggerConfirm('rollback', sbx);
+      return;
+    } else if (cmdId === 'destroy') {
+      triggerConfirm('destroy', sbx);
+      return;
+    }
+
+    render();
+  }
+
+  function executeConfirmed() {
+    var act = state.confirmAction;
+    state.confirmAction = null;
+    state.submode = 'normal';
+    if (!act) return;
+
+    var idx = -1;
+    for (var i = 0; i < state.fleet.length; i++) {
+      if (state.fleet[i].id === act.sbxId) { idx = i; break; }
+    }
+    if (idx === -1) return;
+    var sbx = state.fleet[idx];
+
+    if (act.type === 'destroy') {
+      var freed = formatBurn(sbx.burn);
+      state.fleet.splice(idx, 1);
+      if (state.width === 'narrow') state.narrowView = 'list';
+      setToast('•', 'a2', 'destroyed ' + sbx.id + ', freed ' + freed);
+    } else if (act.type === 'rollback') {
+      var prev = sbx.prevDigest;
+      sbx.prevDigest = sbx.digest;
+      sbx.digest = prev;
+      sbx.state = 'working';
+      sbx.gpu = sbx.vramTotal > 0 ? 74 : 0;
+      sbx.progress = 0.62;
+      sbx.progressLabel = 'rolling back ' + prev.slice(0, 14);
+      sbx.detail = 'deploying previous verified image ' + prev.slice(0, 14);
+      sbx.logs.push([nowTime(), 'ok', 'deploy  rollback  digest=' + prev]);
+      setToast('•', 'a2', 'rolling back ' + sbx.id + ' to ' + prev.slice(0, 14));
+    }
+
+    render();
+  }
+
+  // OSC 7501 / 7577 (canonical error -> blocked -> working -> done -> idle)
+  function computeOsc() {
+    var s7501 = '';
+    var s7577 = '';
+    var tabGlyph = '◦';
+    var tabGlyphCls = 'd';
+    var tabTitle = 'coda';
+    var tabBadge = 'idle';
+    var tabBadgeCls = 'd';
+
+    if (state.mode === 'top') {
+      tabTitle = 'coda top';
+      var errored = null;
+      var blocked = null;
+      var workingCount = 0;
+      var entry = selectedEntry();
+
+      for (var i = 0; i < state.fleet.length; i++) {
+        var s = state.fleet[i];
+        if (s.state === 'error' && !errored) errored = s.id;
+        if (s.state === 'blocked' && !blocked) blocked = { id: s.id, kind: s.blockedKind || 'auth' };
+        if (s.state === 'working') workingCount++;
+      }
+      for (var j = 0; j < state.agents.length; j++) {
+        var a = state.agents[j];
+        if (a.state === 'error' && !errored) errored = a.id;
+        if (a.state === 'blocked' && !blocked) blocked = { id: a.id, kind: a.blockedKind || 'auth' };
+        if (a.state === 'working') workingCount++;
+      }
+
+      if (state.submode === 'confirm' && state.confirmAction) {
+        tabGlyph = '┃';
+        tabGlyphCls = 'a3';
+        tabBadge = 'confirm ' + state.confirmAction.sbxId;
+        tabBadgeCls = 'a3';
+        s7501 = 'state=blocked;kind=question;id=' + state.confirmAction.sbxId + ';op=' + state.confirmAction.type;
+      } else if (errored) {
+        tabGlyph = '┆';
+        tabGlyphCls = 'a1 b';
+        tabBadge = 'error ' + errored;
+        tabBadgeCls = 'a1';
+        s7501 = 'state=error;id=' + errored + ';exit=137;detail=cuda-oom';
+      } else if (blocked) {
+        tabGlyph = '┃';
+        tabGlyphCls = 'a3';
+        tabBadge = blocked.kind + ' ' + blocked.id;
+        tabBadgeCls = 'a3';
+        s7501 = 'state=blocked;kind=' + blocked.kind + ';id=' + blocked.id + ';detail=aws-sso-expired';
+      } else if (workingCount > 0) {
+        tabGlyph = SPINNER[state.spinnerFrame];
+        tabGlyphCls = 'a4';
+        tabBadge = workingCount + ' working';
+        tabBadgeCls = 'a4';
+        s7501 = 'state=working;active=' + workingCount + ';burn=' + fleetBurnTotal().toFixed(2);
+      } else {
+        tabGlyph = '•';
+        tabGlyphCls = 'a2';
+        tabBadge = 'settled';
+        tabBadgeCls = 'a2';
+        s7501 = 'state=done;active=0;burn=' + fleetBurnTotal().toFixed(2);
+      }
+      var focusArg = entry ? ' --view ' + state.view + ' --focus ' + entry.id : '';
+      s7577 = 'cmd=coda top' + focusArg + ';cwd=~/work/coda;alt=1';
+    } else if (state.mode === 'inline') {
+      tabTitle = 'coda up';
+      var pct = Math.round(state.inline.progress * 100);
+      if (state.inline.phase === 'done') {
+        tabGlyph = '•';
+        tabGlyphCls = 'a2';
+        tabBadge = 'ready sbx-9f2a';
+        tabBadgeCls = 'a2';
+        s7501 = 'state=done;id=sbx-9f2a;instance=g5.2xlarge;burn=1.21';
+        s7577 = 'cmd=coda attach sbx-9f2a;cwd=~/work/coda;alt=0';
+      } else if (state.inline.phase === 'blocked') {
+        tabGlyph = '┃';
+        tabGlyphCls = 'a3';
+        tabBadge = 'auth ' + pct + '%';
+        tabBadgeCls = 'a3';
+        s7501 = 'state=blocked;kind=auth;id=sbx-9f2a;progress=' + pct;
+        s7577 = 'cmd=coda up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/coda;alt=0';
+      } else {
+        tabGlyph = SPINNER[state.spinnerFrame];
+        tabGlyphCls = 'a4';
+        tabBadge = pct + '% g5.2xlarge';
+        tabBadgeCls = 'a4';
+        s7501 = 'state=working;id=sbx-9f2a;progress=' + pct;
+        s7577 = 'cmd=coda up --instance g5.2xlarge --model qwen3-14b-awq;cwd=~/work/coda;alt=0';
+      }
+    } else {
+      tabTitle = 'coda ls';
+      tabGlyph = '◦';
+      tabGlyphCls = 'd';
+      tabBadge = '--' + state.cliFormat;
+      tabBadgeCls = 'd';
+      s7501 = 'state=idle;exit=0;tty=pipe-clean';
+      s7577 = 'cmd=coda ls --' + state.cliFormat + ';cwd=~/work/coda;alt=0';
+    }
+
+    return {
+      tabGlyph: tabGlyph,
+      tabGlyphCls: tabGlyphCls,
+      tabTitle: tabTitle,
+      tabBadge: tabBadge,
+      tabBadgeCls: tabBadgeCls,
+      s7501: s7501,
+      s7577: s7577
+    };
+  }
+
+  function updateRexChrome() {
+    var osc = computeOsc();
+    var glyphEl = document.getElementById('rex-tab-glyph');
+    glyphEl.textContent = osc.tabGlyph;
+    glyphEl.className = 'rex-tab-glyph ' + osc.tabGlyphCls;
+    document.getElementById('rex-tab-title').textContent = osc.tabTitle;
+    var badgeEl = document.getElementById('rex-tab-badge');
+    badgeEl.textContent = osc.tabBadge;
+    badgeEl.className = 'rex-tab-badge ' + osc.tabBadgeCls;
+
+    document.documentElement.setAttribute('data-osc', state.oscOpen ? '1' : '0');
+    var btn = document.getElementById('osc-toggle');
+    btn.setAttribute('aria-pressed', state.oscOpen ? 'true' : 'false');
+
+    var raw7501El = document.getElementById('osc-7501-raw');
+    var raw7577El = document.getElementById('osc-7577-raw');
+    var changed7501 = state.prevOsc7501 && state.prevOsc7501 !== osc.s7501;
+    var changed7577 = state.prevOsc7577 && state.prevOsc7577 !== osc.s7577;
+
+    if (state.prevOsc7501 !== osc.s7501) {
+      state.prevOsc7501 = osc.s7501;
+      raw7501El.innerHTML =
+        '<span class="osc-esc">\\x1b]</span><span class="osc-code">7501</span><span class="osc-esc">;</span>' +
+        '<span class="osc-kv' + (changed7501 ? ' hot' : '') + '">' + escapeHtml(osc.s7501) + '</span><span class="osc-esc">\\x1b\\</span>';
+      if (changed7501) {
+        setTimeout(function() {
+          var kv = raw7501El.querySelector('.osc-kv');
+          if (kv) kv.classList.remove('hot');
+        }, 650);
+      }
+    }
+    if (state.prevOsc7577 !== osc.s7577) {
+      state.prevOsc7577 = osc.s7577;
+      raw7577El.innerHTML =
+        '<span class="osc-esc">\\x1b]</span><span class="osc-code">7577</span><span class="osc-esc">;</span>' +
+        '<span class="osc-kv' + (changed7577 ? ' hot' : '') + '">' + escapeHtml(osc.s7577) + '</span><span class="osc-esc">\\x1b\\</span>';
+      if (changed7577) {
+        setTimeout(function() {
+          var kv = raw7577El.querySelector('.osc-kv');
+          if (kv) kv.classList.remove('hot');
+        }, 650);
+      }
+    }
+  }
+
+  // Full-Width 2-Row Status Block:
+  // Row y:   Full-width textured proportion bar (╍ error → ━ blocked → ─ working → · done/idle)
+  // Row y+1: Clickable status counts (left) + [g] table/groups + [v] compact/comfy (right)
+  function renderInlineStatusStrip(grid, x, y, width, unfilteredItems, isNarrow) {
+    var counts = { error: 0, blocked: 0, working: 0, done: 0, idle: 0 };
+    for (var i = 0; i < unfilteredItems.length; i++) {
+      var st = unfilteredItems[i].state;
+      if (counts[st] !== undefined) counts[st]++;
+    }
+    var total = unfilteredItems.length;
+    var rightEdge = x + width - 1;
+    var countY = y + 1;
+
+    // Right-anchored layout & density toggles on Row y+1
+    var densityLbl = isNarrow ? '[v]' : ('[v] ' + (state.density === 'compact' ? 'comfy' : 'compact'));
+    var densityCls = state.density === 'compact' ? 'ap' : 'd';
+    var layoutLbl = isNarrow ? '[g]' : ('[g] ' + currentLayout());
+    var toggleGap = isNarrow ? 1 : 2;
+
+    grid.putRight(rightEdge, countY, densityLbl, densityCls, 'density:toggle');
+    var layoutRight = rightEdge - densityLbl.length - toggleGap;
+    grid.putRight(layoutRight, countY, layoutLbl, 'd', 'layout:toggle');
+    var availRight = layoutRight - layoutLbl.length - 2;
+
+    if (total === 0) {
+      grid.put(x, y, '·'.repeat(width), 'a2');
+      grid.put(x, countY, '0 items · all clear', 'd');
+      return;
+    }
+
+    // Row y: Full-width textured proportion bar across entire list pane width
+    var activeStates = [];
+    for (var si = 0; si < STATUS_ORDER.length; si++) {
+      if (counts[STATUS_ORDER[si]] > 0) activeStates.push(STATUS_ORDER[si]);
+    }
+    var gaps = activeStates.length > 1 ? activeStates.length - 1 : 0;
+    var barW = Math.max(activeStates.length, width - gaps);
+    var alloc = {};
+    var used = 0;
+    for (var ai = 0; ai < activeStates.length; ai++) {
+      var sKey = activeStates[ai];
+      var w = Math.max(1, Math.floor((counts[sKey] / total) * barW));
+      alloc[sKey] = w;
+      used += w;
+    }
+    var idx = 0;
+    while (used < barW && activeStates.length) {
+      alloc[activeStates[idx]]++;
+      used++;
+      idx = (idx + 1) % activeStates.length;
+    }
+    while (used > barW && activeStates.length) {
+      for (var k = activeStates.length - 1; k >= 0 && used > barW; k--) {
+        if (alloc[activeStates[k]] > 1) {
+          alloc[activeStates[k]]--;
+          used--;
+        }
+      }
+    }
+
+    var cx = x;
+    for (var bi = 0; bi < activeStates.length; bi++) {
+      var stName = activeStates[bi];
+      var segW = alloc[stName];
+      var pg = PROP_GLYPH[stName];
+      var dimSeg = state.statusFilter && state.statusFilter !== stName;
+      grid.putAct(cx, y, pg.ch.repeat(segW), dimSeg ? 'd' : pg.cls, 'status:' + stName);
+      cx += segW;
+      if (bi < activeStates.length - 1) cx += 1;
+    }
+
+    // Row y+1: Clickable status counts cleanly aligned under the bar
+    var lx = x;
+    if (state.statusFilter) {
+      var fStem = statusStem(state.statusFilter);
+      var fCount = counts[state.statusFilter] || 0;
+      var fChip = fStem.ch + ' ' + state.statusFilter + ' ' + fCount;
+      grid.putAct(lx, countY, fChip, statusAccent(state.statusFilter) + ' b u', 'status:' + state.statusFilter);
+      lx += charLen(fChip) + 2;
+      if (lx + 3 <= availRight + 1) {
+        grid.putAct(lx, countY, '[×]', 'ap', 'status:clear');
+      }
+      return;
+    }
+
+    var fullParts = [];
+    for (var fi = 0; fi < activeStates.length; fi++) {
+      fullParts.push(activeStates[fi] + ' ' + counts[activeStates[fi]]);
+    }
+    var fullLen = fullParts.join(' · ').length;
+    var useFullWords = (lx + fullLen <= availRight + 1);
+
+    for (var ci = 0; ci < activeStates.length; ci++) {
+      var stLabel = activeStates[ci];
+      var cnt = counts[stLabel];
+      var sep = ci > 0 ? ' · ' : '';
+      var chip = useFullWords ? (stLabel + ' ' + cnt) : (statusStem(stLabel).ch + ' ' + cnt);
+      if (lx + sep.length + charLen(chip) > availRight + 1) break;
+      if (sep) {
+        grid.put(lx, countY, sep, 'd');
+        lx += sep.length;
+      }
+      var chipCls = stLabel === 'idle' ? 'd' : statusAccent(stLabel);
+      grid.putAct(lx, countY, chip, chipCls, 'status:' + stLabel);
+      lx += charLen(chip);
+    }
+  }
+
+  // Row 4: Pure ANSI-16 Live Agent Departures Strip (1-click direct agent chat)
+  function renderAgentDeparturesRow(grid, x, y, width, isNarrow) {
+    var agList = sortedAgents();
+    var lx = x;
+    grid.putAct(lx, y, 'agents', 'd', 'chat:open');
+    lx += 8;
+    var limit = x + width;
+    for (var i = 0; i < agList.length; i++) {
+      var a = agList[i];
+      var stem = statusStem(a.state);
+      var lbl = stem.ch + ' ' + a.name;
+      var gap = i > 0 ? 2 : 0;
+      if (lx + gap + charLen(lbl) > limit) break;
+      lx += gap;
+      var cls = a.state === 'idle' ? 'd' : statusAccent(a.state);
+      grid.putAct(lx, y, stem.ch, stem.cls, 'chat:agent:' + a.id);
+      grid.putAct(lx + 2, y, a.name, cls, 'chat:agent:' + a.id);
+      lx += charLen(lbl);
+    }
+  }
+
+  // Calm, Context-Sensitive 2-Part Footer (1-2 live item actions left · global escapes right)
+  function primaryFooterActions(entry, isNarrow) {
+    if (state.chatOpen) {
+      return [
+        { key: '[↵]', label: 'send', cls: 'ap b', act: '' },
+        { key: '[esc]', label: 'inspector', cls: 'd', act: 'chat:close' }
+      ];
+    }
+
+    var acts = [];
+    if (isNarrow && state.narrowView === 'detail') {
+      acts.push({ key: '[esc]', label: 'back', cls: 'ap', act: 'narrow:back' });
+    }
+
+    if (!entry) {
+      if (state.filterQuery || state.statusFilter) {
+        acts.push({ key: '[esc]', label: 'clear filter', cls: 'ap', act: 'status:clear' });
+      } else {
+        acts.push({ key: '[3]', label: 'fleet', cls: 'd', act: 'view:fleet' });
+        acts.push({ key: '[2]', label: 'agents', cls: 'd', act: 'view:agents' });
+      }
+      return acts;
+    }
+
+    if (entry.kind === 'sandbox') {
+      var sbx = entry.item;
+      if (sbx.state === 'error') {
+        acts.push({ key: '[R]', label: isNarrow ? 'restart' : 'restart safe-mem', cls: 'a1 b', act: 'cmd:restart' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[r]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
+        }
+      } else if (sbx.state === 'blocked') {
+        acts.push({ key: '[a]', label: 'approve', cls: 'a3 b', act: 'cmd:approve' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[x]', label: 'suspend', cls: 'd', act: 'cmd:suspend' });
+        }
+      } else if (sbx.state === 'working') {
+        acts.push({ key: '[x]', label: 'suspend', cls: 'a4', act: 'cmd:suspend' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[r]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
+        }
+      } else if (sbx.state === 'done') {
+        acts.push({ key: '[r]', label: 'rollback', cls: 'a2', act: 'cmd:rollback' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[d]', label: 'destroy', cls: 'd', act: 'cmd:destroy' });
+        }
+      } else {
+        acts.push({ key: '[u]', label: 'wake', cls: 'a4', act: 'cmd:wake' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[d]', label: 'destroy', cls: 'd', act: 'cmd:destroy' });
+        }
+      }
+    } else {
+      var agt = entry.item;
+      if (agt.state === 'blocked') {
+        acts.push({ key: '[a]', label: 'approve', cls: 'a3 b', act: 'cmd:agt:approve' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[p]', label: 'pause', cls: 'd', act: 'cmd:agt:pause' });
+        }
+      } else if (agt.state === 'working') {
+        acts.push({ key: '[u]', label: 'run', cls: 'a4', act: 'cmd:agt:run' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[p]', label: 'pause', cls: 'd', act: 'cmd:agt:pause' });
+        }
+      } else {
+        acts.push({ key: '[u]', label: 'run', cls: 'a4', act: 'cmd:agt:run' });
+        if (!isNarrow || state.narrowView !== 'detail') {
+          acts.push({ key: '[x]', label: 'revoke', cls: 'd', act: 'cmd:agt:revoke' });
+        }
+      }
+    }
+    return acts;
+  }
+
+  function renderFooter(grid, entry, isNarrow, splitX) {
+    var W = grid.cols;
+    var y = ROWS - 1;
+    grid.hline(0, ROWS - 2, W, '─', 'd');
+    if (splitX && !isNarrow && !state.zoomed) {
+      grid.put(splitX, ROWS - 2, '┴', 'd');
+    }
+
+    if (state.submode === 'confirm' && state.confirmAction) {
+      grid.put(0, y, '┆', state.confirmAction.type === 'destroy' ? 'a1 b' : 'a3 b');
+      var prompt = state.confirmAction.prompt;
+      var maxP = W - 4;
+      grid.putTrunc(2, y, prompt, 'b', maxP);
+      var cx = 2 + Math.min(charLen(prompt), maxP) + 1;
+      if (cx < W) grid.put(cx, y, ' ', 'cur');
+      return;
+    }
+
+    if (state.submode === 'filter') {
+      grid.put(0, y, '/', 'ap b');
+      grid.putTrunc(1, y, state.filterInput, '', W - (isNarrow ? 4 : 24));
+      var fx = 1 + Math.min(charLen(state.filterInput), W - (isNarrow ? 4 : 24));
+      if (fx < W) grid.put(fx, y, ' ', 'cur');
+      if (!isNarrow) {
+        grid.putRight(W - 1, y, '↵ apply   esc clear', 'd');
+      }
+      return;
+    }
+
+    if (state.toast && Date.now() < state.toast.expires) {
+      grid.put(0, y, state.toast.glyph, state.toast.cls);
+      grid.putTrunc(2, y, state.toast.text, '', W - 12);
+      grid.putRight(W - 1, y, '? keys', 'd', 'open:help');
+      return;
+    }
+
+    // Right side: quiet global utilities
+    var rightSegs = state.chatOpen
+      ? [
+          { text: 'z ' + (state.zoomed ? 'split' : 'expand'), act: 'zoom:toggle' },
+          { text: '? keys', act: 'open:help' }
+        ]
+      : (isNarrow
+        ? [
+            { text: ': cmd', act: 'open:palette' },
+            { text: '? keys', act: 'open:help' }
+          ]
+        : [
+            { text: '/ filter', act: 'open:filter' },
+            { text: ': cmd', act: 'open:palette' },
+            { text: '? keys', act: 'open:help' }
+          ]);
+
+    var rx = W - 1;
+    var rightGap = isNarrow ? 2 : 3;
+    for (var ri = rightSegs.length - 1; ri >= 0; ri--) {
+      var rs = rightSegs[ri];
+      var rLen = charLen(rs.text);
+      grid.putRight(rx, y, rs.text, 'd', rs.act);
+      rx -= rLen + rightGap;
+    }
+    var leftLimit = rx + rightGap - 2;
+
+    // Left side: 1-2 live contextual actions for the selected item
+    var acts = primaryFooterActions(entry, isNarrow);
+    var lx = 0;
+    for (var i = 0; i < acts.length; i++) {
+      var a = acts[i];
+      var segW = charLen(a.key) + 1 + charLen(a.label);
+      var gap = i > 0 ? (isNarrow ? 2 : 3) : 0;
+      if (lx + gap + segW > leftLimit) break;
+      lx += gap;
+      if (a.act) {
+        grid.putAct(lx, y, a.key, a.cls, a.act);
+        grid.putAct(lx + charLen(a.key) + 1, y, a.label, i === 0 ? '' : 'd', a.act);
+      } else {
+        grid.put(lx, y, a.key, a.cls);
+        grid.put(lx + charLen(a.key) + 1, y, a.label, i === 0 ? '' : 'd');
+      }
+      lx += segW;
+    }
+  }
+
+  // Render one row in collection pane — col 0 unbroken physical stem, col 1 breathing space, status reverse-video selected ID
+  function renderEntryRows(grid, entry, y, width, isSel, leftFocused, compact, isNarrow, isGrouped) {
+    var stem = statusStem(entry.state);
+    var isQuiet = entry.state === 'done' || entry.state === 'idle';
+    var rowAct = (isNarrow ? 'narrow-open:' : 'select:') + entry.id;
+    var valRight = isNarrow ? width - 3 : width - 1;
+    var idX = isGrouped ? 3 : 2;
+    var idCls = isSel ? selectedIdClass(entry.state, leftFocused) : (isQuiet ? 'd' : '');
+
+    // Col 0: continuous physical stem (in groups mode, only error/blocked hold a wall; working/done/idle nest quietly under header)
+    if (isGrouped) {
+      grid.put(0, y, stem.cont, stem.contCls);
+    } else {
+      grid.put(0, y, stem.ch, stem.cls);
+    }
+
+    // Narrow selection drill-in indicator at far right edge (col W-1), keeping tabular numbers aligned at W-3
+    if (isNarrow && isSel) {
+      grid.put(width - 1, y, '›', entry.state === 'idle' ? 'b' : statusAccent(entry.state) + ' b');
+    }
+
+    // Compact 1-line ledger row (`stem  id  runtime/summary  ◇ delegate  burn`)
+    if (compact) {
+      if (entry.kind === 'sandbox') {
+        var sc = entry.item;
+        grid.put(idX, y, sc.id, idCls);
+        var sumX = isNarrow ? (isGrouped ? 12 : 11) : (isGrouped ? 13 : 12);
+        var delX = isNarrow ? 30 : 33;
+        var delMax = isNarrow ? 11 : 13;
+        var sumMax = delX - sumX - 2;
+        if (sc.state === 'working') {
+          grid.put(sumX, y, SPINNER[state.spinnerFrame], 'a4');
+          grid.putTrunc(sumX + 2, y, sc.runtime, isSel ? 'b' : '', sumMax - 2);
+        } else {
+          grid.putTrunc(sumX, y, sc.runtime, isSel ? 'b' : (isQuiet ? 'd' : ''), sumMax);
+        }
+        grid.putTrunc(delX, y, sc.delegate, 'd', delMax);
+        grid.putRight(valRight, y, formatBurn(sc.burn), isSel ? 'b' : (isQuiet ? 'd' : ''));
+      } else {
+        var ac = entry.item;
+        grid.putTrunc(idX, y, ac.name, idCls, 14);
+        if (state.view === 'inbox' && !isGrouped) {
+          var inSumX = idX + 15;
+          var inDelX = isNarrow ? 30 : 33;
+          var inDelMax = isNarrow ? 11 : 13;
+          grid.putTrunc(inSumX, y, ac.target, isSel ? 'b' : 'd', inDelX - inSumX - 2);
+          grid.putTrunc(inDelX, y, ac.owner, 'd', inDelMax);
+          grid.putRight(valRight, y, ac.lastActive, isSel ? 'b' : 'd');
+        } else {
+          var aSumX = isGrouped ? 18 : 17;
+          var tgtX = isNarrow ? 34 : 35;
+          var tgtMax = isNarrow ? 9 : 12;
+          var aSumMax = tgtX - aSumX - 2;
+          if (ac.state === 'working') {
+            grid.put(aSumX, y, SPINNER[state.spinnerFrame], 'a4');
+            grid.putTrunc(aSumX + 2, y, ac.runtime, isSel ? 'b' : '', aSumMax - 2);
+          } else {
+            grid.putTrunc(aSumX, y, ac.runtime, isSel ? 'b' : 'd', aSumMax);
+          }
+          grid.putTrunc(tgtX, y, ac.target, 'd', tgtMax);
+          var aMetric = (state.view === 'agents') ? (ac.runs + ' runs') : ac.lastActive;
+          grid.putRight(valRight, y, aMetric, isSel ? 'b' : 'd');
+        }
+      }
+      grid.setRowAction(y, rowAct);
+      return;
+    }
+
+    // Comfortable 2-line row
+    if (entry.kind === 'sandbox') {
+      var s = entry.item;
+      grid.put(idX, y, s.id, idCls);
+
+      if (isGrouped) {
+        // Grouped mode: omit redundant status word; show live spinner (if working) + region + gpu + spark + burn
+        var regX = isNarrow ? 12 : 13;
+        if (s.state === 'working') {
+          grid.put(regX, y, SPINNER[state.spinnerFrame], 'a4');
+          grid.putTrunc(regX + 2, y, s.region, isSel ? '' : 'd', isNarrow ? 11 : 12);
+        } else {
+          grid.putTrunc(regX, y, s.region, 'd', isNarrow ? 12 : 13);
+        }
+        var gRight = isNarrow ? 28 : 30;
+        grid.putRight(gRight, y, s.gpu + '%', isSel ? 'b' : (isQuiet ? 'd' : ''));
+
+        var spX = isNarrow ? 30 : 33;
+        var spW = isNarrow ? 9 : 10;
+        grid.put(spX, y, brailleSpark(s.spark, spW), isQuiet ? 'd' : statusAccent(s.state));
+        grid.putRight(valRight, y, formatBurn(s.burn), isSel ? 'b' : (isQuiet ? 'd' : ''));
+      } else {
+        // Table mode: explicit status column
+        var stX = isNarrow ? 11 : 12;
+        if (s.state === 'working') {
+          grid.put(stX, y, SPINNER[state.spinnerFrame], 'a4');
+          grid.put(stX + 2, y, 'working', isSel ? 'b' : 'a4');
+        } else {
+          grid.put(stX, y, s.state, isSel ? statusAccent(s.state) + ' b' : (isQuiet ? 'd' : statusAccent(s.state)));
+        }
+        var gpuRight = isNarrow ? 25 : 28;
+        grid.putRight(gpuRight, y, s.gpu + '%', isSel ? 'b' : (isQuiet ? 'd' : ''));
+
+        var sparkX = isNarrow ? 27 : 31;
+        var sparkW = isNarrow ? 9 : 10;
+        grid.put(sparkX, y, brailleSpark(s.spark, sparkW), isQuiet ? 'd' : statusAccent(s.state));
+        grid.putRight(valRight, y, formatBurn(s.burn), isSel ? 'b' : (isQuiet ? 'd' : ''));
+      }
+      grid.setRowAction(y, rowAct);
+
+      grid.put(0, y + 1, stem.cont, stem.contCls);
+      var metaLeft = s.instance + '  ' + s.runtime;
+      grid.putTrunc(idX, y + 1, metaLeft, 'd', valRight - idX - charLen(s.delegate) - 1);
+      grid.putRight(valRight, y + 1, s.delegate, 'd');
+      grid.setRowAction(y + 1, rowAct);
+    } else {
+      // Agent row
+      var a = entry.item;
+      grid.putTrunc(idX, y, a.name, idCls, 16);
+
+      if (isGrouped) {
+        var rX = isNarrow ? 20 : 21;
+        if (a.state === 'working') {
+          grid.put(rX, y, SPINNER[state.spinnerFrame], 'a4');
+          grid.putTrunc(rX + 2, y, a.runtime, 'd', valRight - rX - 12);
+        } else {
+          grid.putTrunc(rX, y, a.runtime, 'd', valRight - rX - 10);
+        }
+        var rightMetric = (state.view === 'agents') ? (a.runs + ' runs') : a.lastActive;
+        grid.putRight(valRight, y, rightMetric, isSel ? 'b' : 'd');
+      } else {
+        var astX = isNarrow ? 19 : 20;
+        if (a.state === 'working') {
+          grid.put(astX, y, SPINNER[state.spinnerFrame], 'a4');
+          grid.put(astX + 2, y, 'working', isSel ? 'b' : 'a4');
+        } else {
+          grid.put(astX, y, a.state, isSel ? statusAccent(a.state) + ' b' : (isQuiet ? 'd' : statusAccent(a.state)));
+        }
+        if (!isNarrow) {
+          grid.put(32, y, a.runtime, 'd');
+        }
+        grid.putRight(valRight, y, a.lastActive, isSel ? 'b' : 'd');
+      }
+      grid.setRowAction(y, rowAct);
+
+      grid.put(0, y + 1, stem.cont, stem.contCls);
+      var agSub = isNarrow ? (a.target + '  ' + a.runtime) : a.detail;
+      var agRight = isGrouped && state.view === 'agents' ? a.lastActive : (a.runs + ' runs');
+      grid.putTrunc(idX, y + 1, agSub, 'd', valRight - idX - charLen(agRight) - 1);
+      grid.putRight(valRight, y + 1, agRight, 'd');
+      grid.setRowAction(y + 1, rowAct);
+    }
+  }
+
+  // Compute right-aligned tabular subtotal for a status group
+  function groupSubtotal(grp) {
+    var hasSbx = false;
+    var hasAgt = false;
+    var sumBurn = 0;
+    var sumRuns = 0;
+    for (var i = 0; i < grp.members.length; i++) {
+      var m = grp.members[i];
+      if (m.kind === 'sandbox') {
+        hasSbx = true;
+        sumBurn += m.item.burn;
+      } else {
+        hasAgt = true;
+        sumRuns += m.item.runs;
+      }
+    }
+    if (hasAgt && !hasSbx) {
+      return { text: sumRuns + ' runs', cls: grp.state === 'idle' ? 'd' : '' };
+    }
+    var bStr = formatBurn(sumBurn);
+    var bCls = (grp.state === 'error' || grp.state === 'blocked')
+      ? statusAccent(grp.state)
+      : (sumBurn > 0 && grp.state === 'working' ? '' : 'd');
+    return { text: bStr, cls: bCls };
+  }
+
+  // Render collection list in either table or groups layout (comfortable 2-line or compact 1-line)
+  function renderCollection(grid, x, startY, maxY, width, list, selEntry, leftFocused, isNarrow) {
+    var layout = currentLayout();
+    var isCompact = state.density === 'compact';
+    var valRight = isNarrow ? width - 3 : width - 1;
+    var selRowY = -1;
+
+    if (list.length === 0) {
+      var msg = state.view === 'inbox' && !state.filterQuery && !state.statusFilter
+        ? 'all clear · 0 items need attention'
+        : 'no items match current filter';
+      grid.put(x + 2, startY + 2, msg, 'd');
+      grid.put(x + 2, startY + 3, state.view === 'inbox' ? 'press 3 for fleet or 2 for agents' : 'press esc to clear filter', 'd');
+      return selRowY;
+    }
+
+    if (layout === 'table') {
+      // Column headers aligned cleanly with col 2 IDs
+      if (isCompact) {
+        if (state.view === 'agents') {
+          grid.put(2, startY, 'agent', 'd');
+          grid.put(17, startY, 'runtime', 'd');
+          grid.put(isNarrow ? 34 : 35, startY, 'target', 'd');
+          grid.putRight(valRight, startY, 'runs', 'd');
+        } else {
+          grid.put(2, startY, state.view === 'inbox' ? 'item' : 'sandbox', 'd');
+          grid.put(isNarrow ? 11 : 12, startY, 'runtime', 'd');
+          grid.put(isNarrow ? 30 : 33, startY, 'delegate', 'd');
+          grid.putRight(valRight, startY, 'burn/hr', 'd');
+        }
+      } else {
+        if (state.view === 'agents') {
+          grid.put(2, startY, 'agent', 'd');
+          grid.put(isNarrow ? 19 : 20, startY, 'status', 'd');
+          if (!isNarrow) grid.put(32, startY, 'runtime', 'd');
+          grid.putRight(valRight, startY, 'active', 'd');
+        } else {
+          grid.put(2, startY, state.view === 'inbox' ? 'item' : 'sandbox', 'd');
+          grid.put(isNarrow ? 11 : 12, startY, 'status', 'd');
+          grid.putRight(isNarrow ? 25 : 28, startY, 'gpu', 'd');
+          if (!isNarrow) grid.put(31, startY, 'util', 'd');
+          grid.putRight(valRight, startY, 'burn/hr', 'd');
+        }
+      }
+
+      var ry = startY + 1;
+      for (var i = 0; i < list.length; i++) {
+        if (isCompact ? (ry > maxY) : (ry + 1 > maxY)) break;
+        var entry = list[i];
+        var isSel = selEntry && entry.id === selEntry.id;
+        if (isSel) selRowY = ry;
+        renderEntryRows(grid, entry, ry, width, isSel, leftFocused, isCompact, isNarrow, false);
+        ry += isCompact ? 1 : 3;
+      }
+      return selRowY;
+    }
+
+    // Grouped layout: error -> blocked -> working -> done -> idle with right-aligned tabular subtotals & nested hierarchy
+    var groups = [];
+    for (var si = 0; si < STATUS_ORDER.length; si++) {
+      var st = STATUS_ORDER[si];
+      var members = list.filter(function(e) { return e.state === st; });
+      if (members.length) groups.push({ state: st, members: members });
+    }
+
+    var needed = 0;
+    for (var gi0 = 0; gi0 < groups.length; gi0++) {
+      needed += 1 + groups[gi0].members.length * (isCompact ? 1 : 2) + (gi0 < groups.length - 1 ? 1 : 0);
+    }
+    var avail = maxY - startY + 1;
+    var compactQuiet = !isCompact && needed > avail;
+
+    var gy = startY;
+    for (var gi = 0; gi < groups.length; gi++) {
+      if (gy > maxY) break;
+      var grp = groups[gi];
+      var gStem = statusStem(grp.state);
+      var isQuietGrp = grp.state === 'done' || grp.state === 'idle';
+      var useCompact = isCompact || (compactQuiet && isQuietGrp);
+
+      // Nested group header: col 0 stem · col 2 bold status + count · right-aligned tabular subtotal
+      grid.put(0, gy, gStem.ch, gStem.cls);
+      grid.put(2, gy, grp.state, statusAccent(grp.state) + ' b');
+      grid.put(2 + grp.state.length + 1, gy, String(grp.members.length), 'd');
+      var sub = groupSubtotal(grp);
+      grid.putRight(valRight, gy, sub.text, sub.cls);
+      gy++;
+
+      for (var mi = 0; mi < grp.members.length; mi++) {
+        if (gy > maxY) break;
+        var ent = grp.members[mi];
+        var isSel2 = selEntry && ent.id === selEntry.id;
+        if (isSel2) selRowY = gy;
+        var canTwoLine = !useCompact && (gy + 1 <= maxY);
+        renderEntryRows(grid, ent, gy, width, isSel2, leftFocused, !canTwoLine, isNarrow, true);
+        gy += canTwoLine ? 2 : 1;
+      }
+      if (gi < groups.length - 1 && gy <= maxY && (!compactQuiet || !isQuietGrp)) {
+        gy++;
+      }
+    }
+    return selRowY;
+  }
+
+  // Inline Agent Chat inside right inspector pane (or full width when zoomed / narrow detail)
+  function renderAgentChat(grid, rx, rw, isNarrow) {
+    var topY = isNarrow ? 0 : 2;
+    var W = grid.cols;
+    var sel = selectedEntry();
+    var ctxLabel = sel ? (sel.kind === 'agent' ? sel.item.name : sel.id) : 'fleet';
+
+    // Header
+    if (isNarrow) {
+      grid.putAct(0, 0, '←', 'ap', 'chat:close');
+      grid.put(2, 0, '⟨ agent ⟩', 'ap b');
+      grid.putRight(W - 1, 0, 'esc close', 'd', 'chat:close');
+      grid.hline(0, 1, W, '─', 'd');
+      topY = 2;
+    } else {
+      grid.put(rx, topY, '⟨ agent ⟩', 'ap b');
+      grid.put(rx + 12, topY, 'ctx ' + ctxLabel, 'd');
+      var zoomLbl = state.zoomed ? '[z] split' : '[z] expand';
+      grid.putRight(rx + rw - 1, topY, zoomLbl, 'd', 'zoom:toggle');
+      grid.putRight(rx + rw - 1 - zoomLbl.length - 3, topY, '[esc] inspector', 'd', 'chat:close');
+      grid.hline(rx, topY + 1, rw, '─', 'd');
+      topY += 2;
+    }
+
+    // Quick-ask hints
+    grid.put(rx, topY, 'ask:', 'd');
+    grid.putAct(rx + 5, topY, '[burn]', 'a4', 'chat:ask:fleet burn?');
+    grid.putAct(rx + 13, topY, '[errors]', 'a1', 'chat:ask:any errors?');
+    grid.putAct(rx + 23, topY, '[auth gates]', 'a3', 'chat:ask:blocked auth gates?');
+    if (rw >= 52) {
+      grid.putAct(rx + 37, topY, '[agents]', 'd', 'chat:ask:agent status?');
+    }
+    grid.hline(rx, topY + 1, rw, '─', 'd');
+
+    // Wrap chat messages cleanly into terminal rows
+    var msgStartY = topY + 2;
+    var inputRuleY = ROWS - 4;
+    var maxMsgRows = Math.max(4, inputRuleY - msgStartY);
+    var wrapped = [];
+    var textW = Math.max(16, rw - 4);
+
+    for (var mi = 0; mi < state.chatMessages.length; mi++) {
+      var m = state.chatMessages[mi];
+      var prefix = m.who === 'operator' ? 'operator' : '◇ ops-kernel';
+      var pCls = m.who === 'operator' ? 'ap b' : 'a4 b';
+      wrapped.push({ prefix: prefix, pCls: pCls, text: '', isHeader: true });
+      var words = m.text.split(' ');
+      var line = '';
+      for (var wi = 0; wi < words.length; wi++) {
+        var next = line ? line + ' ' + words[wi] : words[wi];
+        if (next.length > textW && line) {
+          wrapped.push({ text: line, cls: m.who === 'operator' ? '' : 'd', isHeader: false });
+          line = words[wi];
+        } else {
+          line = next;
+        }
+      }
+      if (line) wrapped.push({ text: line, cls: m.who === 'operator' ? '' : 'd', isHeader: false });
+      wrapped.push({ text: '', cls: '', isHeader: false });
+    }
+
+    var startIdx = Math.max(0, wrapped.length - maxMsgRows);
+    for (var li = startIdx; li < wrapped.length; li++) {
+      var rowY = msgStartY + (li - startIdx);
+      if (rowY >= inputRuleY) break;
+      var wl = wrapped[li];
+      if (wl.isHeader) {
+        grid.put(rx, rowY, wl.prefix, wl.pCls);
+      } else if (wl.text) {
+        grid.putTrunc(rx + 2, rowY, wl.text, wl.cls, rw - 2);
+      }
+    }
+
+    // Input prompt
+    grid.hline(rx, inputRuleY, rw, '─', 'd');
+    var inY = inputRuleY + 1;
+    grid.put(rx, inY, '>', 'ap b');
+    var maxIn = rw - 4;
+    var shownIn = state.chatInput.length > maxIn ? state.chatInput.slice(-maxIn) : state.chatInput;
+    grid.put(rx + 2, inY, shownIn, '');
+    var curX = rx + 2 + shownIn.length;
+    if (curX < rx + rw) grid.put(curX, inY, ' ', 'cur');
+    if (!shownIn && rw >= 40) {
+      grid.putRight(rx + rw - 1, inY, 'type query · enter send', 'd');
+    }
+  }
+
+  // Fixed 5-Slot Inspector (identical slot order on Sandboxes, Inbox items, AND Agents)
+  function renderInspector5Slot(grid, rx, rw, entry, list, isNarrow) {
+    var rightFocused = state.focusPane === 'right' || state.zoomed || isNarrow;
+    var rightEdge = rx + rw - 1;
+    var idx = selectedIndex();
+    var counter = list.length ? pad2(idx + 1) + '/' + pad2(list.length) : '00/00';
+
+    if (!entry) {
+      grid.put(rx, isNarrow ? 0 : 2, 'inspector', 'd');
+      grid.put(rx, isNarrow ? 3 : 5, 'no item selected', 'd');
+      return;
+    }
+
+    var isAgent = entry.kind === 'agent';
+    var item = entry.item;
+    var headerY = isNarrow ? 0 : 2;
+
+    // ── SLOT 1: Header (id left · ‹ 01/06 › stepper · [z] expand right) ──
+    if (isNarrow) {
+      grid.putAct(0, 0, '←', 'ap', 'narrow:back');
+      grid.put(2, 0, isAgent ? item.name : item.id, 'b');
+      grid.put(isAgent ? 18 : 12, 0, counter, 'd');
+      grid.putRight(rightEdge, 0, '⟨ agents ⟩', 'd', 'chat:open');
+      grid.hline(0, 1, rw, '─', 'd');
+    } else {
+      var idLabel = isAgent ? item.name : item.id;
+      grid.put(rx, headerY, idLabel, rightFocused ? 'b' : '');
+      var stepX = rx + charLen(idLabel) + 3;
+      grid.putAct(stepX, headerY, '‹', 'd', 'step:prev');
+      grid.put(stepX + 2, headerY, counter, 'd');
+      grid.putAct(stepX + 8, headerY, '›', 'd', 'step:next');
+
+      var zoomTxt = state.zoomed ? '[z] split' : '[z] expand';
+      grid.putRight(rightEdge, headerY, zoomTxt, state.zoomed ? 'ap' : 'd', 'zoom:toggle');
+    }
+
+    // ── SLOT 2: Identity & State (physical stem + Rex status + runtime + ◇ delegate) ──
+    var idStateY = isNarrow ? 2 : 4;
+    var stem = statusStem(item.state);
+    grid.put(rx, idStateY, stem.ch, stem.cls);
+    var stateTxt = item.state + (item.blockedKind ? ' · ' + item.blockedKind : '');
+    if (item.state === 'working') {
+      grid.put(rx + 2, idStateY, SPINNER[state.spinnerFrame], 'a4');
+      grid.put(rx + 4, idStateY, stateTxt, 'a4 b');
+    } else {
+      grid.put(rx + 2, idStateY, stateTxt, statusAccent(item.state) + ' b');
+    }
+    var subTitle = item.runtime;
+    var stEnd = rx + (item.state === 'working' ? 4 : 2) + stateTxt.length + 2;
+    var rightBadge = isAgent ? item.owner : item.delegate;
+    if (rightEdge - charLen(rightBadge) - stEnd > 6) {
+      grid.putTrunc(stEnd, idStateY, subTitle, 'd', rightEdge - charLen(rightBadge) - stEnd - 2);
+    }
+    grid.putRight(rightEdge, idStateY, rightBadge, 'd');
+    grid.putTrunc(rx, idStateY + 1, item.detail.toLowerCase(), 'd', rw);
+
+    // ── SLOT 3: Core Facts (2-column aligned key-value facts; — for zero burn) ──
+    var factsY = isNarrow ? 5 : 7;
+    var col2X = rx + Math.floor(rw * 0.54);
+    if (!isAgent) {
+      var vramVal = item.vramTotal > 0
+        ? item.vramUsed.toFixed(1) + '/' + item.vramTotal.toFixed(1) + ' gib'
+        : 'cpu-only';
+
+      grid.put(rx, factsY, 'region', 'd');
+      grid.putTrunc(rx + 10, factsY, item.region, '', col2X - (rx + 11));
+      grid.put(col2X, factsY, 'instance', 'd');
+      grid.putRight(rightEdge, factsY, item.instance, '');
+
+      grid.put(rx, factsY + 1, 'vram', 'd');
+      grid.putTrunc(rx + 10, factsY + 1, vramVal, '', col2X - (rx + 11));
+      grid.put(col2X, factsY + 1, 'burn', 'd');
+      grid.putRight(rightEdge, factsY + 1, formatBurn(item.burn), item.burn > 0 ? 'b' : 'd');
+
+      grid.put(rx, factsY + 2, 'digest', 'd');
+      grid.putTrunc(rx + 10, factsY + 2, item.digest, 'd', col2X - (rx + 11));
+      grid.put(col2X, factsY + 2, 'rate', 'd');
+      grid.putRight(rightEdge, factsY + 2, item.tps, 'd');
+    } else {
+      var allowedN = 0, gatedN = 0;
+      for (var sc = 0; sc < item.syscalls.length; sc++) {
+        if (item.syscalls[sc].mode === 'allowed') allowedN++;
+        else gatedN++;
+      }
+      grid.put(rx, factsY, 'runtime', 'd');
+      grid.putTrunc(rx + 10, factsY, item.runtime, '', col2X - (rx + 11));
+      grid.put(col2X, factsY, 'owner', 'd');
+      grid.putRight(rightEdge, factsY, item.owner, '');
+
+      grid.put(rx, factsY + 1, 'runs', 'd');
+      grid.put(rx + 10, factsY + 1, String(item.runs), 'b');
+      grid.put(col2X, factsY + 1, 'active', 'd');
+      grid.putRight(rightEdge, factsY + 1, item.lastActive, '');
+
+      grid.put(rx, factsY + 2, 'target', 'd');
+      grid.putTrunc(rx + 10, factsY + 2, item.target, 'd', col2X - (rx + 11));
+      grid.put(col2X, factsY + 2, 'scopes', 'd');
+      grid.putRight(rightEdge, factsY + 2, allowedN + ' ok · ' + gatedN + ' gated', 'd');
+    }
+
+    // ── SLOT 4: Action / Gate Slot (always directly under Core Facts) ──
+    var gateRuleY = isNarrow ? 8 : 10;
+    grid.hline(rx, gateRuleY, rw, '─', 'd');
+    var gy = gateRuleY + 1;
+
+    if (item.state === 'blocked') {
+      grid.put(rx, gy, '┃', 'a3');
+      grid.put(rx + 2, gy, 'gate', 'a3 b');
+      grid.put(rx + 8, gy, 'kind=' + (item.blockedKind || 'auth'), 'd');
+      grid.put(rx, gy + 1, '┃', 'a3');
+      grid.put(rx + 2, gy + 1, 'change', 'd');
+      grid.putTrunc(rx + 14, gy + 1, item.gateChange || item.detail, '', rw - 14);
+      grid.put(rx, gy + 2, '┃', 'a3');
+      grid.put(rx + 2, gy + 2, 'policy', 'd');
+      grid.putTrunc(rx + 14, gy + 2, item.gatePolicy || 'operator approval required', 'd', rw - 14);
+      grid.put(rx, gy + 3, '┃', 'a3');
+      grid.put(rx + 2, gy + 3, 'consequence', 'd');
+      grid.putTrunc(rx + 14, gy + 3, item.gateConsequence || 'resumes execution immediately', 'd', rw - 14);
+      if (isAgent) {
+        grid.putAct(rx + 2, gy + 4, '[a] approve gate', 'a3 b', 'cmd:agt:approve');
+        grid.putAct(rx + 21, gy + 4, '[p] pause', 'd', 'cmd:agt:pause');
+        grid.putAct(rx + 33, gy + 4, '[x] revoke', 'a1', 'cmd:agt:revoke');
+      } else {
+        grid.putAct(rx + 2, gy + 4, '[a] refresh aws-sso', 'a3 b', 'cmd:approve');
+        grid.putAct(rx + 24, gy + 4, '[x] suspend', 'd', 'cmd:suspend');
+      }
+    } else if (item.state === 'error') {
+      grid.put(rx, gy, '┆', 'a1 b');
+      grid.put(rx + 2, gy, 'fault', 'a1 b');
+      grid.put(rx + 9, gy, 'exit=137 oom-killed', 'd');
+      grid.put(rx, gy + 1, '┆', 'a1 b');
+      grid.put(rx + 2, gy + 1, 'cause', 'd');
+      grid.putTrunc(rx + 11, gy + 1, item.faultCause || item.detail, '', rw - 11);
+      grid.put(rx, gy + 2, '┆', 'a1 b');
+      grid.put(rx + 2, gy + 2, 'impact', 'd');
+      grid.putTrunc(rx + 11, gy + 2, item.faultImpact || 'worker halted', 'd', rw - 11);
+      grid.put(rx, gy + 3, '┆', 'a1 b');
+      grid.put(rx + 2, gy + 3, 'remedy', 'd');
+      grid.putTrunc(rx + 11, gy + 3, item.faultRemedy || 'restart or rollback', 'd', rw - 11);
+      grid.putAct(rx + 2, gy + 4, '[R] restart safe-mem', 'a1 b', 'cmd:restart');
+      grid.putAct(rx + 25, gy + 4, '[r] rollback', 'd', 'cmd:rollback');
+    } else if (!isAgent) {
+      var barCls = item.state === 'working' ? 'a4' : (item.state === 'done' ? 'a2' : 'd');
+      var barW = isNarrow ? 16 : Math.min(26, rw - 34);
+      grid.put(rx, gy, 'progress', 'd');
+      grid.putProgress(rx + 10, gy, barW, item.progress, barCls);
+      grid.put(rx + 10 + barW + 2, gy, Math.round(item.progress * 100) + '%', '');
+      grid.putTrunc(rx + 10 + barW + 7, gy, item.progressLabel, 'd', rw - (10 + barW + 7));
+
+      if (item.vramTotal > 0) {
+        grid.put(rx, gy + 1, 'vram', 'd');
+        var vRat = item.vramUsed / item.vramTotal;
+        grid.putBayer(rx + 10, gy + 1, barW, vRat, vRat > 0.9 ? 'a3' : barCls);
+        grid.putRight(rightEdge, gy + 1, item.vramUsed.toFixed(1) + '/' + item.vramTotal.toFixed(1) + ' gib', '');
+      } else {
+        grid.put(rx, gy + 1, 'compute', 'd');
+        grid.put(rx + 10, gy + 1, 'cpu-only (16 vcpu, 32 gib ram)', 'd');
+      }
+
+      grid.put(rx, gy + 2, 'gpu 20m', 'd');
+      grid.put(rx + 10, gy + 2, brailleSpark(item.spark, isNarrow ? 8 : 12), barCls);
+      grid.put(rx + (isNarrow ? 20 : 24), gy + 2, item.gpu + '%', item.state === 'working' ? 'b' : 'd');
+      grid.putRight(rightEdge, gy + 2, 'up ' + item.uptime, 'd');
+
+      var ax = rx;
+      if (item.state === 'idle') {
+        grid.putAct(ax, gy + 4, '[u] wake', 'a4 b', 'cmd:wake'); ax += 11;
+      } else {
+        grid.putAct(ax, gy + 4, '[x] suspend', 'd', 'cmd:suspend'); ax += 14;
+      }
+      if (item.state === 'done' || item.state === 'working') {
+        grid.putAct(ax, gy + 4, '[r] rollback', 'd', 'cmd:rollback'); ax += 15;
+      }
+      grid.putAct(ax, gy + 4, '[d] destroy', 'a1', 'cmd:destroy');
+    } else {
+      // Agent non-blocked action slot
+      grid.put(rx, gy, 'lease', 'd');
+      grid.putTrunc(rx + 10, gy, item.revoked ? 'revoked · re-attach with [u]' : 'active · scoped to ' + OPERATOR_CTX, item.revoked ? 'a3' : '', rw - 10);
+      grid.put(rx, gy + 1, 'policy', 'd');
+      grid.putTrunc(rx + 10, gy + 1, 'human-gated syscalls pause in inbox for operator', 'd', rw - 10);
+      grid.put(rx, gy + 2, 'target', 'd');
+      grid.putTrunc(rx + 10, gy + 2, item.target, '', rw - 10);
+
+      grid.putAct(rx, gy + 4, '[u] run', 'a4 b', 'cmd:agt:run');
+      var agAx = rx + 10;
+      if (item.state === 'working') {
+        grid.putAct(agAx, gy + 4, '[p] pause', 'd', 'cmd:agt:pause'); agAx += 12;
+      }
+      grid.putAct(agAx, gy + 4, '[x] revoke', 'a1', 'cmd:agt:revoke');
+    }
+
+    // ── SLOT 5: Detail Sections (uniform hairline-ruled sections) ──
+    var detRuleY = gy + 5;
+    grid.hline(rx, detRuleY, rw, '─', 'd');
+
+    if (!isAgent) {
+      var logHdrY = detRuleY + 1;
+      grid.put(rx, logHdrY, 'logs', rightFocused ? 'b' : 'd');
+      if (item.state === 'blocked' || item.state === 'error') {
+        grid.put(rx + 7, logHdrY, brailleSpark(item.spark, isNarrow ? 6 : 10), statusAccent(item.state));
+      }
+      var totalLogs = item.logs.length;
+      var logStartY = logHdrY + 2;
+      var logSlots = Math.max(1, (ROWS - 2) - logStartY);
+      var maxScroll = Math.max(0, totalLogs - logSlots);
+      state.logScroll = Math.max(0, Math.min(state.logScroll, maxScroll));
+      var endIdx = totalLogs - state.logScroll;
+      var startIdx = Math.max(0, endIdx - logSlots);
+      grid.putRight(rightEdge, logHdrY, (startIdx + 1) + '–' + endIdx + '/' + totalLogs + (state.logScroll ? '  scroll' : '  live'), 'd');
+
+      for (var li = startIdx; li < endIdx; li++) {
+        var logRow = logStartY + (li - startIdx);
+        var lEnt = item.logs[li];
+        var ts = isNarrow ? lEnt[0].slice(3) : lEnt[0];
+        var gOff = isNarrow ? 6 : 9;
+        var mOff = isNarrow ? 8 : 11;
+        grid.put(rx, logRow, ts, 'd');
+        if (lEnt[1] === 'ok') grid.put(rx + gOff, logRow, '•', 'a2');
+        else if (lEnt[1] === 'warn') grid.put(rx + gOff, logRow, '┃', 'a3');
+        else if (lEnt[1] === 'err') grid.put(rx + gOff, logRow, '┆', 'a1 b');
+        grid.putTrunc(rx + mOff, logRow, lEnt[2], lEnt[1] === 'err' ? 'b' : '', rw - mOff);
+      }
+    } else {
+      var scHdrY = detRuleY + 1;
+      grid.put(rx, scHdrY, 'syscalls', rightFocused ? 'b' : 'd');
+      grid.putRight(rightEdge, scHdrY, 'allowed / human-gated', 'd');
+
+      var scY = scHdrY + 1;
+      for (var si2 = 0; si2 < item.syscalls.length && scY < ROWS - 8; si2++) {
+        var scObj = item.syscalls[si2];
+        var isGated = scObj.mode === 'human-gated';
+        grid.put(rx, scY, isGated ? '┃' : '•', isGated ? 'a3' : 'a2');
+        grid.putTrunc(rx + 2, scY, scObj.scope, isGated ? 'b' : '', 16);
+        grid.put(rx + 19, scY, scObj.mode, isGated ? 'a3' : 'a2');
+        if (rw > 34) {
+          grid.putTrunc(rx + 32, scY, scObj.detail, 'd', rw - 32);
+        }
+        scY++;
+      }
+
+      var runRuleY = scY + 1;
+      grid.hline(rx, runRuleY, rw, '─', 'd');
+      var runHdrY = runRuleY + 1;
+      grid.put(rx, runHdrY, 'recent runs', rightFocused ? 'b' : 'd');
+      grid.putRight(rightEdge, runHdrY, item.logs.length + ' entries', 'd');
+
+      var rStartY = runHdrY + 1;
+      var rSlots = Math.max(1, (ROWS - 2) - rStartY);
+      var rMaxScroll = Math.max(0, item.logs.length - rSlots);
+      state.logScroll = Math.max(0, Math.min(state.logScroll, rMaxScroll));
+      for (var ri = 0; ri < rSlots && (ri + state.logScroll) < item.logs.length; ri++) {
+        var rRow = rStartY + ri;
+        var rEnt = item.logs[ri + state.logScroll];
+        var rTs = isNarrow ? rEnt[0].slice(3) : rEnt[0];
+        var rG = isNarrow ? 6 : 9;
+        var rM = isNarrow ? 8 : 11;
+        grid.put(rx, rRow, rTs, 'd');
+        if (rEnt[1] === 'ok') grid.put(rx + rG, rRow, '•', 'a2');
+        else if (rEnt[1] === 'warn') grid.put(rx + rG, rRow, '┃', 'a3');
+        else if (rEnt[1] === 'err') grid.put(rx + rG, rRow, '┆', 'a1 b');
+        grid.putTrunc(rx + rM, rRow, rEnt[2], rEnt[1] === 'err' ? 'b' : '', rw - rM);
+      }
+    }
+  }
+
+  // Quiet, Calm 3-Line Telemetry Readout (Row 29 neutral `telemetry` hairline, Rows 30..32 data, Row 33 breathing space)
+  function renderLeftTelemetry(grid, splitX) {
+    var telY = 29;
+    var leftW = splitX - 1;
+    var rightEdge = leftW - 1;
+    grid.put(0, telY, 'telemetry', 'd');
+    grid.hline(10, telY, splitX - 10, '─', 'd');
+    grid.put(splitX, telY, '┤', 'd');
+
+    if (state.view === 'agents') {
+      var nAllow = 0, nGate = 0, nLive = 0;
+      for (var i = 0; i < state.agents.length; i++) {
+        if (state.agents[i].state === 'working') nLive++;
+        for (var j = 0; j < state.agents[i].syscalls.length; j++) {
+          if (state.agents[i].syscalls[j].mode === 'allowed') nAllow++;
+          else nGate++;
+        }
+      }
+      grid.put(0, telY + 1, 'agents', 'd');
+      grid.put(11, telY + 1, state.agents.length + ' attached · ' + nLive + ' working', '');
+      grid.putRight(rightEdge, telY + 1, OPERATOR_CTX, 'd');
+
+      grid.put(0, telY + 2, 'syscalls', 'd');
+      grid.put(11, telY + 2, '• ' + nAllow + ' allowed', 'a2');
+      grid.put(25, telY + 2, '┃ ' + nGate + ' human-gated', 'a3');
+      grid.putRight(rightEdge, telY + 2, 'scoped', 'd');
+
+      grid.put(0, telY + 3, 'ceiling', 'd');
+      grid.putProgress(11, telY + 3, 20, Math.min(1, fleetBurnTotal() / 75), 'a4');
+      grid.putRight(rightEdge, telY + 3, '$' + fleetBurnTotal().toFixed(2) + '/$75', 'b');
+      return;
+    }
+
+    // Row 1: GPU open-space Braille + aggregate % + throughput
+    var agg = fleetSparkAggregate();
+    var avgGpu = agg.length ? agg[agg.length - 1] : 0;
+    grid.put(0, telY + 1, 'gpu 20m', 'd');
+    grid.put(11, telY + 1, brailleSpark(agg, 16), 'a4');
+    grid.put(29, telY + 1, avgGpu + '%', 'b');
+    grid.putRight(rightEdge, telY + 1, fleetTpsTotal(), '');
+
+    // Row 2: VRAM density Bayer gauge + total GiB
+    var totVram = 0, usedVram = 0;
+    for (var vi = 0; vi < state.fleet.length; vi++) {
+      totVram += state.fleet[vi].vramTotal;
+      usedVram += state.fleet[vi].vramUsed;
+    }
+    var vRatio = totVram ? usedVram / totVram : 0;
+    grid.put(0, telY + 2, 'vram', 'd');
+    grid.putBayer(11, telY + 2, 20, vRatio, 'a4');
+    grid.putRight(rightEdge, telY + 2, Math.round(usedVram) + '/' + Math.round(totVram) + ' gib', '');
+
+    // Row 3: Regional burn split + total
+    var regW2 = 0, regE1 = 0;
+    for (var ri = 0; ri < state.fleet.length; ri++) {
+      if (state.fleet[ri].region === 'us-west-2') regW2 += state.fleet[ri].burn;
+      else if (state.fleet[ri].region === 'us-east-1') regE1 += state.fleet[ri].burn;
+    }
+    grid.put(0, telY + 3, 'regions', 'd');
+    var w2Val = '$' + regW2.toFixed(2);
+    var e1Val = '$' + regE1.toFixed(2);
+    grid.put(11, telY + 3, 'us-west-2 ', 'd');
+    grid.put(21, telY + 3, w2Val, 'a4');
+    var e1X = 21 + w2Val.length + 2;
+    grid.put(e1X, telY + 3, 'us-east-1 ', 'd');
+    grid.put(e1X + 10, telY + 3, e1Val, 'a3');
+    grid.putRight(rightEdge, telY + 3, formatBurn(fleetBurnTotal()), 'b');
+  }
+
+  // Mode 1: coda top (Wide 118-col)
+  function renderTopWide(grid) {
+    var W = grid.cols;
+    var unfiltered = collectionUnfiltered();
+    var list = visibleEntries();
+    var entry = selectedEntry();
+
+    // Row 0: Single Crisp Command Bar (`1 inbox 3  2 agents  3 fleet   ⟨ agents ⟩` ... `operator · ops-kernel  $60.24/hr`)
+    var att = allAttentionCount();
+    var errPresent = hasAnyError();
+    var vx = 0;
+
+    grid.putAct(vx, 0, '1 inbox', state.view === 'inbox' ? 'b u' : 'd', 'view:inbox');
+    vx += 7;
+    if (att > 0) {
+      grid.putAct(vx + 1, 0, String(att), errPresent ? 'a1 b' : 'a3 b', 'view:inbox');
+      vx += 1 + String(att).length;
+    }
+    vx += 3;
+
+    grid.putAct(vx, 0, '2 agents', state.view === 'agents' ? 'b u' : 'd', 'view:agents');
+    vx += 11;
+
+    grid.putAct(vx, 0, '3 fleet', state.view === 'fleet' ? 'b u' : 'd', 'view:fleet');
+    vx += 11;
+
+    // Live Agents button (plural — differentiates all-agents chat from clicking an individual agent below)
+    if (state.chatOpen) {
+      grid.putAct(vx, 0, '⟨ agents ⟩', 'ap b u', 'chat:toggle');
+    } else {
+      grid.putAct(vx, 0, '⟨', 'd', 'chat:toggle');
+      grid.putAct(vx + 1, 0, ' agents ', '', 'chat:toggle');
+      grid.putAct(vx + 9, 0, '⟩', 'd', 'chat:toggle');
+    }
+    vx += 12;
+
+    if (state.filterQuery) {
+      grid.putTrunc(vx, 0, '/' + state.filterQuery, 'ap', 20);
+    }
+
+    // Right side of Row 0: operator context + live burn
+    var rx0 = W - 1;
+    var burnStr = formatBurn(fleetBurnTotal());
+    grid.putRight(rx0, 0, burnStr, 'b');
+    rx0 -= burnStr.length + 3;
+    grid.putRight(rx0, 0, OPERATOR_CTX, 'd');
+
+    // Row 1: Hairline rule
+    grid.hline(0, 1, W, '─', 'd');
+
+    // Zoomed full-width inspector / agent chat
+    if (state.zoomed) {
+      if (state.chatOpen) {
+        renderAgentChat(grid, 0, W, false);
+      } else {
+        renderInspector5Slot(grid, 0, W, entry, list, false);
+      }
+      renderFooter(grid, entry, false, null);
+      return;
+    }
+
+    // Side-by-side split (57 left · clean unbroken divider 58 · 1-col air 59 · 58 right)
+    var splitX = 58;
+    var rightX = 60;
+    var rightW = W - rightX;
+    grid.put(splitX, 1, '┬', 'd');
+    grid.vline(splitX, 2, ROWS - 4, '│', 'd');
+
+    // Left pane Rows 2..3: Full-width proportion bar (Row 2) + clickable counts & [g]/[v] toggles (Row 3)
+    var leftFocused = state.focusPane === 'left' && !state.chatOpen;
+    renderInlineStatusStrip(grid, 0, 2, splitX - 1, unfiltered, false);
+
+    // Row 4: Pure ANSI-16 Live Agent Departures Strip (1-click direct agent chat)
+    renderAgentDeparturesRow(grid, 0, 4, splitX - 1, false);
+
+    // Row 5: Pure 1-row architectural negative-space breathing room
+    // Collection rows (Rows 6..28 — 23 generous rows, zero clipping!)
+    renderCollection(grid, 0, 6, 28, splitX - 1, list, entry, leftFocused, false);
+
+    // Quiet 3-line telemetry readout (Rows 29..32)
+    renderLeftTelemetry(grid, splitX);
+
+    // Right pane: Agent Chat OR Fixed 5-Slot Inspector
+    if (state.chatOpen) {
+      renderAgentChat(grid, rightX, rightW, false);
+    } else {
+      renderInspector5Slot(grid, rightX, rightW, entry, list, false);
+    }
+
+    renderFooter(grid, entry, false, splitX);
+  }
+
+  // Mode 1: coda top (Narrow 54-col)
+  function renderTopNarrow(grid) {
+    var W = grid.cols;
+    var unfiltered = collectionUnfiltered();
+    var list = visibleEntries();
+    var entry = selectedEntry();
+
+    if (state.chatOpen) {
+      renderAgentChat(grid, 0, W, true);
+      renderFooter(grid, entry, true, null);
+      return;
+    }
+
+    if (state.narrowView === 'detail' && entry) {
+      renderInspector5Slot(grid, 0, W, entry, list, true);
+      renderFooter(grid, entry, true, null);
+      return;
+    }
+
+    // Narrow Row 0: Single crisp command bar (`1 inbox 3  2 agents  3 fleet  ⟨ agent ⟩  $60.24/hr`)
+    var att = allAttentionCount();
+    var errPresent = hasAnyError();
+    var vx = 0;
+
+    grid.putAct(vx, 0, '1 inbox', state.view === 'inbox' ? 'b u' : 'd', 'view:inbox');
+    vx += 7;
+    if (att > 0) {
+      grid.putAct(vx + 1, 0, String(att), errPresent ? 'a1 b' : 'a3 b', 'view:inbox');
+      vx += 1 + String(att).length;
+    }
+    vx += 2;
+
+    grid.putAct(vx, 0, '2 agents', state.view === 'agents' ? 'b u' : 'd', 'view:agents');
+    vx += 10;
+
+    grid.putAct(vx, 0, '3 fleet', state.view === 'fleet' ? 'b u' : 'd', 'view:fleet');
+    vx += 9;
+
+    grid.putAct(vx, 0, '⟨', 'd', 'chat:open');
+    grid.putAct(vx + 1, 0, ' agents ', '', 'chat:open');
+    grid.putAct(vx + 9, 0, '⟩', 'd', 'chat:open');
+
+    var burnStr = formatBurn(fleetBurnTotal());
+    grid.putRight(W - 1, 0, burnStr, 'b');
+    grid.hline(0, 1, W, '─', 'd');
+
+    // Narrow Rows 2..3: Full-width proportion bar (Row 2) + concise counts & [g] [v] (Row 3)
+    renderInlineStatusStrip(grid, 0, 2, W, unfiltered, true);
+
+    // Row 4: Live Agent Departures Strip (or active filter readout if filtering)
+    if (state.filterQuery) {
+      grid.put(0, 4, '/' + state.filterQuery, 'ap');
+      grid.putRight(W - 1, 4, list.length + '/' + unfiltered.length, 'd');
+    } else {
+      renderAgentDeparturesRow(grid, 0, 4, W, true);
+    }
+
+    // Collection rows (Rows 6..28)
+    renderCollection(grid, 0, 6, 28, W, list, entry, true, true);
+
+    // Narrow Quiet 3-Line Telemetry (Row 29 neutral `telemetry` hairline, Rows 30..32 data)
+    grid.put(0, 29, 'telemetry', 'd');
+    grid.hline(10, 29, W - 10, '─', 'd');
+    var aggN = fleetSparkAggregate();
+    grid.put(0, 30, 'gpu 20m', 'd');
+    grid.put(9, 30, brailleSpark(aggN, 12), 'a4');
+    grid.put(23, 30, (aggN[aggN.length - 1] || 0) + '%', 'b');
+    grid.putRight(W - 1, 30, fleetTpsTotal(), 'd');
+
+    var totV = 0, usedV = 0;
+    for (var vi = 0; vi < state.fleet.length; vi++) {
+      totV += state.fleet[vi].vramTotal;
+      usedV += state.fleet[vi].vramUsed;
+    }
+    grid.put(0, 31, 'vram', 'd');
+    grid.putBayer(9, 31, 20, totV ? usedV / totV : 0, 'a4');
+    grid.putRight(W - 1, 31, Math.round(usedV) + '/' + Math.round(totV) + ' gib', '');
+
+    grid.put(0, 32, 'agents', 'd');
+    grid.put(9, 32, state.agents.length + ' attached · ' + att + ' attention', 'd');
+    grid.putRight(W - 1, 32, OPERATOR_CTX.split(' · ')[0], 'd');
+
+    renderFooter(grid, entry, true, null);
+  }
+
+  // Overlays: palette and help
+  function renderPaletteOverlay(grid) {
+    var W = grid.cols;
+    var cmds = filteredPaletteCommands();
+    if (state.paletteIdx >= cmds.length) state.paletteIdx = Math.max(0, cmds.length - 1);
+
+    var drawerH = Math.min(13, Math.max(5, cmds.length + 4));
+    var topY = ROWS - drawerH;
+    grid.clearRect(0, topY, W, drawerH);
+    grid.hline(0, topY, W, '─', 'd');
+    grid.put(0, topY + 1, 'command palette', 'b');
+    grid.putRight(W - 1, topY + 1, W <= 60 ? '↑↓  ↵  esc' : '↑/↓ select   ↵ run   esc close', 'd');
+
+    var maxItems = drawerH - 4;
+    if (cmds.length === 0) {
+      grid.put(2, topY + 2, 'no matching commands', 'd');
+    } else {
+      for (var i = 0; i < Math.min(cmds.length, maxItems); i++) {
+        var c = cmds[i];
+        var ry = topY + 2 + i;
+        var sel = i === state.paletteIdx;
+        if (sel) grid.put(0, ry, '›', 'ap b');
+        var rightTxt = W <= 60 ? '[' + c.key + ']' : c.detail + '  [' + c.key + ']';
+        grid.putTrunc(2, ry, c.label, sel ? 'b u' : '', W - charLen(rightTxt) - 4);
+        grid.putRight(W - 1, ry, rightTxt, 'd');
+        grid.setRowAction(ry, 'palette:' + c.id);
+      }
+    }
+
+    grid.hline(0, ROWS - 2, W, '─', 'd');
+    grid.put(0, ROWS - 1, ':', 'ap b');
+    grid.putTrunc(1, ROWS - 1, state.paletteQuery, '', W - 3);
+    var cx = 1 + Math.min(charLen(state.paletteQuery), W - 3);
+    if (cx < W) grid.put(cx, ROWS - 1, ' ', 'cur');
+  }
+
+  function renderHelpOverlay(grid) {
+    var W = grid.cols;
+    var narrow = W <= 60;
+    grid.clearRect(0, 2, W, ROWS - 4);
+    grid.put(0, 2, narrow ? 'keybinds' : 'keybinds   vim / neovim / tmux / rex', 'b');
+    grid.putRight(W - 1, 2, '? or esc close', 'd', 'close:help');
+    grid.hline(0, 3, W, '─', 'd');
+
+    var nav = [
+      ['1 / 2 / 3',     'switch inbox / agents / fleet'],
+      ['j / k / ↑ / ↓', 'move row or scroll logs'],
+      ['g / gg / G',    'toggle groups/table · top/bottom'],
+      ['v',             'toggle density (comfy / compact)'],
+      ['z',             'toggle expand / side by side'],
+      ['c',             'toggle inline ⟨ agent ⟩ chat'],
+      ['h / l / tab',   'switch list / inspector focus'],
+      ['/  and  :',     'live filter  /  command palette']
+    ];
+    var act = [
+      ['a',             'approve auth / syscall gate'],
+      ['u / p / x',     'wake or run / pause / suspend or revoke'],
+      ['R / r',         'restart safe-mem / rollback'],
+      ['d',             'destroy sandbox (confirm [y/n])'],
+      ['[ / ]',         'step prev / next inspector item'],
+      ['o',             'toggle osc 7501/7577 wire bar'],
+      ['m',             'cycle coda top / up / ls']
+    ];
+
+    if (!narrow) {
+      grid.put(0, 5, 'navigation & spatial', 'b');
+      for (var i = 0; i < nav.length; i++) {
+        grid.put(0, 7 + i * 2, nav[i][0], 'ap');
+        grid.put(16, 7 + i * 2, nav[i][1], '');
+      }
+      grid.vline(58, 4, 21, '│', 'd');
+      grid.put(61, 5, 'actions & rex protocol', 'b');
+      for (var j = 0; j < act.length; j++) {
+        grid.put(61, 7 + j * 2, act[j][0], 'ap');
+        grid.put(75, 7 + j * 2, act[j][1], '');
+      }
+      grid.hline(0, 26, W, '─', 'd');
+      grid.put(0, 28, 'canonical status stems  (error → blocked → working → done → idle)', 'b');
+      grid.put(0, 30, '┆', 'a1 b');  grid.put(2, 30, 'error (╍)', 'a1');
+      grid.put(16, 30, '┃', 'a3');   grid.put(18, 30, 'blocked (━)', 'a3');
+      grid.put(34, 30, '╵', 'a4');   grid.put(36, 30, 'working (─)', 'a4');
+      grid.put(52, 30, '•', 'a2');   grid.put(54, 30, 'done (·)', 'a2');
+      grid.put(67, 30, '◦', 'd');    grid.put(69, 30, 'idle (·)', 'd');
+      grid.put(83, 30, '◇', 'd');    grid.put(85, 30, 'agent delegate', 'd');
+    } else {
+      grid.put(0, 5, 'navigation & spatial', 'b');
+      for (var ni = 0; ni < nav.length; ni++) {
+        grid.put(0, 6 + ni, nav[ni][0], 'ap');
+        grid.putTrunc(14, 6 + ni, nav[ni][1], '', W - 14);
+      }
+      grid.hline(0, 14, W, '─', 'd');
+      grid.put(0, 15, 'actions & rex', 'b');
+      for (var ai = 0; ai < act.length; ai++) {
+        grid.put(0, 16 + ai, act[ai][0], 'ap');
+        grid.putTrunc(12, 16 + ai, act[ai][1], '', W - 12);
+      }
+      grid.hline(0, 25, W, '─', 'd');
+      grid.put(0, 27, '┆', 'a1 b'); grid.put(2, 27, 'error', 'a1');
+      grid.put(9, 27, '┃', 'a3');   grid.put(11, 27, 'blocked', 'a3');
+      grid.put(20, 27, '╵', 'a4');  grid.put(22, 27, 'working', 'a4');
+      grid.put(31, 27, '•', 'a2');  grid.put(33, 27, 'done', 'a2');
+      grid.put(39, 27, '◦', 'd');   grid.put(41, 27, 'idle', 'd');
+    }
+
+    grid.hline(0, ROWS - 2, W, '─', 'd');
+    grid.put(0, ROWS - 1, 'press ? or esc to return', 'd');
+  }
+
+  // Mode 2: coda up (inline scrollback)
+  function renderInline(grid) {
+    var W = grid.cols;
+    var narrow = W <= 60;
+    var inl = state.inline;
+    var y = 0;
+
+    // Prior shell scrollback
+    grid.put(0, y, 'operator@host', 'd');
+    grid.put(13, y, '~/work/coda', '');
+    if (!narrow) grid.put(26, y, 'main   ' + OPERATOR_CTX, 'd');
+    y++;
+    grid.put(0, y, '%', 'ap');
+    grid.putTrunc(2, y, 'coda env check --region us-west-2', '', W - 2);
+    y++;
+    grid.put(0, y, '•', 'a2');
+    grid.putTrunc(2, y, narrow ? 'aws-sso ok  us-west-2  8/16 g5 free' : 'aws-sso active  us-west-2  quota 8/16 g5.2xlarge available', 'd', W - 2);
+    y += 2;
+
+    // Invocation
+    grid.put(0, y, 'operator@host', 'd');
+    grid.put(13, y, '~/work/coda', '');
+    y++;
+    grid.put(0, y, '%', 'ap');
+    grid.putTrunc(2, y, narrow ? 'coda up --instance g5.2xlarge --model qwen3-14b-awq' : 'coda up --instance g5.2xlarge --region us-west-2 --model qwen3-14b-awq', 'b', W - 2);
+    y++;
+    grid.putTrunc(0, y, '◇ codex   target g5.2xlarge (1x a10g 24 gib, $1.21/hr)', 'd', W);
+    y += 2;
+
+    // Settled steps
+    var settled = [
+      ['preflight', 'aws credentials & vpc subnet-08a4 verified', 'vpc subnet-08a4 verified', '0.4s'],
+      ['provision', 'g5.2xlarge  1x a10g allocated (sbx-9f2a)',   'g5.2xlarge (sbx-9f2a)',    '14.2s'],
+      ['storage',   'ebs gp3 200 gb mounted, weights cache warm', 'ebs 200 gb mounted',       '8.7s'],
+      ['runtime',   'vllm 0.8.4 container digest verified',       'vllm 0.8.4 verified',      '3.1s']
+    ];
+    for (var i = 0; i < settled.length; i++) {
+      var st = settled[i];
+      grid.put(0, y, '•', 'a2');
+      grid.put(2, y, padR(st[0], 10), 'b');
+      var desc = narrow ? st[2] : st[1];
+      grid.putTrunc(13, y, desc, '', W - 13 - st[3].length - 2);
+      grid.putRight(W - 1, y, st[3], 'd');
+      y++;
+    }
+
+    y++;
+    grid.hline(0, y, W, '─', 'd');
+    y++;
+
+    var pct = Math.round(inl.progress * 100);
+    var gbDone = (8.5 * inl.progress).toFixed(1);
+    var barW = narrow ? 20 : 34;
+
+    if (inl.phase === 'done') {
+      grid.put(0, y, '•', 'a2');
+      grid.put(2, y, padR('weights', 10), 'b');
+      grid.putTrunc(13, y, narrow ? 'qwen3-14b-awq verified (8.5 gib)' : 'qwen3-14b-awq shards verified (8.5 / 8.5 gib)', '', W - 13);
+      y++;
+      grid.put(0, y, '•', 'a2');
+      grid.put(2, y, padR('auth', 10), 'b');
+      grid.putTrunc(13, y, narrow ? 'aws-sso refreshed' : 'aws-sso token refreshed via keychain', '', W - 13);
+      y++;
+      grid.put(0, y, '•', 'a2');
+      grid.put(2, y, padR('ready', 10), 'b');
+      grid.putTrunc(13, y, 'sbx-9f2a listening  13.8k t/s', '', W - 23);
+      grid.putRight(W - 1, y, '$1.21/hr', 'b');
+      y += 2;
+      grid.hline(0, y, W, '─', 'd');
+      y++;
+      grid.put(0, y, 'endpoint', 'd');
+      grid.putTrunc(10, y, 'https://sbx-9f2a.coda.internal/v1', 'b', W - 10);
+      y++;
+      grid.put(0, y, 'telemetry', 'd');
+      grid.put(10, y, brailleSpark(inl.ioSeries, narrow ? 8 : 12), 'd');
+      var vOff = narrow ? 20 : 24;
+      grid.put(vOff, y, 'vram', 'd');
+      grid.putBayer(vOff + 5, y, narrow ? 10 : 14, 19.4 / 24.0, 'a4');
+      grid.putRight(W - 1, y, '19.4/24g', '');
+      y += 2;
+      grid.put(0, y, 'operator@host %', 'd');
+      grid.put(15, y, ' ', 'cur');
+      grid.putAct(18, y, '[r] replay', 'd', 'inline:replay');
+    } else {
+      grid.put(0, y, SPINNER[state.spinnerFrame], 'a4');
+      grid.put(2, y, padR('weights', 10), 'b');
+      grid.putTrunc(13, y, narrow ? 'qwen3-14b-awq (' + gbDone + '/8.5g)' : 'pulling qwen3-14b-awq shards (' + gbDone + ' / 8.5 gib)', '', W - 21);
+      grid.putRight(W - 1, y, pct + '%', 'b');
+      y++;
+
+      grid.putProgress(2, y, barW, inl.progress, inl.phase === 'blocked' ? 'a3' : 'a4');
+      var rateTxt = inl.phase === 'blocked' ? 'paused (auth)' : inl.rateMb + ' mb/s  eta ' + Math.max(1, Math.round((100 - pct) / 4)) + 's';
+      grid.putTrunc(2 + barW + 2, y, rateTxt, 'd', W - (2 + barW + 2));
+      y++;
+
+      grid.put(2, y, 'io', 'd');
+      grid.put(5, y, brailleSpark(inl.ioSeries, narrow ? 8 : 12), 'a4');
+      var bOff = narrow ? 15 : 20;
+      grid.put(bOff, y, 'vram', 'd');
+      grid.putBayer(bOff + 5, y, narrow ? 10 : 14, inl.vramUsed / inl.vramTotal, 'a4');
+      grid.putRight(W - 1, y, inl.vramUsed.toFixed(1) + '/' + inl.vramTotal.toFixed(0) + 'g', 'd');
+      y += 2;
+
+      if (inl.phase === 'blocked') {
+        grid.put(0, y, '┃', 'a3');
+        grid.put(2, y, 'blocked', 'a3 b');
+        grid.putTrunc(10, y, 'kind=auth  aws-sso token expired', 'd', W - 10);
+        y++;
+        grid.put(0, y, '┃', 'a3');
+        grid.putTrunc(2, y, narrow ? 'adapter qwen3-14b-lora needs token.' : 'private adapter internal/qwen3-14b-lora requires a fresh read token.', '', W - 2);
+        y++;
+        grid.put(0, y, '┃', 'a3');
+        grid.putTrunc(2, y, '◇ codex paused  osc 7501 waiting', 'd', W - 2);
+        y += 2;
+        if (narrow) {
+          grid.put(2, y, 'refresh aws-sso token? ', 'b');
+          grid.put(25, y, ' ', 'cur');
+          y++;
+          grid.putAct(2, y, '[y] authorize', 'a3 b', 'inline:auth');
+          grid.putAct(18, y, '[s] skip', 'd', 'inline:skip');
+          grid.putAct(29, y, '[r] replay', 'd', 'inline:replay');
+        } else {
+          grid.put(2, y, 'refresh aws-sso token?  ', 'b');
+          grid.putAct(26, y, '[y] authorize', 'a3 b', 'inline:auth');
+          grid.putAct(42, y, '[s] skip', 'd', 'inline:skip');
+          grid.putAct(53, y, '[r] replay', 'd', 'inline:replay');
+          grid.put(64, y, ' ', 'cur');
+        }
+      } else {
+        grid.put(0, y, '•', 'a2');
+        grid.put(2, y, padR('auth', 10), 'b');
+        var authMsg = inl.phase === 'skipped' ? 'using cached weights, resuming' : 'keychain token refreshed, resuming';
+        grid.putTrunc(13, y, authMsg, '', W - 13);
+        y++;
+        grid.putTrunc(2, y, '◇ codex resumed  streaming weights', 'd', W - 2);
+      }
+    }
+  }
+
+  // Mode 3: coda ls (--plain / --json) — preserves user:operator / agent:codex pipe contract
+  function buildCliJsonPayload() {
+    var fl = sortedFleet();
+    return {
+      schema: 'coda.fleet.v1',
+      count: fl.length,
+      burn_usd_per_hr: Number(fleetBurnTotal().toFixed(2)),
+      sandboxes: fl.map(function(s) {
+        return {
+          id: s.id,
+          state: s.state,
+          blocked_kind: s.blockedKind,
+          region: s.region,
+          instance: s.instance,
+          runtime: s.runtime,
+          gpu_pct: s.gpu,
+          burn_usd_hr: Number(s.burn.toFixed(2)),
+          delegate: s.delegatePlain
+        };
+      })
+    };
+  }
+
+  function buildCliLines(isNarrow) {
+    var fl = sortedFleet();
+    var lines = [];
+    if (state.cliFormat === 'plain') {
+      lines.push('$ coda ls --plain');
+      if (!isNarrow) {
+        lines.push('ID        STATE    KIND   REGION        INSTANCE      GPU    BURN_HR  DELEGATE');
+        for (var i = 0; i < fl.length; i++) {
+          var s = fl[i];
+          lines.push(
+            padR(s.id, 10) +
+            padR(s.state, 9) +
+            padR(s.blockedKind || '-', 7) +
+            padR(s.region, 14) +
+            padR(s.instance, 14) +
+            padR(s.gpu + '%', 7) +
+            padR(s.burn.toFixed(2), 9) +
+            s.delegatePlain
+          );
+        }
+      } else {
+        lines.push('ID        STATE    GPU   BURN_HR  REGION');
+        for (var j = 0; j < fl.length; j++) {
+          var sn = fl[j];
+          lines.push(
+            padR(sn.id, 10) +
+            padR(sn.state, 9) +
+            padR(sn.gpu + '%', 6) +
+            padR(sn.burn.toFixed(2), 9) +
+            sn.region
+          );
+        }
+      }
+      lines.push('');
+      lines.push(isNarrow
+        ? '$ coda ls --plain | awk \'$2=="blocked"{print $1}\''
+        : '$ coda ls --plain | awk \'$2=="blocked"{print $1,$3}\'');
+      var blockedCount = 0;
+      for (var b = 0; b < fl.length; b++) {
+        if (fl[b].state === 'blocked') {
+          blockedCount++;
+          lines.push(isNarrow
+            ? fl[b].id
+            : fl[b].id + ' ' + (fl[b].blockedKind || 'auth'));
+        }
+      }
+      if (blockedCount === 0) lines.push('(0 rows)');
+      lines.push('');
+      lines.push(isNarrow
+        ? '$ coda ls --plain | awk \'/work/{s+=$4}END{print s}\''
+        : '$ coda ls --plain | awk \'$2=="working"{sum+=$7} END {printf "working_burn=%.2f\\n", sum}\'');
+      var wSum = 0;
+      for (var k = 0; k < fl.length; k++) {
+        if (fl[k].state === 'working') wSum += fl[k].burn;
+      }
+      lines.push('working_burn=' + wSum.toFixed(2));
+      lines.push('');
+      lines.push('$ ');
+    } else {
+      lines.push('$ coda ls --json');
+      var jsonLines = JSON.stringify(buildCliJsonPayload(), null, 2).split('\n');
+      for (var ji = 0; ji < jsonLines.length; ji++) {
+        lines.push(jsonLines[ji]);
+      }
+      lines.push('');
+      lines.push('$ ');
+    }
+    return lines;
+  }
+
+  function renderCli(grid) {
+    var W = grid.cols;
+    var isNarrow = W <= 60;
+    var lines = buildCliLines(isNarrow);
+    var viewRows = ROWS - 2;
+    var maxScroll = Math.max(0, lines.length - viewRows);
+    state.cliScroll = Math.max(0, Math.min(state.cliScroll, maxScroll));
+
+    for (var i = 0; i < viewRows; i++) {
+      var idx = state.cliScroll + i;
+      if (idx >= lines.length) break;
+      var line = lines[idx];
+      grid.putTrunc(0, i, line, '', W);
+      if (line === '$ ') {
+        grid.put(2, i, ' ', 'cur');
+      }
+    }
+
+    grid.hline(0, ROWS - 2, W, '─', 'd');
+    var scrollPos = lines.length > viewRows
+      ? '   ' + (state.cliScroll + 1) + '–' + Math.min(lines.length, state.cliScroll + viewRows) + '/' + lines.length
+      : '';
+    var cliHint = isNarrow
+      ? 't toggle --plain/--json' + scrollPos
+      : 't toggle --plain/--json   j/k scroll   m cycle mode' + scrollPos;
+    grid.putTrunc(0, ROWS - 1, cliHint, 'd', W);
+    grid.setRowAction(ROWS - 1, 'cli:toggle');
+  }
+
+  // Viewport fit and render
+  var gridEl = document.getElementById('term-grid');
+  var probeEl = document.getElementById('ch-probe');
+
+  function fitViewport() {
+    var c = cols();
+    var padX = state.width === 'narrow' ? 10 : 14;
+    var ratio = 0.6;
+    if (probeEl) {
+      var w10 = probeEl.getBoundingClientRect().width;
+      if (w10 > 300 && w10 < 900) ratio = w10 / 1000;
+    }
+    var stageMargin = 32;
+    var availW = Math.max(260, document.documentElement.clientWidth - stageMargin - 2 - padX * 2);
+    var fitted = Math.floor((availW / (c * ratio)) * 4) / 4;
+    var fs = Math.max(8, Math.min(13, fitted));
+    var rowH = Math.round(fs * 1.46);
+    var root = document.documentElement;
+    root.style.setProperty('--cols', String(c));
+    root.style.setProperty('--cell-size', fs + 'px');
+    root.style.setProperty('--row-h', rowH + 'px');
+  }
+
+  function syncHarnessButtons() {
+    var root = document.documentElement;
+    root.setAttribute('data-phase', state.phase);
+    root.setAttribute('data-mode', state.mode);
+    root.setAttribute('data-width', state.width);
+    root.setAttribute('data-osc', state.oscOpen ? '1' : '0');
+
+    document.querySelectorAll('[data-set-phase]').forEach(function(b) {
+      var active = b.getAttribute('data-set-phase') === state.phase;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-set-mode]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-set-mode') === state.mode);
+    });
+
+    var widthBtn = document.getElementById('width-toggle');
+    widthBtn.textContent = state.width === 'wide' ? '54' : '118';
+
+    var cliToggle = document.getElementById('cli-format-toggle');
+    cliToggle.style.display = state.mode === 'cli' ? 'inline-block' : 'none';
+    cliToggle.textContent = state.cliFormat === 'plain' ? '--json' : '--plain';
+
+    var oscBtn = document.getElementById('osc-toggle');
+    oscBtn.setAttribute('aria-pressed', state.oscOpen ? 'true' : 'false');
+    oscBtn.classList.toggle('active', state.oscOpen);
+  }
+
+  function render() {
+    syncHarnessButtons();
+    updateRexChrome();
+
+    var grid = new TermGrid(cols(), ROWS);
+
+    if (state.mode === 'top') {
+      if (state.width === 'narrow') renderTopNarrow(grid);
+      else renderTopWide(grid);
+
+      if (state.submode === 'palette') renderPaletteOverlay(grid);
+      else if (state.submode === 'help') renderHelpOverlay(grid);
+    } else if (state.mode === 'inline') {
+      renderInline(grid);
+    } else {
+      renderCli(grid);
+    }
+
+    gridEl.innerHTML = grid.toHTML();
+  }
+
+  // Controls and keyboard
+  function syncUrl() {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.delete('mood');
+      u.searchParams.set('phase', state.phase);
+      u.searchParams.set('mode', state.mode);
+      u.searchParams.set('width', state.width);
+      u.searchParams.set('osc', state.oscOpen ? '1' : '0');
+      u.searchParams.set('view', state.view);
+      u.searchParams.set('density', state.density);
+      window.history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  }
+
+  function setPhase(p) {
+    state.phase = p;
+    syncUrl();
+    render();
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    state.submode = 'normal';
+    state.cliScroll = 0;
+    syncUrl();
+    render();
+  }
+
+  function cycleMode() {
+    var order = ['top', 'inline', 'cli'];
+    var next = order[(order.indexOf(state.mode) + 1) % order.length];
+    setMode(next);
+  }
+
+  function setView(v) {
+    state.view = v;
+    state.statusFilter = '';
+    state.logScroll = 0;
+    state.narrowView = 'list';
+    if (state.zoomed) state.zoomed = false;
+    syncUrl();
+    render();
+  }
+
+  function toggleLayout() {
+    var cur = currentLayout();
+    state.viewLayout[state.view] = cur === 'groups' ? 'table' : 'groups';
+    render();
+  }
+
+  function toggleDensity() {
+    state.density = state.density === 'compact' ? 'comfortable' : 'compact';
+    syncUrl();
+    render();
+  }
+
+  function toggleZoom() {
+    state.zoomed = !state.zoomed;
+    render();
+  }
+
+  function openChat() {
+    state.chatOpen = true;
+    state.submode = 'normal';
+    render();
+  }
+
+  function toggleChat() {
+    state.chatOpen = !state.chatOpen;
+    state.submode = 'normal';
+    render();
+  }
+
+  function setWidth(w) {
+    state.width = w;
+    if (w === 'narrow') state.narrowView = 'list';
+    fitViewport();
+    syncUrl();
+    render();
+  }
+
+  function setCliFormat(f) {
+    state.cliFormat = f;
+    state.cliScroll = 0;
+    render();
+  }
+
+  function toggleOscWire() {
+    state.oscOpen = !state.oscOpen;
+    syncUrl();
+    render();
+  }
+
+  function moveSelection(delta) {
+    var list = visibleEntries();
+    if (!list.length) return;
+    var idx = selectedIndex();
+    var next = Math.max(0, Math.min(list.length - 1, idx + delta));
+    state.selectedByView[state.view] = list[next].id;
+    state.logScroll = 0;
+  }
+
+  function jumpSelection(toEnd) {
+    var list = visibleEntries();
+    if (!list.length) return;
+    state.selectedByView[state.view] = toEnd ? list[list.length - 1].id : list[0].id;
+    state.logScroll = 0;
+  }
+
+  function clearPendingG() {
+    state.pendingG = false;
+    state.pendingGPrevLayout = null;
+    if (state.pendingGTimer) {
+      clearTimeout(state.pendingGTimer);
+      state.pendingGTimer = null;
+    }
+  }
+
+  function handleKeydown(e) {
+    var key = e.key;
+
+    // Support Vim half-page scrolling: Ctrl+d / Ctrl+u
+    if (e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (key === 'd' || key === 'D' || key === 'u' || key === 'U') {
+        e.preventDefault();
+        var down = key === 'd' || key === 'D';
+        if (state.mode === 'cli') {
+          state.cliScroll = Math.max(0, state.cliScroll + (down ? 12 : -12));
+          render();
+          return;
+        }
+        if (state.mode === 'top' && state.submode === 'normal' && !state.chatOpen) {
+          if ((state.width === 'wide' && (state.focusPane === 'right' || state.zoomed)) || (state.width === 'narrow' && state.narrowView === 'detail')) {
+            state.logScroll = Math.max(0, state.logScroll + (down ? -6 : 6));
+          } else {
+            moveSelection(down ? 3 : -3);
+          }
+          render();
+        }
+        return;
+      }
+      return;
+    }
+
+    if (e.metaKey || e.altKey) return;
+
+    if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab' || key === ' ' || key === '/') {
+      e.preventDefault();
+    }
+
+    // ---- Mode 2: Inline Live (`coda up`) ----
+    if (state.mode === 'inline') {
+      if (key === 'o') { toggleOscWire(); return; }
+      if (key === 'm') { cycleMode(); return; }
+      if (key === '1') { setMode('top'); return; }
+      if (key === '3') { setMode('cli'); return; }
+      if ((key === 'y' || key === 'Y' || key === 'a' || key === 'Enter') && state.inline.phase === 'blocked') {
+        state.inline.phase = 'resuming';
+        state.inline.progress = Math.max(state.inline.progress, 0.80);
+        render();
+        return;
+      }
+      if ((key === 's' || key === 'n' || key === 'N') && state.inline.phase === 'blocked') {
+        state.inline.phase = 'skipped';
+        state.inline.progress = Math.max(state.inline.progress, 0.86);
+        render();
+        return;
+      }
+      if (key === 'r' || key === 'R') {
+        state.inline = createInitialInline();
+        render();
+        return;
+      }
+      return;
+    }
+
+    // ---- Mode 3: Pipe-Clean CLI (`coda ls`) ----
+    if (state.mode === 'cli') {
+      if (key === 'o') { toggleOscWire(); return; }
+      if (key === 'm') { cycleMode(); return; }
+      if (key === '1') { setMode('top'); return; }
+      if (key === '2') { setMode('inline'); return; }
+      if (key === 'f' || key === 't' || key === 'Tab') {
+        setCliFormat(state.cliFormat === 'plain' ? 'json' : 'plain');
+        return;
+      }
+      if (key === 'p') { setCliFormat('plain'); return; }
+      if (key === 'j' || key === 'ArrowDown') { state.cliScroll += 1; render(); return; }
+      if (key === 'k' || key === 'ArrowUp') { state.cliScroll = Math.max(0, state.cliScroll - 1); render(); return; }
+      if (key === 'G') { state.cliScroll = 9999; render(); return; }
+      if (key === 'g') {
+        if (state.pendingG) { clearPendingG(); state.cliScroll = 0; render(); }
+        else { state.pendingG = true; state.pendingGTimer = setTimeout(clearPendingG, 400); }
+        return;
+      }
+      return;
+    }
+
+    // ---- Mode 1: Alt-Screen (`coda top`) ----
+    // 1. Tier-2 Consequence Confirmation (Default No)
+    if (state.submode === 'confirm') {
+      if (key === 'y' || key === 'Y') {
+        executeConfirmed();
+      } else if (key === 'n' || key === 'N' || key === 'Enter' || key === 'Escape') {
+        state.confirmAction = null;
+        state.submode = 'normal';
+        setToast('◦', 'd', 'cancelled — no changes made');
+        render();
+      }
+      return;
+    }
+
+    // 2. Inline Help Overlay
+    if (state.submode === 'help') {
+      if (key === '?' || key === 'Escape' || key === 'q') {
+        state.submode = 'normal';
+        render();
+      }
+      return;
+    }
+
+    // 3. Live Filter Input (`/`)
+    if (state.submode === 'filter') {
+      if (key === 'Escape') {
+        state.filterInput = '';
+        state.filterQuery = '';
+        state.submode = 'normal';
+        render();
+      } else if (key === 'Enter') {
+        state.filterQuery = state.filterInput;
+        state.submode = 'normal';
+        render();
+      } else if (key === 'Backspace') {
+        state.filterInput = state.filterInput.slice(0, -1);
+        state.filterQuery = state.filterInput;
+        render();
+      } else if (key.length === 1) {
+        state.filterInput += key;
+        state.filterQuery = state.filterInput;
+        render();
+      }
+      return;
+    }
+
+    // 4. Inline Command Palette (`:`)
+    if (state.submode === 'palette') {
+      var cmds = filteredPaletteCommands();
+      if (key === 'Escape') {
+        state.paletteQuery = '';
+        state.paletteIdx = 0;
+        state.submode = 'normal';
+        render();
+      } else if (key === 'Enter') {
+        if (cmds[state.paletteIdx]) executeCommand(cmds[state.paletteIdx].id);
+        else { state.submode = 'normal'; render(); }
+      } else if (key === 'ArrowDown' || key === 'Tab') {
+        if (cmds.length) state.paletteIdx = (state.paletteIdx + 1) % cmds.length;
+        render();
+      } else if (key === 'ArrowUp') {
+        if (cmds.length) state.paletteIdx = (state.paletteIdx - 1 + cmds.length) % cmds.length;
+        render();
+      } else if (key === 'Backspace') {
+        if (state.paletteQuery.length === 0) {
+          state.submode = 'normal';
+        } else {
+          state.paletteQuery = state.paletteQuery.slice(0, -1);
+          state.paletteIdx = 0;
+        }
+        render();
+      } else if (key.length === 1) {
+        state.paletteQuery += key;
+        state.paletteIdx = 0;
+        render();
+      }
+      return;
+    }
+
+    // 5. Inline Agent Chat input (non-locking: Esc returns to inspector)
+    if (state.chatOpen) {
+      if (key === 'Escape') {
+        state.chatOpen = false;
+        render();
+        return;
+      }
+      if (key === 'Enter') {
+        submitChatQuery(state.chatInput);
+        return;
+      }
+      if (key === 'Backspace') {
+        state.chatInput = state.chatInput.slice(0, -1);
+        render();
+        return;
+      }
+      if (key.length === 1) {
+        state.chatInput += key;
+        render();
+        return;
+      }
+      return;
+    }
+
+    // 6. Normal Mode Vim / Neovim / tmux / Rex Keybinds
+    if (key === 'g') {
+      if (state.pendingG) {
+        var restore = state.pendingGPrevLayout;
+        clearPendingG();
+        if (restore) state.viewLayout[state.view] = restore;
+        if ((state.width === 'wide' && (state.focusPane === 'right' || state.zoomed)) || (state.width === 'narrow' && state.narrowView === 'detail')) {
+          state.logScroll = 999;
+        } else {
+          jumpSelection(false);
+        }
+        render();
+      } else {
+        state.pendingGPrevLayout = currentLayout();
+        state.viewLayout[state.view] = state.pendingGPrevLayout === 'groups' ? 'table' : 'groups';
+        state.pendingG = true;
+        state.pendingGTimer = setTimeout(clearPendingG, 360);
+        render();
+      }
+      return;
+    }
+    clearPendingG();
+
+    if (key === 'G') {
+      if ((state.width === 'wide' && (state.focusPane === 'right' || state.zoomed)) || (state.width === 'narrow' && state.narrowView === 'detail')) {
+        state.logScroll = 0;
+      } else {
+        jumpSelection(true);
+      }
+      render();
+      return;
+    }
+
+    if (key === 'j' || key === 'ArrowDown') {
+      if ((state.width === 'wide' && (state.focusPane === 'right' || state.zoomed)) || (state.width === 'narrow' && state.narrowView === 'detail')) {
+        state.logScroll = Math.max(0, state.logScroll - 1);
+      } else {
+        moveSelection(1);
+      }
+      render();
+      return;
+    }
+
+    if (key === 'k' || key === 'ArrowUp') {
+      if ((state.width === 'wide' && (state.focusPane === 'right' || state.zoomed)) || (state.width === 'narrow' && state.narrowView === 'detail')) {
+        state.logScroll += 1;
+      } else {
+        moveSelection(-1);
+      }
+      render();
+      return;
+    }
+
+    if (key === '[') { moveSelection(-1); render(); return; }
+    if (key === ']') { moveSelection(1); render(); return; }
+
+    if (key === 'h' || key === 'ArrowLeft') {
+      if (state.width === 'narrow') state.narrowView = 'list';
+      else { state.zoomed = false; state.focusPane = 'left'; }
+      render();
+      return;
+    }
+
+    if (key === 'l' || key === 'ArrowRight') {
+      if (state.width === 'narrow') state.narrowView = 'detail';
+      else state.focusPane = 'right';
+      render();
+      return;
+    }
+
+    if (key === 'Tab') {
+      if (state.width === 'narrow') {
+        state.narrowView = state.narrowView === 'list' ? 'detail' : 'list';
+      } else {
+        state.focusPane = state.focusPane === 'left' ? 'right' : 'left';
+      }
+      render();
+      return;
+    }
+
+    if (key === 'Enter') {
+      if (state.width === 'narrow') {
+        if (state.narrowView === 'list' && selectedEntry()) {
+          state.narrowView = 'detail';
+          state.logScroll = 0;
+        }
+      } else {
+        state.focusPane = 'right';
+      }
+      render();
+      return;
+    }
+
+    if (key === 'Escape') {
+      if (state.width === 'narrow' && state.narrowView === 'detail') {
+        state.narrowView = 'list';
+      } else if (state.zoomed) {
+        state.zoomed = false;
+      } else if (state.focusPane === 'right') {
+        state.focusPane = 'left';
+      } else if (state.statusFilter) {
+        state.statusFilter = '';
+      } else if (state.filterQuery) {
+        state.filterQuery = '';
+        state.filterInput = '';
+      }
+      render();
+      return;
+    }
+
+    if (key === '/') {
+      state.submode = 'filter';
+      state.filterInput = state.filterQuery;
+      render();
+      return;
+    }
+
+    if (key === ':') {
+      state.submode = 'palette';
+      state.paletteQuery = '';
+      state.paletteIdx = 0;
+      render();
+      return;
+    }
+
+    if (key === '?') {
+      state.submode = 'help';
+      render();
+      return;
+    }
+
+    if (key === 'o') { toggleOscWire(); return; }
+    if (key === 'm') { cycleMode(); return; }
+    if (key === 'v') { toggleDensity(); return; }
+    if (key === 'z') { toggleZoom(); return; }
+    if (key === 'c') { toggleChat(); return; }
+    if (key === '1') { setView('inbox'); return; }
+    if (key === '2') { setView('agents'); return; }
+    if (key === '3') { setView('fleet'); return; }
+
+    // Contextual legal actions on focused item (sandbox or agent)
+    var entry = selectedEntry();
+    if (!entry) return;
+    if (entry.kind === 'agent') {
+      var agt = entry.item;
+      if (key === 'a' && agt.state === 'blocked') { executeCommand('agt:approve'); return; }
+      if (key === 'u') { executeCommand('agt:run'); return; }
+      if (key === 'p' && (agt.state === 'working' || agt.state === 'blocked')) { executeCommand('agt:pause'); return; }
+      if (key === 'x') { executeCommand('agt:revoke'); return; }
+      return;
+    }
+    var sbx = entry.item;
+    if (key === 'a' && sbx.state === 'blocked') { executeCommand('approve'); return; }
+    if ((key === 'x' || key === 's') && (sbx.state === 'working' || sbx.state === 'done' || sbx.state === 'blocked')) { executeCommand('suspend'); return; }
+    if (key === 'u' && sbx.state === 'idle') { executeCommand('wake'); return; }
+    if (key === 'R' && sbx.state === 'error') { executeCommand('restart'); return; }
+    if (key === 'r' && (sbx.state === 'done' || sbx.state === 'error' || sbx.state === 'working')) { executeCommand('rollback'); return; }
+    if (key === 'd') { executeCommand('destroy'); return; }
+  }
+
+  // Events and loops
+  document.addEventListener('keydown', handleKeydown);
+
+  document.querySelectorAll('[data-set-phase]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      setPhase(btn.getAttribute('data-set-phase'));
+      btn.blur();
+    });
+  });
+
+  document.querySelectorAll('[data-set-mode]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      setMode(btn.getAttribute('data-set-mode'));
+      btn.blur();
+    });
+  });
+
+  document.getElementById('width-toggle').addEventListener('click', function() {
+    setWidth(state.width === 'wide' ? 'narrow' : 'wide');
+    this.blur();
+  });
+
+  document.getElementById('cli-format-toggle').addEventListener('click', function() {
+    setCliFormat(state.cliFormat === 'plain' ? 'json' : 'plain');
+    this.blur();
+  });
+
+  document.getElementById('osc-toggle').addEventListener('click', function() {
+    toggleOscWire();
+    this.blur();
+  });
+
+  gridEl.addEventListener('click', function(e) {
+    var target = e.target.closest('[data-act]');
+    if (!target) return;
+    var act = target.getAttribute('data-act');
+    if (act.indexOf('select:') === 0) {
+      state.selectedByView[state.view] = act.slice(7);
+      state.focusPane = 'left';
+      state.logScroll = 0;
+      render();
+    } else if (act.indexOf('narrow-open:') === 0) {
+      var id = act.slice(12);
+      if (state.selectedByView[state.view] === id) state.narrowView = 'detail';
+      else state.selectedByView[state.view] = id;
+      state.logScroll = 0;
+      render();
+    } else if (act === 'narrow:back') {
+      state.narrowView = 'list';
+      render();
+    } else if (act.indexOf('view:') === 0) {
+      setView(act.slice(5));
+    } else if (act.indexOf('status:') === 0) {
+      var st = act.slice(7);
+      if (st === 'clear' || state.statusFilter === st) {
+        state.statusFilter = '';
+        if (st === 'clear') { state.filterQuery = ''; state.filterInput = ''; }
+      } else {
+        state.statusFilter = st;
+      }
+      state.logScroll = 0;
+      render();
+    } else if (act === 'layout:toggle') {
+      toggleLayout();
+    } else if (act === 'density:toggle') {
+      toggleDensity();
+    } else if (act === 'zoom:toggle') {
+      toggleZoom();
+    } else if (act === 'chat:toggle') {
+      toggleChat();
+    } else if (act === 'chat:open') {
+      openChat();
+    } else if (act.indexOf('chat:agent:') === 0) {
+      var agId = act.slice(11);
+      var targetAg = null;
+      for (var ai = 0; ai < state.agents.length; ai++) {
+        if (state.agents[ai].id === agId) { targetAg = state.agents[ai]; break; }
+      }
+      if (targetAg) {
+        state.chatMessages.push({
+          who: 'kernel',
+          text: targetAg.name + ' (' + targetAg.state + ') · ' + targetAg.detail.toLowerCase()
+        });
+      }
+      openChat();
+    } else if (act === 'chat:close') {
+      state.chatOpen = false;
+      render();
+    } else if (act.indexOf('chat:ask:') === 0) {
+      submitChatQuery(act.slice(9));
+    } else if (act === 'step:prev') {
+      moveSelection(-1);
+      render();
+    } else if (act === 'step:next') {
+      moveSelection(1);
+      render();
+    } else if (act === 'open:filter') {
+      state.submode = 'filter';
+      state.filterInput = state.filterQuery;
+      render();
+    } else if (act === 'open:palette') {
+      state.submode = 'palette';
+      state.paletteQuery = '';
+      state.paletteIdx = 0;
+      render();
+    } else if (act === 'open:help') {
+      state.submode = 'help';
+      render();
+    } else if (act === 'close:help') {
+      state.submode = 'normal';
+      render();
+    } else if (act.indexOf('palette:') === 0) {
+      executeCommand(act.slice(8));
+    } else if (act.indexOf('cmd:') === 0) {
+      executeCommand(act.slice(4));
+    } else if (act === 'inline:auth') {
+      state.inline.phase = 'resuming';
+      state.inline.progress = Math.max(state.inline.progress, 0.80);
+      render();
+    } else if (act === 'inline:skip') {
+      state.inline.phase = 'skipped';
+      state.inline.progress = Math.max(state.inline.progress, 0.86);
+      render();
+    } else if (act === 'inline:replay') {
+      state.inline = createInitialInline();
+      render();
+    } else if (act === 'cli:toggle') {
+      setCliFormat(state.cliFormat === 'plain' ? 'json' : 'plain');
+    }
+  });
+
+  window.addEventListener('resize', fitViewport);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitViewport);
+  }
+
+  function syncFontButtons() {
+    var cur = document.documentElement.getAttribute('data-font') || 'plex';
+    document.querySelectorAll('[data-set-font]').forEach(function(b) {
+      var active = b.getAttribute('data-set-font') === cur;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('[data-set-font]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var f = b.getAttribute('data-set-font');
+      document.documentElement.setAttribute('data-font', f);
+      syncFontButtons();
+      fitViewport();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitViewport);
+      }
+      setTimeout(fitViewport, 120);
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set('font', f);
+        history.replaceState(null, '', u);
+      } catch (e) {}
+    });
+  });
+  syncFontButtons();
+
+  var reducedMotion = false;
+  try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  setInterval(function() {
+    state.spinnerFrame = (state.spinnerFrame + 1) % SPINNER.length;
+    if (state.mode !== 'cli') {
+      render();
+    }
+  }, reducedMotion ? 450 : 110);
+
+  setInterval(function() {
+    state.tickCount++;
+
+    for (var i = 0; i < state.fleet.length; i++) {
+      var s = state.fleet[i];
+      if (s.state === 'working') {
+        if (s.vramTotal > 0) {
+          var jitter = ((state.tickCount + i * 3) % 5) - 2;
+          s.gpu = Math.max(40, Math.min(99, s.gpu + jitter));
+          s.spark.push(s.gpu);
+          if (s.spark.length > 24) s.spark.shift();
+        }
+        if (s.progress < 0.98) {
+          s.progress = Math.min(0.98, s.progress + 0.008);
+        }
+        if (state.tickCount % 3 === 0 && s.id === 'sbx-9f2a') {
+          var tok = 13840 + ((state.tickCount * 73) % 420);
+          s.logs.push([nowTime(), 'info', 'vllm  batch=14  tok/s=' + tok + '  gpu=' + s.gpu + '%  kv=81%']);
+          if (s.logs.length > 40) s.logs.shift();
+        }
+      } else if (s.state === 'done' || s.state === 'idle') {
+        s.spark.push(0);
+        if (s.spark.length > 24) s.spark.shift();
+      }
+    }
+
+    var inl = state.inline;
+    if (inl.phase === 'resuming' || inl.phase === 'skipped') {
+      inl.progress = Math.min(1.0, inl.progress + 0.06);
+      inl.vramUsed = Math.min(19.4, inl.vramUsed + 1.8);
+      inl.rateMb = 410 + ((state.tickCount * 17) % 24);
+      inl.ioSeries.push(Math.round(inl.rateMb / 5));
+      if (inl.ioSeries.length > 20) inl.ioSeries.shift();
+      if (inl.progress >= 1.0) {
+        inl.phase = 'done';
+      }
+    }
+
+    if (state.mode !== 'cli') {
+      render();
+    }
+  }, 1400);
+
+  fitViewport();
+  render();
+})();
+</script>
+</body>
+</html>

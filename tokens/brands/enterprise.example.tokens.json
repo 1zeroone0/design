@@ -1,0 +1,74 @@
+{
+  "$description": "Example corporate brand override (1-file enterprise style-guide swap). Deep-merges onto tokens/base.tokens.json.",
+  "brand": {
+    "name": { "$type": "string", "$value": "Acme Enterprise" },
+    "defaultPhase": { "$type": "string", "$value": "day" },
+    "logoSlot": { "$type": "string", "$value": "acme-wordmark" }
+  },
+  "typography": {
+    "display": {
+      "$type": "fontFamily",
+      "$value": ["IBM Plex Sans", "Inter", "-apple-system", "system-ui", "sans-serif"]
+    },
+    "ui": {
+      "$type": "fontFamily",
+      "$value": ["IBM Plex Sans", "Inter", "-apple-system", "system-ui", "sans-serif"]
+    },
+    "mono": {
+      "$type": "fontFamily",
+      "$value": ["Commit Mono", "IBM Plex Mono", "ui-monospace", "monospace"]
+    }
+  },
+  "phases": {
+    "day": {
+      "polarity": { "$type": "string", "$value": "light" },
+      "label": { "$type": "string", "$value": "Light" },
+      "color": {
+        "canvas": { "$type": "color", "$value": "#edf1f5" },
+        "surface": { "$type": "color", "$value": "#f5f8fb" },
+        "surfaceSubtle": { "$type": "color", "$value": "#e4ebf2" },
+        "surfaceRaised": { "$type": "color", "$value": "#fbfcfe" },
+        "content": { "$type": "color", "$value": "#121a24" },
+        "contentSec": { "$type": "color", "$value": "#3c4b5c" },
+        "meta": { "$type": "color", "$value": "#516173" },
+        "receded": { "$type": "color", "$value": "#384757" },
+        "recededSec": { "$type": "color", "$value": "#516173" },
+        "strokeSubtle": { "$type": "color", "$value": "#d6dfe9" },
+        "stroke": { "$type": "color", "$value": "#b9c6d4" },
+        "strokeControl": { "$type": "color", "$value": "#617387" },
+        "accent": { "$type": "color", "$value": "#1b56a8" },
+        "danger": { "$type": "color", "$value": "#b73128" },
+        "dangerSolid": { "$type": "color", "$value": "#a32820" },
+        "dangerOnSolid": { "$type": "color", "$value": "#f7f9fc" },
+        "warning": { "$type": "color", "$value": "#8f5b0c" },
+        "success": { "$type": "color", "$value": "#1f6c45" },
+        "info": { "$type": "color", "$value": "#1b56a8" }
+      }
+    },
+    "dusk": {
+      "polarity": { "$type": "string", "$value": "dark" },
+      "label": { "$type": "string", "$value": "Dark" },
+      "color": {
+        "canvas": { "$type": "color", "$value": "#0d131a" },
+        "surface": { "$type": "color", "$value": "#121a23" },
+        "surfaceSubtle": { "$type": "color", "$value": "#17212d" },
+        "surfaceRaised": { "$type": "color", "$value": "#1d2938" },
+        "content": { "$type": "color", "$value": "#ebf0f5" },
+        "contentSec": { "$type": "color", "$value": "#a8b8c9" },
+        "meta": { "$type": "color", "$value": "#889cb0" },
+        "receded": { "$type": "color", "$value": "#a2b2c2" },
+        "recededSec": { "$type": "color", "$value": "#889cb0" },
+        "strokeSubtle": { "$type": "color", "$value": "#1f2d3d" },
+        "stroke": { "$type": "color", "$value": "#2d3f54" },
+        "strokeControl": { "$type": "color", "$value": "#5b7591" },
+        "accent": { "$type": "color", "$value": "#5ca3f0" },
+        "danger": { "$type": "color", "$value": "#eb6d65" },
+        "dangerSolid": { "$type": "color", "$value": "#b3352d" },
+        "dangerOnSolid": { "$type": "color", "$value": "#f2f6fa" },
+        "warning": { "$type": "color", "$value": "#e3aa42" },
+        "success": { "$type": "color", "$value": "#52b884" },
+        "info": { "$type": "color", "$value": "#5ca3f0" }
+      }
+    }
+  }
+}

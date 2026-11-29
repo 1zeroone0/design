@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="dusk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design Grammar — Reference Specimens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#14100e; --bar:#181310; --ink:#ede8df; --meta:#988d7f; --rule:#2a221d; --active:#d9623b; }
+  html[data-phase="day"] { --bg:#e9dcc7; --bar:#f1e6d4; --ink:#1e1a16; --meta:#63574a; --rule:#d7c7ae; --active:#a66f10; }
+  html[data-phase="bluehour"] { --bg:#0a1216; --bar:#0e171c; --ink:#e8eeec; --meta:#88a2aa; --rule:#1d2f39; --active:#5ea3db; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--bg); color:var(--ink); font-family:'Inter', -apple-system, sans-serif; overflow:hidden; }
+  .wrap { display:flex; flex-direction:column; height:100%; }
+  .bar {
+    display:flex; align-items:center; gap:14px; padding:8px 16px;
+    background:var(--bar); border-bottom:1px solid var(--rule); flex:none; overflow-x:auto;
+  }
+  .brand { font-family:'Instrument Sans', sans-serif; font-weight:500; font-size:14px; margin-right:6px; white-space:nowrap; }
+  .tabs { display:flex; align-items:center; gap:6px; }
+  .tab {
+    background:transparent; border:0; color:var(--meta); cursor:pointer;
+    font:500 13px/1 'Inter', sans-serif; padding:7px 10px; position:relative; white-space:nowrap;
+  }
+  .tab:hover { color:var(--ink); }
+  .tab[aria-pressed="true"] { color:var(--ink); }
+  .tab[aria-pressed="true"]::after {
+    content:''; position:absolute; left:10px; right:10px; bottom:0; height:2px; background:var(--active);
+  }
+  .right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .ph {
+    background:transparent; border:0; color:var(--meta); cursor:pointer;
+    font:500 12px/1 'Inter', sans-serif; padding:6px; white-space:nowrap;
+  }
+  .ph[aria-pressed="true"] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--active); }
+  .frame { flex:1; width:100%; border:0; background:var(--bg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <span class="brand">design</span>
+    <div class="tabs">
+      <button class="tab" data-src="workbench.html" aria-pressed="true">Workbench (Web GUI)</button>
+      <button class="tab" data-src="terminal.html" aria-pressed="false">Terminal (TUI)</button>
+    </div>
+    <div class="right">
+      <button class="ph" data-ph="dusk" aria-pressed="true">Dusk</button>
+      <button class="ph" data-ph="day" aria-pressed="false">Day</button>
+      <button class="ph" data-ph="bluehour" aria-pressed="false">Blue hour</button>
+    </div>
+  </header>
+  <iframe class="frame" id="frame" src="workbench.html?phase=dusk" title="Design grammar specimen"></iframe>
+</div>
+<script>
+(function () {
+  var src = 'workbench.html';
+  var phase = 'dusk';
+  var frame = document.getElementById('frame');
+  var tabs = document.querySelectorAll('[data-src]');
+  var phs = document.querySelectorAll('[data-ph]');
+  function load() {
+    document.documentElement.setAttribute('data-phase', phase);
+    frame.src = src + '?phase=' + phase;
+    tabs.forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-src') === src ? 'true' : 'false'); });
+    phs.forEach(function (p) { p.setAttribute('aria-pressed', p.getAttribute('data-ph') === phase ? 'true' : 'false'); });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { src = t.getAttribute('data-src'); load(); }); });
+  phs.forEach(function (p) { p.addEventListener('click', function () { phase = p.getAttribute('data-ph'); load(); }); });
+})();
+</script>
+</body>
+</html>

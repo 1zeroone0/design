@@ -1,0 +1,87 @@
+{
+  "brand": "Studio Mineral",
+  "fontMono": "Commit Mono",
+  "themes": [
+    {
+      "id": "grammar-dusk",
+      "name": "Studio Mineral — Dusk",
+      "appearance": "dark",
+      "background": "#181310",
+      "foreground": "#ede8df",
+      "cursor": "#d9623b",
+      "selectionBackground": "#231c18",
+      "ansi": {
+        "0": "#14100e",
+        "1": "#e46b47",
+        "2": "#64ad7e",
+        "3": "#e0a238",
+        "4": "#63a3d8",
+        "5": "#d9623b",
+        "6": "#63a3d8",
+        "7": "#ede8df",
+        "8": "#988d7f",
+        "9": "#e46b47",
+        "10": "#64ad7e",
+        "11": "#e0a238",
+        "12": "#63a3d8",
+        "13": "#d9623b",
+        "14": "#63a3d8",
+        "15": "#ede8df"
+      }
+    },
+    {
+      "id": "grammar-day",
+      "name": "Studio Mineral — Day",
+      "appearance": "light",
+      "background": "#f1e6d4",
+      "foreground": "#1e1a16",
+      "cursor": "#9c670d",
+      "selectionBackground": "#f7efe0",
+      "ansi": {
+        "0": "#e9dcc7",
+        "1": "#b84422",
+        "2": "#3d6e2e",
+        "3": "#99650f",
+        "4": "#2a6292",
+        "5": "#9c670d",
+        "6": "#2a6292",
+        "7": "#1e1a16",
+        "8": "#63574a",
+        "9": "#b84422",
+        "10": "#3d6e2e",
+        "11": "#99650f",
+        "12": "#2a6292",
+        "13": "#9c670d",
+        "14": "#2a6292",
+        "15": "#1e1a16"
+      }
+    },
+    {
+      "id": "grammar-bluehour",
+      "name": "Studio Mineral — Blue hour",
+      "appearance": "dark",
+      "background": "#0e171c",
+      "foreground": "#e8eeec",
+      "cursor": "#5ea3db",
+      "selectionBackground": "#192a33",
+      "ansi": {
+        "0": "#0a1216",
+        "1": "#e67050",
+        "2": "#58b583",
+        "3": "#deb044",
+        "4": "#62a8e2",
+        "5": "#5ea3db",
+        "6": "#62a8e2",
+        "7": "#e8eeec",
+        "8": "#88a2aa",
+        "9": "#e67050",
+        "10": "#58b583",
+        "11": "#deb044",
+        "12": "#62a8e2",
+        "13": "#5ea3db",
+        "14": "#62a8e2",
+        "15": "#e8eeec"
+      }
+    }
+  ]
+}
