@@ -12,11 +12,13 @@ The operational **Web GUI** ([`specimens/workbench.html`](specimens/workbench.ht
 
 <img src="assets/workbench-bluehour.png" width="880" alt="Operational Web GUI in Blue Hour with a record open in the non-locking side-by-side 5-slot Universal Inspector (Header + Stepper, Identity & State, 2x2 Facts, Action Gate, and Activity).">
 
-The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) carries the exact same 5-state contract (`error` → `blocked` → `working` → `done` → `idle`) in pure host-respecting ANSI-16 and `Commit Mono` with `OSC 7501/7577` wire signals — shown in **Blue Hour** and **Day**:
+The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) carries the exact same 5-state contract (`error` → `blocked` → `working` → `done` → `idle`) in pure host-respecting ANSI-16 and `Commit Mono` with `OSC 7501/7577` wire signals — shown across **Dusk**, **Day**, and **Blue Hour**:
 
-<img src="assets/terminal-bluehour.png" width="880" alt="Developer TUI in Blue Hour: pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille sparklines, and 5-slot inspector.">
+<img src="assets/terminal-dusk.png" width="880" alt="Developer TUI in Dusk: pure ANSI-16 on warm ceramic dark ground with Commit Mono, live agent departures strip, physical Unicode status stems, Braille sparklines, and 5-slot inspector.">
 
 <img src="assets/terminal-day.png" width="880" alt="Developer TUI in Day (light ground): pure ANSI-16 host-respecting light theme with Commit Mono and physical Unicode status stems.">
+
+<img src="assets/terminal-bluehour.png" width="880" alt="Developer TUI in Blue Hour: pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille sparklines, and 5-slot inspector.">
 
 A personal editorial expression built on the same tokens — five solar phases and an atmospheric monument, kept strictly separate from the operational grammar — is live at [roone.dev](https://roone.dev).
 
