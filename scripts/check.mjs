@@ -217,6 +217,7 @@ const requiredAssets = [
   'dist/grammar.d.ts',
   'templates/web-starter.html',
   'spec/composition.md',
+  'spec/tui-grammar.md',
   'LICENSE'
 ];
 for (const rel of requiredAssets) {

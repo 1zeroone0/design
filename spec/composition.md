@@ -50,9 +50,8 @@ When your application's POV is not a queue (e.g., a state-machine visualizer, tr
 
 ## 4. Terminal UIs (TUIs & CLIs)
 
-For Rust, Go, Lua, or Node terminal interfaces:
+For Swift, Rust, Go, Lua, or Node terminal interfaces, read **`spec/tui-grammar.md`** (the TUI counterpart to `grammar.css`):
 
-- Vendor `dist/tokens.rs`, `dist/tokens.go`, `dist/tokens.lua`, or `dist/states.json` (plus `dist/theme.rex.json` / `dist/theme.ghostty` for host themes).
-- Respect the host terminal's ANSI-16 palette (never paint hardcoded RGB backgrounds over terminal cells).
-- Follow the 3-tier mode ladder (`top` full-screen -> `up` inline -> `ls --plain/--json`) and `118`/`54`-column responsive collapse demonstrated in `specimens/terminal.html`.
-- Use lowercase chrome and physical Unicode stems (`┆` error, `┃` blocked, `╵` working, `•` done, `◦` idle).
+- Vendor `dist/tokens.swift`, `dist/tokens.rs`, `dist/tokens.go`, `dist/tokens.lua`, or `dist/states.json` (plus `dist/theme.rex.json` / `dist/theme.ghostty` for host terminal themes).
+- **Host-theme boundary:** Respect the host terminal's ANSI-16 palette (never paint hardcoded 24-bit RGB or cell backgrounds). Dusk / Day / Blue hour phase lives in the host terminal theme, not the TUI process.
+- **Visual restraint:** Use hairline rules (`─`, `│`, `┬`, `┴`), column-0 physical Unicode stems (`┆┃╵•◦`), tight state-colored SGR 7 reverse selection (never full-width inverted bars or boxed frames), proportional `╍━─·` status ledgers, lowercase chrome, and the 3-tier `top` / `up` / `ls` ladder (`118`/`54`-column responsive collapse) demonstrated in `specimens/terminal.html`.

@@ -12,16 +12,20 @@ const SKIP_DIRS = new Set([
 ]);
 
 const CODE_EXTS = new Set([
-  '.css', '.scss', '.sass', '.html', '.htm', '.jsx', '.tsx', '.ts', '.js', '.mjs', '.cjs', '.astro', '.vue', '.svelte'
+  '.css', '.scss', '.sass', '.html', '.htm', '.jsx', '.tsx', '.ts', '.js', '.mjs', '.cjs', '.astro', '.vue', '.svelte',
+  '.swift', '.rs', '.go', '.lua'
 ]);
 
 const CSS_EXTS = new Set(['.css', '.scss', '.sass']);
+const NATIVE_TUI_EXTS = new Set(['.swift', '.rs', '.go', '.lua']);
 
 const PURE_BW_RE = /#(?:000000|ffffff|000|fff)\b|rgba?\(\s*(?:0\s*,\s*0\s*,\s*0|255\s*,\s*255\s*,\s*255)(?:\s*,\s*1(?:\.0+)?)?\s*\)/i;
 const RAW_HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
 const BACKDROP_RE = /backdrop-filter\s*:/i;
 const FONT_FAMILY_RE = /font-family\s*:\s*([^;}{]+)/i;
 const BANNED_STATUS_RE = /(?:status|state|badge|label|chip|pill|stage|phase)[^=\n]{0,30}['"`]\s*(Pending|In review|In progress|Waiting|Approved|Resolved)\s*['"`]|>\s*(Pending|In review|In progress|Waiting|Approved|Resolved)\s*</i;
+const TUI_TRUECOLOR_RE = /(?:\\x1[bB]|\\u\{1[bB]\}|\\033|\\e)\[(?:38|48);2;/;
+const TUI_CELL_BG_RE = /(?:\\x1[bB]|\\u\{1[bB]\}|\\033|\\e)\[(?:[0-9;]*;)?(?:4[0-7]|10[0-7])(?:;[0-9;]*)*m/;
 
 function isTokenFile(filePath) {
   const base = path.basename(filePath).toLowerCase();
@@ -30,7 +34,11 @@ function isTokenFile(filePath) {
     base === 'design-tokens.css' ||
     base.endsWith('.tokens.json') ||
     base === 'tokens.ts' ||
-    base === 'tokens.js'
+    base === 'tokens.js' ||
+    base === 'tokens.swift' ||
+    base === 'tokens.rs' ||
+    base === 'tokens.go' ||
+    base === 'tokens.lua'
   );
 }
 
@@ -187,6 +195,26 @@ export function auditFile(filePath, rootDir = process.cwd()) {
           line: lineNum,
           rule: 'canonical-data-state',
           message: `Non-canonical data-state="${val}". Expected one of: error, blocked, working, done, idle.`
+        });
+      }
+    }
+
+    // 7. TUI discipline (native/terminal files): no 24-bit RGB escapes or hardcoded cell backgrounds
+    if (NATIVE_TUI_EXTS.has(ext)) {
+      if (TUI_TRUECOLOR_RE.test(checkLine)) {
+        findings.push({
+          file: rel,
+          line: lineNum,
+          rule: 'tui-no-truecolor',
+          message: 'Forbidden 24-bit RGB terminal escape (38;2 / 48;2). Use host-respecting ANSI-16 tokens from dist/tokens.* (see spec/tui-grammar.md).'
+        });
+      }
+      if (TUI_CELL_BG_RE.test(checkLine)) {
+        findings.push({
+          file: rel,
+          line: lineNum,
+          rule: 'tui-no-cell-bg',
+          message: 'Forbidden hardcoded ANSI cell background (40-47 / 100-107). Respect the host terminal canvas and use SGR 7 reverse on tight focused tags only.'
         });
       }
     }

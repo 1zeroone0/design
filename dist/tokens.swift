@@ -101,6 +101,17 @@ public enum StatusSignal: Hashable, Sendable, Comparable {
         }
     }
 
+    /// Tight state-colored SGR 7 reverse tag for the focused label/ID only (never full-width).
+    public var ansiSelectedSGR: String {
+        switch self {
+        case .error: return "\u{1B}[7;31m"
+        case .blocked: return "\u{1B}[7;33m"
+        case .working: return "\u{1B}[7;34m"
+        case .done: return "\u{1B}[7;32m"
+        case .idle: return "\u{1B}[7m"
+        }
+    }
+
     public var tuiStem: Character {
         switch self {
         case .error: return "┆"
@@ -119,6 +130,74 @@ public enum StatusSignal: Hashable, Sendable, Comparable {
         case .done: return "·"
         case .idle: return "·"
         }
+    }
+}
+
+/// Structural TUI visual grammar primitives matching spec/tui-grammar.md and specimens/terminal.html.
+public enum TUIGrammar {
+    public static let reset = "\u{1B}[0m"
+    public static let bold = "\u{1B}[1m"
+    public static let dim = "\u{1B}[2m"
+    public static let underline = "\u{1B}[4m"
+    public static let activeTab = "\u{1B}[1;4m"
+    public static let reverse = "\u{1B}[7m"
+    /// ANSI 5 maps to the brand accent/pupil token in theme.rex.json and theme.ghostty.
+    public static let accent = "\u{1B}[35m"
+
+    public static let hairline: Character = "─"
+    public static let vrule: Character = "│"
+    public static let teeDown: Character = "┬"
+    public static let teeUp: Character = "┴"
+    public static let drillIndicator: Character = "›"
+
+    public static let narrowBreakpoint = 60
+    public static let wideBreakpoint = 96
+
+    public struct LedgerSegment: Hashable, Sendable {
+        public let signal: StatusSignal
+        public let count: Int
+        public let width: Int
+
+        public init(signal: StatusSignal, count: Int, width: Int) {
+            self.signal = signal
+            self.count = count
+            self.width = width
+        }
+    }
+
+    /// Deterministic proportional bar allocator (error -> blocked -> working -> done -> idle)
+    /// with 1-cell gaps between active state buckets, matching specimens/terminal.html.
+    public static func ledgerSegments(counts: [StatusSignal: Int], width: Int) -> [LedgerSegment] {
+        guard width > 0 else { return [] }
+        let active = StatusSignal.canonicalOrder.compactMap { sig -> (StatusSignal, Int)? in
+            let c = counts[sig] ?? 0
+            return c > 0 ? (sig, c) : nil
+        }
+        guard !active.isEmpty else { return [] }
+        let total = active.reduce(0) { $0 + $1.1 }
+        guard total > 0 else { return [] }
+        let gaps = max(0, active.count - 1)
+        let barW = max(active.count, width - gaps)
+        var alloc = active.map { max(1, Int(Double($0.1) / Double(total) * Double(barW))) }
+        var used = alloc.reduce(0, +)
+        var idx = 0
+        while used < barW {
+            alloc[idx] += 1
+            used += 1
+            idx = (idx + 1) % alloc.count
+        }
+        while used > barW {
+            var shrunk = false
+            for k in stride(from: alloc.count - 1, through: 0, by: -1) where used > barW {
+                if alloc[k] > 1 {
+                    alloc[k] -= 1
+                    used -= 1
+                    shrunk = true
+                }
+            }
+            if !shrunk { break }
+        }
+        return zip(active, alloc).map { LedgerSegment(signal: $0.0.0, count: $0.0.1, width: $0.1) }
     }
 }
 
