@@ -74,25 +74,31 @@
   <text class="mono" x="450" y="195">tokens.css · grammar.{css,js} · .ts .rs .go .lua .swift</text>
 
   <!-- Stepped Bus Row 2 -> Row 3 -->
-  <path class="ln" d="M643 214V232H162V254" marker-end="url(#arr)"/>
-  <path class="ln" d="M438 232V254" marker-end="url(#arr)"/>
-  <path class="ln" d="M643 232H716V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M643 214V244H128V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M337 244V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M543 244V254" marker-end="url(#arr)"/>
+  <path class="ln" d="M643 244H752V254" marker-end="url(#arr)"/>
 
   <!-- Row 3: Surfaces & Downstream Conformance -->
-  <text class="h" x="28" y="246">3 · PULL OFF THE SHELF &amp; GATE YOUR APP</text>
+  <text class="h" x="28" y="234">3 · PULL OFF THE SHELF &amp; GATE YOUR APP</text>
 
-  <rect class="box" x="28" y="258" width="268" height="70" rx="10"/>
-  <text class="b" x="44" y="283">Web GUI  (.dg-* + .dg-stage)</text>
-  <text class="m" x="44" y="302">ceramic stepping · Ledger Rail · Agents</text>
-  <text class="m" x="44" y="317">5-slot inspector · custom POV stage</text>
+  <rect class="box" x="28" y="258" width="200" height="70" rx="10"/>
+  <text class="b" x="42" y="283">Web GUI  (.dg-*)</text>
+  <text class="m" x="42" y="302">ceramic · Ledger · Agents</text>
+  <text class="m" x="42" y="317">5-slot inspector · .dg-stage</text>
 
-  <rect class="box" x="312" y="258" width="252" height="70" rx="10"/>
-  <text class="b" x="328" y="283">Developer TUI  (ANSI-16)</text>
-  <text class="m" x="328" y="302">host-respecting palette · Commit Mono</text>
-  <text class="m" x="328" y="317">top / up / ls · OSC 7501/7577</text>
+  <rect class="box" x="240" y="258" width="194" height="70" rx="10"/>
+  <text class="b" x="254" y="283">Native macOS (Swift)</text>
+  <text class="m" x="254" y="302">tokens.swift · AppKit</text>
+  <text class="m" x="254" y="317">NSColor · SwiftUI · stems</text>
 
-  <rect class="sub" x="580" y="258" width="272" height="70" rx="10"/>
-  <text class="b" x="596" y="283">scripts/audit.mjs &lt;app-src&gt;</text>
-  <text class="m" x="596" y="302">downstream conformance linter:</text>
-  <text class="m" x="596" y="317">token hygiene · zero B/W · 5 states</text>
+  <rect class="box" x="446" y="258" width="194" height="70" rx="10"/>
+  <text class="b" x="460" y="283">Developer TUI</text>
+  <text class="m" x="460" y="302">ANSI-16 · Commit Mono</text>
+  <text class="m" x="460" y="317">top / up / ls · OSC 7501</text>
+
+  <rect class="sub" x="652" y="258" width="200" height="70" rx="10"/>
+  <text class="b" x="666" y="283">audit.mjs &lt;app-src&gt;</text>
+  <text class="m" x="666" y="302">downstream conformance:</text>
+  <text class="m" x="666" y="317">tokens · zero B/W · 5 states</text>
 </svg>

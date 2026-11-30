@@ -20,6 +20,14 @@ The **Developer TUI** ([`specimens/terminal.html`](specimens/terminal.html)) car
 
 <img src="assets/terminal-bluehour.png" width="880" alt="Developer TUI in Blue Hour: pure ANSI-16 with Commit Mono, live agent departures strip, physical Unicode status stems, Braille sparklines, and 5-slot inspector.">
 
+On **Native macOS (Swift / AppKit)**, [`thunk`](https://github.com/1zeroone0/thunk) — a zero-dependency spatial outline scratchpad and POSIX `termios` TUI — consumes vendored [`dist/tokens.swift`](dist/tokens.swift) directly (`PhasePalette.*.nsColor` and `StatusSignal`), proving the ceramic tonal stepping, recessed wells, and drawn physical 5-state stems transfer cleanly to a completely different UI topology across **Dusk**, **Day**, and **Blue Hour**:
+
+<img src="assets/thunk-dusk.png" width="880" alt="Native macOS AppKit app (thunk) in Dusk driven by dist/tokens.swift: warm obsidian ceramic columns, drawn physical 5-state stems, recessed wells, and focused thread elevation.">
+
+<img src="assets/thunk-day.png" width="880" alt="Native macOS AppKit app (thunk) in Day (light ground) driven by dist/tokens.swift: warm parchment ceramic surfaces with deep mineral status stems and recessed wells.">
+
+<img src="assets/thunk-bluehour.png" width="880" alt="Native macOS AppKit app (thunk) in Blue Hour driven by dist/tokens.swift: deep mineral slate-blue ceramic surfaces with drawn physical 5-state stems.">
+
 A personal editorial expression built on the same tokens — five solar phases and an atmospheric monument, kept strictly separate from the operational grammar — is live at [roone.dev](https://roone.dev).
 
 ---
