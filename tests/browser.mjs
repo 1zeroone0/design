@@ -256,7 +256,7 @@ try {
         assert.deepEqual(t.band,['BUTTON.dg-group-head','DIV.dg-row.dg-cols'],at+': the heading, then the labels');
         assert.equal(t.group.expanded,'true',at);
         assert.ok(t.group.bottom<=t.head.top+1,at+': the heading above the labels');
-        assert.ok(Math.abs(t.group.labelLeft-t.head.idLeft)<=1,at+': heading at '+t.group.labelLeft+', ids at '+t.head.idLeft);
+        assert.ok(t.group.labelLeft<t.head.idLeft,at+': heading at '+t.group.labelLeft+' sits left of ids at '+t.head.idLeft);
       }
       const head=t.head;
       assert.equal(head.hidden,'true',at);
@@ -354,10 +354,10 @@ try {
         vars:['--dg-t-title','--dg-t-sub','--dg-t-label'].map(v=>vars.getPropertyValue(v).trim()),
         weights:['.dg-records .dg-group-head','.dg-inspector .dg-section-title','.dg-records .dg-cols .dg-cell:not([data-rank="1"])'].map(sel=>getComputedStyle(document.querySelector(sel)).fontWeight)};
     });
-    assert.deepEqual(t.vars,['18px','13.5px','13px'],where);
+    assert.deepEqual(t.vars,['18px','15px','13px'],where);
     assert.ok(t.label!=null,where+': a second column is drawn beside the record');
     assert.equal(t.first,13,where+': the first column label');
-    assert.deepEqual([t.title,t.group,t.section,t.label],[18,13.5,13.5,13],where+': '+JSON.stringify(t));
+    assert.deepEqual([t.title,t.group,t.section,t.label],[18,15,15,13],where+': '+JSON.stringify(t));
     assert.deepEqual(t.weights,['600','600','500'],where);
     assert.ok(t.app>t.title && t.title>t.group && t.group===t.section && t.section>t.label && t.label>=13,where+': '+JSON.stringify(t));
   };

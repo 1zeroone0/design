@@ -214,11 +214,12 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 .dg-client .dg-cols {cursor:default;transform:none;background:none;box-shadow:none}
 .dg-client .dg-cols::after {display:none}
 .dg-client .dg-cols > span {font-size:var(--dg-t-label);font-weight:500;color:var(--content-sec)}
-.dg-client .dg-row.dg-cols {padding:12px calc(var(--dg-row-px) + 6px) 11px 18px}
-/* A group's name heads its own table, above the labels, from the id column on. */
-.dg-group-head {display:flex;align-items:center;gap:8px;width:100%;padding:13px calc(var(--dg-row-px) + 6px) 12px 46px;border-radius:var(--radius-slab);font-size:var(--dg-t-sub);font-weight:600;color:var(--content);text-align:left}
-.dg-group-head + .dg-cols.dg-row {padding-top:0}
-.dg-group-count {font-weight:500;font-variant-numeric:tabular-nums;color:var(--meta)}
+.dg-client .dg-row.dg-cols {padding:11px calc(var(--dg-row-px) + 6px) 10px 18px}
+/* A group's name heads its own table band, clearly separated from the column labels beneath it. */
+.dg-group-head {display:flex;align-items:baseline;gap:8px;width:100%;padding:15px calc(var(--dg-row-px) + 6px) 11px 18px;border-radius:var(--radius-slab);font-family:var(--font-display);font-size:var(--dg-t-sub);font-weight:600;letter-spacing:-.012em;color:var(--content);text-align:left}
+.dg-table.is-shut .dg-group-head {padding-bottom:15px}
+.dg-group-head + .dg-cols.dg-row {padding-top:9px;box-shadow:inset 0 1px 0 var(--stroke-subtle)}
+.dg-group-count {font-family:var(--font-ui);font-size:var(--dg-t-label);font-weight:500;font-variant-numeric:tabular-nums;color:var(--meta)}
 .dg-group-rows {display:flex;flex-direction:column}
 .dg-group-rows[hidden] {display:none}
 .dg-client .dg-agent-ref {display:inline-flex;align-items:center;gap:5px;vertical-align:-2px}
@@ -237,7 +238,7 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 /* One scale, largest to smallest: the application, a record's title, a
    heading (a group in the list, a section in a record), a label (a column, a
    field). Body text is the grammar's 14px. */
-.dg-client {--dg-t-app:32px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
+.dg-client {--dg-t-app:32px;--dg-t-title:18px;--dg-t-sub:15px;--dg-t-label:13px}
 /* Centre the mark over the search glyph. The name takes its natural width;
    grammar.css hides it on both the collapsed rail and the 861–1060px rail. */
 .dg-client .dg-rail-head {flex:none;padding:2px 4px 30px}
