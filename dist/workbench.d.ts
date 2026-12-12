@@ -77,10 +77,11 @@ export type Density = 'comfortable' | 'compact';
 /** Every `data-cmd` the workbench routes. */
 export type WorkbenchCommand =
   | ClientAction
-  | 'phase' | 'density' | 'roster' | 'account' | 'expand' | 'fold'
+  | 'phase' | 'density' | 'rail' | 'roster' | 'account' | 'expand' | 'fold'
+  | 'columns' | 'col-toggle' | 'col-move' | 'col-reset' | 'export-csv'
   | 'link' | 'palette' | 'results' | 'pick' | 'more' | 'invoke' | 'menu'
   | 'choose' | 'confirm' | 'cancel'
-  | 'chat' | 'earlier' | 'later' | 'joining' | 'owner' | 'own' | 'say' | 'stop' | 'ask-choose' | 'answer' | 'copy';
+  | 'chat' | 'close-chat' | 'earlier' | 'later' | 'joining' | 'owner' | 'own' | 'say' | 'stop' | 'ask-choose' | 'answer' | 'copy';
 
 export interface Workbench<R extends SourceRecord> {
   client: Client<R>;
@@ -88,9 +89,11 @@ export interface Workbench<R extends SourceRecord> {
   dispatch(command: 'own', value: OwnsActionKind, data?: { readonly to?: string }): void | Promise<void>;
   dispatch(command: 'phase', value?: string | null): void;
   dispatch(command: 'density', value?: Density | null): void;
-  dispatch(command: 'roster' | 'account' | 'menu' | 'owner' | 'joining' | 'expand' | 'palette' | 'cancel' | 'earlier' | 'later'): void;
+  dispatch(command: 'rail' | 'columns' | 'col-reset' | 'export-csv' | 'close-chat' | 'roster' | 'account' | 'menu' | 'owner' | 'joining' | 'expand' | 'palette' | 'cancel' | 'earlier' | 'later'): void;
+  dispatch(command: 'col-toggle', value: string): void;
+  dispatch(command: 'col-move', value: string, data: { readonly dir: '-1' | '1' }): void;
   dispatch(command: 'invoke', value: string, data?: { readonly target?: string; readonly version?: string }): void | Promise<void>;
-  dispatch(command: Exclude<WorkbenchCommand, 'density' | 'chat' | 'own'>, value?: string | null,
+  dispatch(command: Exclude<WorkbenchCommand, 'density' | 'chat' | 'own' | 'col-toggle' | 'col-move'>, value?: string | null,
     data?: Readonly<Record<string, string | undefined>>): void | Promise<void>;
   refresh(revision?: number): Promise<void>;
   destroy(): void;
@@ -99,17 +102,19 @@ export interface Workbench<R extends SourceRecord> {
 /**
  * Mount the workbench over a `ClientApi`.
  *
- * - Rail: `Inbox`, separator, application lenses, and account/settings sheet.
+ * - Rail: `Inbox`, separator, application lenses, sidebar collapse toggle
+ *   (auto-collapses when the peer chat pane opens), and account/settings sheet.
  * - Control strip: roster popover (`[data-cmd=roster]`, other connected
  *   participants + `snapshot.connect` copy rows) or solo copilot toggle when
  *   `{ chat }` is mounted alone, then workspace actions (excluding `presence`),
  *   then live transition/chat notices.
- * - Lists: Table (one table) or Groups (one table per group, press Groups again
- *   for the group-by popover). Columns drop from the right to fit the measured width.
- * - Explorer: edge-to-edge bar (`close`, `expand`, `.dg-stepper`, `.dg-owner-wrap`
- *   take/give/release menu, optional chat toggle when `{ chat }` is mounted, copy id).
- *   Displays a record, an optional `ChatApi` chat, or both (side-by-side when expanded).
- *   Activity (`history`) and `ChatApi` chat live on separate servers and are never mixed.
+ * - Toolbar: `Groups ⌄ | Table` and `Columns` (toggle/reorder/reset/Export CSV;
+ *   horizontal scroll with sticky `ID` when custom columns exceed pane width)
+ *   on the left; keyboard-first filter (`/`), on the right.
+ * - Record explorer & peer chat pane: `.dg-inspector` always renders the full
+ *   composable record (edge-to-edge bar, head, actions, `Lead`, `Details`,
+ *   evidence blocks, `Activity`). Optional `{ chat }` (`ChatApi`) mounts as a
+ *   peer `.dg-chat-pane` beside the record so chat never replaces record data.
  */
 export function mountWorkbench<R extends SourceRecord>(
   root: HTMLElement,

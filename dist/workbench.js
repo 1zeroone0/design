@@ -1,4 +1,4 @@
-import { connect, composeRecord, checkInput, formatAge, cell, fieldText, groupKey } from './client.js';
+import { connect, composeRecord, checkInput, formatAge, cell, fieldsOf, fieldText, groupKey } from './client.js';
 import { connectChat } from './chat.js';
 import { STATE_META, initPreferences, setPhase, setDensity, formatStepper } from './grammar.js';
 
@@ -12,7 +12,9 @@ const icons = {
   upload:'M12 22V3m-8 8 8-8 8 8M4 17v5h16v-5',
   lens:'M3 6h18M3 12h18M3 18h18', expand:'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
   collapse:'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7', close:'M6 6l12 12M18 6L6 18',
-  copy:'M9 9h11v11H9zM15 9V4H4v11h5', message:'M4 5h16v11H10l-5 4v-4H4z'
+  copy:'M9 9h11v11H9zM15 9V4H4v11h5', message:'M4 5h16v11H10l-5 4v-4H4z',
+  columns:'M3 5h18v14H3zM9 5v14M15 5v14', download:'M12 3v12m-4-4 4 4 4-4M4 19h16',
+  rail:'M3 5h18v14H3zM9 5v14'
 };
 // A lens icon is a built-in name or the app's own 24-unit path data, and nothing else.
 const icon = (name,size=16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${
@@ -66,14 +68,26 @@ function collection(v, folded, ctx) {
     const f = cell(r,c.key);
     return f ? fieldText(f,ctx.now).length+(f.type==='participant'?3:0) : 0;
   })));
-  // Only the columns that fit are drawn, the last listed going first. The first
-  // column keeps at least sixteen characters and is the only one ever cut short.
-  let columns = v.columns.map(c=>({...c,width:size(c)}));
+  // Only the columns that fit are drawn by default, the last listed going first.
+  // When an operator explicitly customizes columns beyond pane width, keep all
+  // selected columns and scroll horizontally with the ID column pinned on the left.
+  let sourceCols = ctx.columns || v.columns;
+  if (v.layout==='groups' && v.groupBy!=='signal') {
+    const filtered = sourceCols.filter(c=>c.key!==v.groupBy);
+    if (filtered.length) sourceCols = filtered;
+  }
+  let columns = sourceCols.map(c=>({...c,width:size(c)}));
   const cost = cs => cs.reduce((n,c,i)=>n+18+(i?c.width:Math.min(c.width,16))*8.2,0);
-  while (columns.length>1 && cost(columns)>ctx.room-67-width) columns = columns.slice(0,-1);
+  const fullCost = cost(columns);
+  const scrollX = !!(ctx.customCols && columns.length>1 && fullCost>ctx.room-67-width);
+  if (!scrollX) while (columns.length>1 && cost(columns)>ctx.room-67-width) columns = columns.slice(0,-1);
   ctx = {...ctx, columns};
   const labels = `<div class="dg-row dg-cols" aria-hidden="true"><span class="dg-stem"></span><span class="dg-id">ID</span>${cells(ctx.columns,c=>esc(c.label))}</div>`;
-  const table = (rows, head='', shut=false) => `<section class="dg-table${head?' dg-group':''}${shut?' is-shut':''}"><div class="dg-band">${head}${shut?'':labels}</div>
+  const tableStyle = scrollX ? ` style="--dg-table-w:${Math.ceil(width+28+67+fullCost)}px"` : '';
+  const table = (rows, head='', shut=false) => scrollX
+    ? `<section class="dg-table is-scroll-x${head?' dg-group':''}${shut?' is-shut':''}"${tableStyle}>${head?`<div class="dg-band">${head}</div>`:''}${
+        shut?'':`<div class="dg-table-scroll">${labels}<div class="dg-group-rows">${rows.map(r=>row(r,v,ctx)).join('')}</div></div>`}</section>`
+    : `<section class="dg-table${head?' dg-group':''}${shut?' is-shut':''}"><div class="dg-band">${head}${shut?'':labels}</div>
     <div class="dg-group-rows" ${shut?'hidden':''}>${rows.map(r=>row(r,v,ctx)).join('')}</div></section>`;
   const body = v.layout==='table' ? table(v.rows) : v.groups.map(({key,label,rows})=>{
     const shut = folded.has(key);
@@ -186,61 +200,81 @@ function form(armed) {
     ${armed.error?`<p class="dg-arm-error" role="alert">${esc(armed.error)}</p>`:''}
     <div class="dg-btn-row">${button('confirm','',esc(p.label),'dg-btn is-primary'+(p.tone==='danger'?' is-danger':''))}${button('cancel','','Cancel','dg-btn')}</div></div>`;
 }
-// The explorer shows a record, a chat with a participant, or both. The record
-// object is the same for every record of every kind: the row it is in any list,
-// what may be done, then sections of evidence. A chat keeps that head and takes
-// the rest of the pane; on its own, its head is the participant. Space left
-// over is always at the bottom.
+// Record explorer: always renders the full composable record (header bar, identity,
+// actions, Lead, Details, evidence blocks, Activity). Never hijacked by chat.
 function inspector(v, ui, ctx) {
-  const rec = v.record ? composeRecord(v.record,ctx.blocks) : null, header = rec?.header;
-  const others = v.participants.filter(p=>!p.you), p = ui.chat && !isSolo(ui.chat) ? ctx.people.get(ui.chat) : null;
-  const chatting = !!(ctx.chatView && ui.chat);
-  const target = ui.chat || SOLO;
-  ctx = {...ctx, header, about:header?.id, draft:ui.drafts[target] || '', chatPending:ui.chatPending};
+  const rec = composeRecord(v.record,ctx.blocks), header = rec.header;
+  const others = v.participants.filter(p=>!p.you);
   // The record's owner is who a chat from the record targets when connected; otherwise the solo copilot.
-  const owner = v.record?.owner && others.find(x=>x.id===v.record.owner);
+  const owner = v.record.owner && others.find(x=>x.id===v.record.owner);
   const chatTarget = owner?.id || (ctx.chatView && !others.length ? SOLO : null);
   const armed = ui.armed && !ui.armed.modal ? ui.armed : null;
-  const [first,...rest] = rec?.sections || [];
-  // Stepping goes through the rows while a record is open, and through who is connected while only a chat is.
-  const i = rec ? v.position : (p ? others.indexOf(p) : 0), n = rec ? v.rows.length : Math.max(others.length, chatting ? 1 : 0), step = rec ? ['previous','next'] : ['earlier','later'];
-  // The bar, edge to edge with no gap. Leaving is on the left, nearest the list
-  // the hand came from. Stepping takes all the room between: its left half goes
-  // back, its right half forward. On the right, what is the same for anything
-  // open: who owns it (take it, give it to anyone connected, release it), a chat
-  // toggle (when ChatApi is mounted), and its id to copy.
+  const [first,...rest] = rec.sections;
+  const i = v.position, n = v.rows.length;
   return `<div data-slot="header">${button('close','',icon('close',14),'dg-tool dg-tool-close',hint('Close'))}
     ${button('expand','',icon(ui.expanded?'collapse':'expand',14),'dg-tool dg-tool-close dg-expand',hint(ui.expanded?'Show the list':'Expand'))}
-    <div class="dg-stepper">${button(step[0],'','‹','dg-stepper-btn',hint('Previous')+(i>0?'':' disabled'))}
+    <div class="dg-stepper">${button('previous','','‹','dg-stepper-btn',hint('Previous')+(i>0?'':' disabled'))}
       <span class="dg-stepper-count">${i<0?'—'+formatStepper(0,n).slice(2):formatStepper(i,n)}</span>
-      ${button(step[1],'','›','dg-stepper-btn',hint('Next')+(i===n-1?' disabled':''))}</div>
-    ${rec && (v.record.owner || Object.keys(rec.owning).length)?`<div class="dg-owner-wrap">${button('owner','',
+      ${button('next','','›','dg-stepper-btn',hint('Next')+(i===n-1?' disabled':''))}</div>
+    ${(v.record.owner || Object.keys(rec.owning).length)?`<div class="dg-owner-wrap">${button('owner','',
       (v.record.owner?person(v.record.owner,ctx.people.get(v.record.owner)?.kind==='agent'):'No owner')+'<span class="dg-caret" aria-hidden="true">⌄</span>',
       'dg-tool dg-owner',hint('Owner')+` aria-haspopup="true" aria-expanded="${ui.owner}"`)}${ui.owner?`<div class="dg-popover dg-owning"><div class="dg-section-body">${
         rec.owning.take?button('own','take','<span class="dg-name">Take</span>','dg-section-row'):''}${
         (rec.owning.give?.input?.[0]?.options || []).map(o=>button('own','give',`${mini(o.state || 'idle')}<span class="dg-id">${esc(o.value)}</span>`,
           'dg-section-row',`data-to="${esc(o.value)}" ${hint('Give to '+o.value)}`)).join('')}${
         rec.owning.release?button('own','release','<span class="dg-name">Release</span>','dg-section-row'):''}</div></div>`:''}</div>`:''}
-    ${rec && ctx.chatView && chatTarget?button('chat',chatAttr(chatTarget),icon('message',14),'dg-tool dg-tool-close'+(ctx.unread(chatTarget)?' has-unread':''),
+    ${ctx.chatView && chatTarget?button('chat',chatAttr(chatTarget),icon('message',14),'dg-tool dg-tool-close'+(ctx.unread(chatTarget)?' has-unread':''),
       hint('Chat with '+chatLabel(chatTarget)+(ctx.unread(chatTarget)?', '+ctx.unread(chatTarget)+' new':''))+' '+pressed(ui.chat===chatTarget)):''}
-    ${header || !isSolo(target)?button('copy',header?.id ?? target,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id')):''}</div>
-    <div class="dg-inspector-scroll${chatting?' is-chat':''}"><div class="dg-inspector-inner"><div class="dg-detail-main">
-      ${rec?`<section data-slot="identity" class="dg-section-body dg-record">
+    ${button('copy',header.id,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id'))}</div>
+    <div class="dg-inspector-scroll"><div class="dg-inspector-inner"><div class="dg-detail-main">
+      <section data-slot="identity" class="dg-section-body dg-record">
         <div class="dg-row" data-state="${rec.identity.signal}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(header.id)}</span>${
           titled({id:header.id,title:rec.identity.title})?`<span class="dg-name">${esc(rec.identity.title)}</span>`:''}</h2></div>
         ${ui.banner?`<div class="dg-section-row" role="status"><span class="dg-cell-key">${who(ui.banner)}</span><span class="dg-cell-mid">${esc(ui.banner.text)}</span></div>`:''}
         ${ui.note?`<div class="dg-section-row is-text" role="status"><span class="dg-status">${esc(ui.note)}</span></div>`:''}
         ${armed||rec.gate.actions.length||rec.gate.unavailable.length?`<div data-slot="gate" class="dg-section-row is-text dg-actions">${
           armed?form(armed):offers(rec.gate,header,ui.menu,ui.pending)}</div>`:''}
-      </section>`:`<section data-slot="identity" class="dg-section-body dg-record">
-        <div class="dg-row" data-state="${p?.state || ctx.chatView?.state || 'idle'}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(chatLabel(target))}</span></h2></div>
-        ${p?.note||p?.on?`<div class="dg-section-row"><span class="dg-cell-mid">${esc(p.note || say(STATE_META[p.state || 'idle'].label))}</span>${
-          p.on?button('link',p.on,esc(p.on),'dg-id',ctx.resolve(p.on)?'':'disabled'):''}</div>`:''}
-        ${ui.note?`<div class="dg-section-row is-text" role="status"><span class="dg-status">${esc(ui.note)}</span></div>`:''}
-      </section>`}
-      ${first && (!chatting || ui.expanded)?section(first,ctx):''}${chatting && ui.expanded?rest.map(x=>section(x,ctx)).join(''):''}
-    </div>${chatting?`<div class="dg-detail-side">${chatPanel(target,p,ctx,ui)}</div>`
-      :`<div class="dg-detail-side" data-slot="sections">${rest.map(x=>section(x,ctx)).join('')}</div>`}</div></div>`;
+      </section>
+      ${first?section(first,ctx):''}
+    </div><div class="dg-detail-side" data-slot="sections">${rest.map(x=>section(x,ctx)).join('')}</div></div></div>`;
+}
+// Peer chat pane: lives beside List and Record so chat never replaces record data.
+function chatPane(v, ui, ctx) {
+  const others = v.participants.filter(p=>!p.you);
+  const target = ui.chat || SOLO;
+  const p = !isSolo(target) ? ctx.people.get(target) : null;
+  const label = chatLabel(target);
+  const targets = [...(ctx.hasSolo ? [SOLO] : []), ...others.map(x=>x.id)];
+  const idx = targets.indexOf(target);
+  const chatCtx = {...ctx, header:false, about:v.record?.id, draft:ui.drafts[target] || '', chatPending:ui.chatPending};
+  return `<div data-slot="header" class="dg-chat-bar">${button('close-chat','',icon('close',14),'dg-tool dg-tool-close',hint('Close chat'))}
+    <div class="dg-chat-who">${mini(p?.state || ctx.chatView?.state || 'idle')}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(label)}</span></h2>${
+      v.record?`<span class="dg-chat-about">${esc(v.record.id)}</span>`:''}</div>
+    ${targets.length>1?`<div class="dg-stepper">${button('earlier','','‹','dg-stepper-btn',hint('Previous agent')+(idx>0?'':' disabled'))}${
+      button('later','','›','dg-stepper-btn',hint('Next agent')+(idx>=0 && idx<targets.length-1?'':' disabled'))}</div>`:''}
+    ${!isSolo(target)?button('copy',target,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id')):''}</div>
+    <div class="dg-chat-pane-body">${ui.chatNote?`<div class="dg-chat-meta" role="status"><span class="dg-status">${esc(ui.chatNote)}</span></div>`:''}${p?.note||p?.on?`<div class="dg-chat-meta"><span class="dg-cell-mid">${esc(p.note || say(STATE_META[p.state || 'idle'].label))}</span>${
+      p.on?button('link',p.on,esc(p.on),'dg-id',ctx.resolve(p.on)?'':'disabled'):''}</div>`:''}${chatPanel(target,p,chatCtx,ui)}</div>`;
+}
+function csvCell(value) {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replaceAll('"','""') + '"' : s;
+}
+function csvField(f, now) {
+  if (!f || f.value==null) return '';
+  if (f.type==='time' && typeof f.value==='number' && Number.isFinite(f.value)) return new Date(f.value).toISOString();
+  return fieldText(f, now);
+}
+function exportCsv(filename, v, columns, now) {
+  const head = ['ID', ...columns.map(c=>c.label)].map(csvCell).join(',');
+  const body = v.rows.map(r=>[r.id, ...columns.map(c=>csvField(cell(r,c.key),now))].map(csvCell).join(','));
+  const blob = new Blob([[head,...body].join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
 export async function mountWorkbench(root, api, {name='Workspace',storagePrefix='dg', shortcuts=true, lensIcons={},
@@ -256,7 +290,9 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     </div>
     ${button('palette','',icon('search')+'<span class="dg-nav-label">Search</span><kbd class="dg-rail-kbd">⌘K</kbd>','dg-rail-search',hint('Search everything'))}
     <nav class="dg-rail-nav" aria-label="Lenses"></nav>
-    <div class="dg-rail-foot">${button('account','','','dg-id-btn dg-who',hint('Identity and settings')+' aria-expanded="false"')}
+    <div class="dg-rail-foot">
+      ${button('rail','',icon('rail',16)+'<span class="dg-nav-label">Collapse</span>','dg-nav-item dg-rail-toggle',hint('Collapse sidebar'))}
+      ${button('account','','','dg-id-btn dg-who',hint('Identity and settings')+' aria-expanded="false"')}
       <div class="dg-popover dg-account" hidden></div></div>
     </aside>
     <main class="dg-workspace">
@@ -264,10 +300,11 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         <div class="dg-controls" role="toolbar" aria-label="Actions"><div class="dg-controls-agents"></div>
           <div class="dg-controls-actions"></div><div class="dg-controls-status" role="status"></div></div>
         <div class="dg-pane-scroll"><div class="dg-deck"><div class="dg-ledger" role="group" aria-label="Filter by signal"></div>
-        <div class="dg-toolbar"><label class="dg-filter-wrap"><input class="dg-filter-input" aria-label="Filter current view" placeholder="Filter this view…" type="search" autocomplete="off"><kbd aria-hidden="true" class="dg-filter-kbd">/</kbd></label>
-        <div class="dg-layout"><div class="dg-segmented" role="group" aria-label="Layout"></div><div class="dg-popover dg-grouping" hidden></div></div></div></div>
+        <div class="dg-toolbar"><div class="dg-layout"><div class="dg-segmented" role="group" aria-label="Layout"></div><div class="dg-popover dg-grouping" hidden></div></div>
+        <div class="dg-cols-wrap"><button type="button" class="dg-tool dg-cols-btn" data-cmd="columns" data-value="" aria-label="Customize visible columns" title="Customize visible columns" aria-haspopup="true" aria-expanded="false">${icon('columns',14)}<span>Columns</span></button><div class="dg-popover dg-cols-pop" hidden></div></div>
+        <label class="dg-filter-wrap"><input class="dg-filter-input" aria-label="Filter current view" placeholder="Filter this view…" type="search" autocomplete="off"><kbd aria-hidden="true" class="dg-filter-kbd">/</kbd></label></div></div>
         <div class="dg-records"></div>
-      </div></section><aside class="dg-pane dg-inspector" aria-label="Record explorer" hidden></aside>
+      </div></section><aside class="dg-pane dg-inspector" aria-label="Record explorer" hidden></aside><aside class="dg-pane dg-chat-pane" aria-label="Agent chat" hidden></aside>
     </main>
     <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
@@ -287,7 +324,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   // The list keeps the columns that fit its width, so it is drawn again when that changes.
   let room = 0;
   if (typeof ResizeObserver==='function') new ResizeObserver(()=>{
-    if (session && !drawing && $('.dg-records').clientWidth!==room) { previous = null; draw(session.client.read()); }
+    if (session && !drawing && $('.dg-records').clientWidth!==room) scheduleDraw(session.client.read());
   }).observe($('.dg-records'));
   const readTokens = () => {
     const s = getComputedStyle(document.documentElement);
@@ -302,16 +339,54 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       fontDisplay:val('--font-display'), fontUi:val('--font-ui'), fontMono:val('--font-mono')
     };
   };
+  const readStore = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const writeStore = (k,v) => { try { localStorage.setItem(k,v); } catch {} };
+  const removeStore = k => { try { localStorage.removeItem(k); } catch {} };
+  const loadCols = lens => {
+    const raw = readStore(storagePrefix+':cols:'+lens);
+    if (!raw) return null;
+    try { const arr = JSON.parse(raw); return Array.isArray(arr) && arr.length ? arr.map(String) : null; } catch { return null; }
+  };
   const folded = new Set();
-  // Presentation only. Nothing here survives a reload or reaches the application.
-  const ui = {expanded:false, armed:null, menu:false, banner:null, note:null, pending:null, chatPending:false, roster:false, account:false, grouping:false, owner:false, drafts:{}, asks:{}, thoughts:new Set(), chat:null, read:{}, follow:false, joining:false, link:'connected'};
+  const seenFieldsByLens = new Map();
+  // Presentation state (preferences and custom columns persist locally; nothing reaches the application).
+  const ui = {expanded:false, armed:null, menu:false, banner:null, note:null, chatNote:null, pending:null, chatPending:false, roster:false, account:false, grouping:false, colsOpen:false, cols:{}, railPinned:readStore(storagePrefix+':rail')==='collapsed', railOverride:null, owner:false, drafts:{}, asks:{}, thoughts:new Set(), chat:null, read:{}, follow:false, joining:false, link:'connected'};
   let drawing = false, destroyed = false, rafId = 0, queuedView = null, activeStage = null, stageEl = null;
   let chatSession = null, chatView = null, chatSeqSeen = -1, chatEpochSeen = null, chatRev = 0, chatBootError = null;
   const notifiedReplies = new Set();
   const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
-  let previous, results = [], active = 0, session, timer, sending = false;
-  let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '';
+  let previous, results = [], active = 0, session, timer, sending = false, wasRailCollapsed = false;
+  let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '', chatPainted = '';
   let railKey = '', ledgerKey = '', actionsKey = '', listKey = '';
+  const isRailCollapsed = () => ui.railOverride != null ? ui.railOverride : (ui.railPinned || !!(chatSession && ui.chat));
+  const availableColumns = v => {
+    let map = seenFieldsByLens.get(v.lens);
+    if (!map) { map = new Map(); seenFieldsByLens.set(v.lens, map); }
+    for (const c of v.columns) map.set(c.key, {key:c.key, label:c.label});
+    if (v.groupBy && v.groupBy!=='signal' && !map.has(v.groupBy)) {
+      const g = v.grouping.find(x=>x.key===v.groupBy);
+      if (g) map.set(g.key, {key:g.key, label:g.label});
+    }
+    if (!map.has('title') && v.rows.some(r=>titled(r))) map.set('title', {key:'title', label:'Title'});
+    for (const r of v.rows) for (const f of fieldsOf(r)) if (!map.has(f.key)) map.set(f.key, {key:f.key, label:f.label});
+    return [...map.values()];
+  };
+  const defaultColumnKeys = v => {
+    const keys = v.columns.map(c=>c.key);
+    if (v.layout==='groups' && v.groupBy && v.groupBy!=='signal' && !keys.includes(v.groupBy)) keys.push(v.groupBy);
+    return keys;
+  };
+  const resolveColumns = v => {
+    const avail = availableColumns(v);
+    const byKey = new Map(avail.map(c=>[c.key, c]));
+    if (!(v.lens in ui.cols)) ui.cols[v.lens] = loadCols(v.lens);
+    const saved = ui.cols[v.lens];
+    if (saved) {
+      const picked = saved.map(k=>byKey.get(k)).filter(Boolean);
+      if (picked.length) return {columns:picked, custom:true, avail};
+    }
+    return {columns:v.columns, custom:false, avail};
+  };
   const clock = () => (base ?? synced)+Date.now()-synced;
   // Coalesce rapid remote bursts to one DOM paint per animation frame (~16 ms),
   // while keeping direct user interactions immediate (0 ms).
@@ -342,14 +417,15 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     const el = $('.dg-controls-status');
     if (!el) return;
     clearTimeout(timer);
-    // Where the strip is out of view (a record filling a narrow screen), the
-    // record card says it instead. A message is never shown where nobody is looking.
-    if (!$('.dg-controls').offsetWidth && session?.client.read().record) {
+    // Where the strip is out of view (a record or chat filling a narrow screen),
+    // the visible pane says it instead. A message is never shown where nobody is looking.
+    if (!$('.dg-controls').offsetWidth && ($('.dg-chat-pane')?.offsetWidth || session?.client.read().record)) {
       el.replaceChildren();
-      ui.note = message;
+      if ($('.dg-chat-pane')?.offsetWidth) ui.chatNote = message;
+      else ui.note = message;
       if (!drawing) draw(session.client.read());
     } else el.innerHTML = label ? button(cmd,id ?? '',(state?mini(state):'')+`<span class="dg-id">${esc(label)}</span><span>${esc(message)}</span>`,'dg-status') : `<span class="dg-status">${esc(message)}</span>`;
-    timer = setTimeout(()=>{ if (destroyed) return; el.replaceChildren(); if (ui.note) { ui.note=null; draw(session.client.read()); } },7000);
+    timer = setTimeout(()=>{ if (destroyed) return; el.replaceChildren(); if (ui.note || ui.chatNote) { ui.note=ui.chatNote=null; draw(session.client.read()); } },7000);
   }
   function draw(v) {
     if (destroyed) return;
@@ -366,6 +442,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       ? {ask:focused.dataset.askItem || '', name:focused.name, sel:focused.type==='number'?null:[focused.selectionStart,focused.selectionEnd]}
       : null;
     const wasInside = $('.dg-inspector').contains(focused);
+    const wasInChat = $('.dg-chat-pane').contains(focused);
     const y = $('.dg-inspector-scroll')?.scrollTop || 0;
     // A new revision: say who changed what, once, and never close what is being read.
     const arrived = v.revision!==seen;
@@ -384,6 +461,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     } else if (previous?.rows!==v.rows) fresh = new Set();
     if (ui.banner && ui.banner.id!==v.selected) ui.banner = null;
     if (!v.record) ui.note = null;
+    if (!ui.chat) ui.chatNote = null;
     const a = ui.armed?.plan;
     if (a && a.target!==null) {
       const r = session?.client.record(a.target);
@@ -397,8 +475,8 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     const people = new Map(v.participants.map(p=>[p.id,p])), others = v.participants.filter(p=>!p.you);
     const pState = p => p.state || 'idle';
     const sigText = s => v.signals[s] || say(s);
-    if (!chatSession) ui.chat = null;
-    else if (ui.chat && !isSolo(ui.chat) && !people.has(ui.chat)) ui.chat = null;
+    if (!chatSession) { ui.chat = null; ui.railOverride = null; }
+    else if (ui.chat && !isSolo(ui.chat) && !people.has(ui.chat)) { ui.chat = null; ui.railOverride = null; }
     const replyCounts = new Map();
     if (chatView) {
       for (const t of chatView.turns) {
@@ -412,8 +490,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     }
     const replyCount = id => replyCounts.get(id) || 0;
     if (ui.chat && chatView) ui.read[ui.chat] = replyCount(ui.chat);
-    if (!v.record) ui.menu = ui.owner = false;
-    if (!v.record && !ui.chat) ui.expanded = false;
+    if (!v.record) { ui.menu = ui.owner = false; ui.expanded = false; }
     // Unread assistant replies per chat target. Nothing is unread on initial load.
     const unread = id => {
       if (!chatView) return 0;
@@ -421,11 +498,24 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       if (ui.read[id]==null) ui.read[id] = count;
       return Math.max(0, count - ui.read[id]);
     };
+    const hasSolo = !!(chatSession && (!others.length || chatView?.turnsFor(null).length));
     const ctx = {now:clock(), fresh, blocks:custom, h, resolve:id=>session?.client.record(id), people, unread,
-      chatView, canStop:!!chatSession?.canStop, canAnswer:!!chatSession?.canAnswer};
+      chatView, hasSolo, canStop:!!chatSession?.canStop, canAnswer:!!chatSession?.canAnswer};
     const unfold = v.record && !v.detached && folded.delete(groupKey(v.record,v.groupBy));
     const step = previous && previous.rows===v.rows && previous.layout===v.layout &&
       previous.selected!==v.selected && !unfold && !folded.size && !arrived;
+    const rail = $('.dg-rail');
+    const railCollapsed = isRailCollapsed();
+    const applyRailCollapse = railCollapsed && (typeof window==='undefined' || window.innerWidth>1060);
+    rail.classList.toggle('is-collapsed', applyRailCollapse);
+    if (wasRailCollapsed && !applyRailCollapse) fit();
+    wasRailCollapsed = applyRailCollapse;
+    const railToggle = $('.dg-rail-toggle');
+    if (railToggle) {
+      railToggle.setAttribute('aria-label', railCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      railToggle.setAttribute('title', railCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      railToggle.setAttribute('aria-pressed', String(railCollapsed));
+    }
     const nextRailKey = JSON.stringify([v.lens, v.lenses.map(l=>[l.id,l.label,l.count])]);
     if (nextRailKey !== railKey) {
       railKey = nextRailKey;
@@ -455,8 +545,11 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       <h3 class="dg-section-title">Keys</h3><div class="dg-section-body">${[['⌘K','Search everything'],['/','Filter this view'],['J K','Step through records'],
         ['A','Act on the record'],...(chatSession?[['M','Open chat']]:[]),['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
     const workspace = $('.dg-workspace');
-    workspace.classList.toggle('has-detail',!!v.record || !!ui.chat);
-    workspace.classList.toggle('detail-expanded',ui.expanded);
+    const showingRecord = !!v.record;
+    const showingChat = !!(chatSession && ui.chat);
+    workspace.classList.toggle('has-detail', showingRecord);
+    workspace.classList.toggle('has-chat', showingChat);
+    workspace.classList.toggle('detail-expanded', ui.expanded && showingRecord);
     // The control strip, the same on every lens: the agents/copilot button first,
     // then what this application lets you start, each with its key.
     const visibleActions = v.actions.filter(x=>!x.unavailable && !x.presence);
@@ -466,7 +559,6 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       $('.dg-controls-actions').innerHTML = visibleActions.map(x=>button('invoke',x.id,
         face(x)+(x.key?`<kbd>${esc(x.key.toUpperCase())}</kbd>`:''),'dg-tool','data-target=""')).join('');
     }
-    const hasSolo = !!(chatSession && (!others.length || chatView?.turnsFor(null).length));
     const news = others.reduce((n,p)=>n+unread(p.id),0) + (hasSolo ? unread(SOLO) : 0);
     const tally = {};
     for (const p of others) { const st = pState(p); tally[st] = (tally[st] || 0)+1; }
@@ -506,13 +598,38 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     const stage = stages[v.lens];
     // Groups, pressed again, asks what to group by: the five states or any column but the title.
     if (stage || v.layout!=='groups') ui.grouping = false;
+    if (stage) ui.colsOpen = false;
     $('.dg-layout').hidden = !!stage;
+    $('.dg-cols-wrap').hidden = !!stage;
     $('.dg-toolbar .dg-segmented').innerHTML = button('groups','',`Groups<span class="dg-caret" aria-hidden="true">⌄</span>`,'dg-seg-opt',
       pressed(v.layout==='groups')+` aria-haspopup="true" aria-expanded="${ui.grouping}"`)+button('table','','Table','dg-seg-opt',pressed(v.layout==='table'));
     const menu = $('.dg-grouping');
     menu.hidden = !ui.grouping;
     menu.innerHTML = ui.grouping ? `<h3 class="dg-section-title">Group by</h3><div class="dg-choice" role="radiogroup" aria-label="Group by">${
       v.grouping.map(g=>button('group',g.key,`<span>${esc(g.label)}</span>`,'dg-choice-opt',`role="radio" aria-checked="${g.key===v.groupBy}"`)).join('')}</div>` : '';
+    const {columns:activeCols, custom:customCols, avail:availCols} = resolveColumns(v);
+    const colsBtn = $('.dg-cols-btn');
+    colsBtn.setAttribute('aria-expanded', String(ui.colsOpen));
+    colsBtn.innerHTML = icon('columns',14)+'<span>Columns</span>'+(customCols?`<span class="dg-cols-badge">${activeCols.length}</span>`:'');
+    const colsPop = $('.dg-cols-pop');
+    colsPop.hidden = !ui.colsOpen;
+    if (ui.colsOpen) {
+      const activeKeys = new Set(activeCols.map(c=>c.key));
+      const hiddenCols = availCols.filter(c=>!activeKeys.has(c.key));
+      colsPop.innerHTML = `<div class="dg-cols-head"><h3 class="dg-section-title">Columns</h3>${
+        customCols?button('col-reset','','Reset','dg-col-link',hint('Reset columns to default')):''}</div>
+        <div class="dg-col-list"><div class="dg-col-row is-pinned"><span>ID</span><span class="dg-col-tag">Pinned</span></div>${
+        activeCols.map((c,i)=>`<div class="dg-col-row">${button('col-toggle',c.key,
+          `<span class="dg-col-mark" aria-hidden="true">✓</span><span class="dg-col-name">${esc(c.label)}</span>`,
+          'dg-col-toggle',pressed(true)+(activeCols.length<=1?' disabled':''))}${
+          button('col-move',c.key,'↑','dg-col-move',`data-dir="-1" ${hint('Move '+c.label+' up')}`+(i===0?' disabled':''))}${
+          button('col-move',c.key,'↓','dg-col-move',`data-dir="1" ${hint('Move '+c.label+' down')}`+(i===activeCols.length-1?' disabled':''))}</div>`).join('')}${
+        hiddenCols.length?`<div class="dg-cols-sep"></div>`+hiddenCols.map(c=>`<div class="dg-col-row">${button('col-toggle',c.key,
+          `<span class="dg-col-mark" aria-hidden="true">✓</span><span class="dg-col-name">${esc(c.label)}</span>`,
+          'dg-col-toggle',pressed(false))}</div>`).join(''):''}</div>
+        <div class="dg-cols-sep"></div>${button('export-csv','',`${icon('download',14)}<span>Export CSV</span><span class="dg-cell-value">${v.rows.length} rows</span>`,
+          'dg-section-row dg-cols-export',v.rows.length?'':'disabled')}`;
+    } else colsPop.replaceChildren();
     if (step && !stage) {
       for (const el of $('.dg-records').querySelectorAll('[data-cmd="inspect"]')) {
         const selected = el.dataset.value===v.selected;
@@ -538,37 +655,46 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       unmountStage();
       const list = $('.dg-records');
       room = list.clientWidth;
-      const nextListKey = stage ? '' : JSON.stringify([v.lens, v.layout, v.groupBy, v.selected, v.columns, [...folded], room,
+      const nextListKey = stage ? '' : JSON.stringify([v.lens, v.layout, v.groupBy, v.selected, activeCols, customCols, [...folded], room,
         [...fresh], Math.floor(ctx.now/60000), others.map(p=>[p.id,p.kind]), v.rows.map(r=>[r.id,r.version,r.signal,r.status,r.owner,r.title,r.since,r.facts])]);
       if (!nextListKey || nextListKey !== listKey) {
+        const savedScrollX = [...list.querySelectorAll('.dg-table-scroll')].map(el=>el.scrollLeft);
         listKey = nextListKey;
-        list.innerHTML = stage ? `<div class="dg-stage">${stage(v,h)}</div>` : collection(v,folded,{...ctx,room});
+        list.innerHTML = stage ? `<div class="dg-stage">${stage(v,h)}</div>` : collection(v,folded,{...ctx,columns:activeCols,customCols,room});
+        if (savedScrollX.some(x=>x>0)) {
+          list.querySelectorAll('.dg-table-scroll').forEach((el,i)=>{ if (savedScrollX[i]) el.scrollLeft = savedScrollX[i]; });
+        }
       }
     }
+    // Repaint the record explorer and peer chat pane independently so streaming
+    // chat tokens never disturb record scrolling or armed action inputs.
     const detail = $('.dg-inspector');
-    const showing = !!(v.record || (chatSession && ui.chat));
-    detail.hidden = !showing;
-    // Repaint the explorer only when what it shows changed, so a live refresh
-    // elsewhere never disturbs typing, focus or scroll here.
+    detail.hidden = !showingRecord;
     const owner = v.record?.owner ? people.get(v.record.owner) : null;
     const ownerState = ui.owner ? others : (owner ? [owner.kind, unread(owner.id)] : (chatSession && !others.length ? unread(SOLO) : null));
-    const chatPerson = ui.chat && !isSolo(ui.chat) ? people.get(ui.chat) : null;
-    const chatKey = ui.chat && chatView ? [chatRev, ui.asks, ui.chat, ui.chatPending, chatPerson?.state, chatPerson?.note, chatPerson?.on] : null;
-    const paint = showing ? JSON.stringify([v.record,chatKey,ownerState,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
+    const recChatTarget = (v.record?.owner && others.find(x=>x.id===v.record.owner)?.id) || (chatSession && !others.length ? SOLO : null);
+    const paint = showingRecord ? JSON.stringify([v.record,ownerState,ui.chat===recChatTarget,!!chatView,v.position,v.rows.length,ui.expanded,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
       ui.armed && !ui.armed.modal && [ui.armed.plan.id,ui.armed.error,ui.armed.picked],ui.armed?0:Math.floor(ctx.now/60000)]) : '';
     if (paint!==painted) {
-      // A chat stays at its newest turn unless the reader has scrolled back.
-      const was = $('.dg-chat-log'), stuck = ui.follow || !was || was.scrollHeight-was.scrollTop-was.clientHeight<32, at = was?.scrollTop;
-      detail.innerHTML = showing ? inspector(v,ui,ctx) : '';
+      detail.innerHTML = showingRecord ? inspector(v,ui,ctx) : '';
       painted = paint;
+      if (v.record && v.selected===previous?.selected) $('.dg-inspector-scroll').scrollTop=y;
+    }
+    const chatEl = $('.dg-chat-pane');
+    chatEl.hidden = !showingChat;
+    const chatPerson = ui.chat && !isSolo(ui.chat) ? people.get(ui.chat) : null;
+    const chatPaint = showingChat ? JSON.stringify([chatRev, ui.asks, ui.chat, ui.chatPending, ui.chatNote, v.record?.id || null, hasSolo, others.map(p=>p.id), chatPerson?.state, chatPerson?.note, chatPerson?.on, Math.floor(ctx.now/60000)]) : '';
+    if (chatPaint!==chatPainted) {
+      const was = $('.dg-chat-log'), stuck = ui.follow || !was || was.scrollHeight-was.scrollTop-was.clientHeight<32, at = was?.scrollTop;
+      chatEl.innerHTML = showingChat ? chatPane(v,ui,ctx) : '';
+      chatPainted = chatPaint;
       const log = $('.dg-chat-log');
       if (log) log.scrollTop = stuck ? log.scrollHeight : at;
       ui.follow = false;
-      if (v.record && v.selected===previous?.selected) $('.dg-inspector-scroll').scrollTop=y;
     }
-    const pen = writing && showing && $('.dg-compose textarea');
+    const pen = writing && showingChat && $('.dg-chat-pane .dg-compose textarea');
     if (pen && document.activeElement!==pen) { pen.focus({preventScroll:true}); pen.setSelectionRange(...writing); }
-    else if (armInput && showing) {
+    else if (armInput && (showingRecord || showingChat)) {
       const sel = armInput.ask
         ? `.dg-arm[data-ask-id="${CSS.escape(armInput.ask)}"] [name="${CSS.escape(armInput.name)}"]`
         : `.dg-arm:not([data-ask-id]) [name="${CSS.escape(armInput.name)}"]`;
@@ -578,13 +704,15 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         if (armInput.sel) el.setSelectionRange(...armInput.sel);
       }
     }
-    if (focused?.matches?.('.dg-detail-title') && wasInside && showing) {
-      $('.dg-detail-title').focus({preventScroll:true});
+    if (focused?.matches?.('.dg-detail-title') && wasInside && showingRecord) {
+      $('.dg-inspector .dg-detail-title').focus({preventScroll:true});
+    } else if (focused?.matches?.('.dg-detail-title') && wasInChat && showingChat) {
+      $('.dg-chat-pane .dg-detail-title').focus({preventScroll:true});
     } else if (focus && !focus.isConnected) {
       const replacement = [...root.querySelectorAll('button')].find(b =>
         b.dataset.cmd===focus.dataset.cmd && b.dataset.value===focus.dataset.value && !b.disabled &&
         b.dataset.target===focus.dataset.target && b.dataset.version===focus.dataset.version);
-      (replacement || (showing && wasInside ? $('.dg-detail-title') : filter)).focus({preventScroll:true});
+      (replacement || (showingRecord && wasInside ? $('.dg-inspector .dg-detail-title') : showingChat && wasInChat ? $('.dg-chat-pane .dg-detail-title') : filter)).focus({preventScroll:true});
     }
     if (previous?.selected && !v.record && arrived && wasInside) filter.focus({preventScroll:true});
     previous = v;
@@ -650,7 +778,8 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const all = [
       ...phases.map(p => ({type:'setting', cmd:'phase', value:p, label:'Phase: '+say(p==='bluehour'?'blue hour':p), text:'phase theme appearance '+p+(p==='bluehour'?' blue hour':'')})),
-      ...['comfortable','compact'].map(d => ({type:'setting', cmd:'density', value:d, label:'Density: '+say(d), text:'density spacing layout '+d}))
+      ...['comfortable','compact'].map(d => ({type:'setting', cmd:'density', value:d, label:'Density: '+say(d), text:'density spacing layout '+d})),
+      {type:'setting', cmd:'rail', value:'', label:isRailCollapsed()?'Sidebar: expand':'Sidebar: collapse', text:'sidebar rail collapse expand navigation'}
     ];
     return all.filter(s => terms.every(t => s.text.includes(t)));
   }
@@ -725,26 +854,89 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       case 'palette': return palette();
       case 'more': return list(Number(value)+40);
       case 'menu': ui.menu=!ui.menu; return draw(v);
-      case 'roster': ui.roster=!ui.roster; ui.account=ui.grouping=false; return draw(v);
-      case 'account': ui.account=!ui.account; ui.roster=ui.grouping=false; return draw(v);
+      case 'roster': ui.roster=!ui.roster; ui.account=ui.grouping=ui.colsOpen=false; return draw(v);
+      case 'account': ui.account=!ui.account; ui.roster=ui.grouping=ui.colsOpen=false; return draw(v);
+      case 'rail': {
+        const nextCollapsed = !isRailCollapsed();
+        if (chatSession && ui.chat) {
+          ui.railOverride = nextCollapsed;
+        } else {
+          ui.railPinned = nextCollapsed;
+          ui.railOverride = null;
+          writeStore(storagePrefix+':rail', ui.railPinned ? 'collapsed' : 'expanded');
+        }
+        return draw(v);
+      }
       // Groups selects the layout; pressed again it asks what to group by.
-      case 'groups': if (v.layout!=='groups') break; ui.grouping=!ui.grouping; ui.roster=ui.account=false; return draw(v);
+      case 'groups': if (v.layout!=='groups') break; ui.grouping=!ui.grouping; ui.roster=ui.account=ui.colsOpen=false; return draw(v);
       case 'group': ui.grouping=false; folded.clear(); break;
-      // Chat over decoupled ChatApi. Pressing the same target again shuts it; `open` only ever opens.
+      case 'columns': ui.colsOpen=!ui.colsOpen; ui.grouping=ui.roster=ui.account=false; return draw(v);
+      case 'col-toggle': {
+        const keys = ui.cols[v.lens] ? [...ui.cols[v.lens]] : defaultColumnKeys(v);
+        const idx = keys.indexOf(value);
+        if (idx>=0) { if (keys.length<=1) return; keys.splice(idx,1); }
+        else if (value) keys.push(value);
+        ui.cols[v.lens] = keys;
+        writeStore(storagePrefix+':cols:'+v.lens, JSON.stringify(keys));
+        return draw(v);
+      }
+      case 'col-move': {
+        const keys = ui.cols[v.lens] ? [...ui.cols[v.lens]] : defaultColumnKeys(v);
+        const idx = keys.indexOf(value), to = idx + Number(data.dir || 0);
+        if (idx<0 || to<0 || to>=keys.length) return;
+        [keys[idx], keys[to]] = [keys[to], keys[idx]];
+        ui.cols[v.lens] = keys;
+        writeStore(storagePrefix+':cols:'+v.lens, JSON.stringify(keys));
+        draw(v);
+        const movedBtn = $(`.dg-cols-pop [data-cmd=col-move][data-value="${CSS.escape(value)}"][data-dir="${CSS.escape(data.dir)}"]`);
+        (movedBtn && !movedBtn.disabled ? movedBtn : $(`.dg-cols-pop [data-cmd=col-toggle][data-value="${CSS.escape(value)}"]`))?.focus({preventScroll:true});
+        return;
+      }
+      case 'col-reset': {
+        ui.cols[v.lens] = null;
+        removeStore(storagePrefix+':cols:'+v.lens);
+        return draw(v);
+      }
+      case 'export-csv': {
+        if (!v.rows.length) return;
+        const {columns:cur} = resolveColumns(v);
+        const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'workspace';
+        exportCsv(`${slug}-${v.lens}.csv`, v, cur, clock());
+        ui.colsOpen = false;
+        draw(v);
+        $('.dg-cols-btn')?.focus({preventScroll:true});
+        return notice('Exported '+v.rows.length+' rows');
+      }
+      // Peer chat pane over decoupled ChatApi. Auto-collapses the left rail on open
+      // and restores the user's manual rail state on close.
       case 'chat': {
         if (!chatSession) return;
         ui.roster = ui.joining = false;
         const nextTarget = value ? value : SOLO;
-        ui.chat = data.open || ui.chat!==nextTarget ? nextTarget : null;
+        const nextChat = data.open || ui.chat!==nextTarget ? nextTarget : null;
+        if (!!nextChat !== !!ui.chat) ui.railOverride = null;
+        ui.chat = nextChat;
         ui.follow = true;
         draw(v);
-        return ui.chat ? $('.dg-compose textarea')?.focus({preventScroll:true}) : $('.dg-detail-title')?.focus({preventScroll:true});
+        return ui.chat
+          ? $('.dg-chat-pane .dg-compose textarea')?.focus({preventScroll:true})
+          : ($('.dg-inspector .dg-detail-title') || filter)?.focus({preventScroll:true});
       }
-      // Through who is connected, while only a chat is open.
+      case 'close-chat': {
+        if (!ui.chat) return;
+        ui.chat = null;
+        ui.railOverride = null;
+        draw(v);
+        return ($('.dg-inspector .dg-detail-title') || filter)?.focus({preventScroll:true});
+      }
+      // Step across connected chat targets inside the peer chat pane.
       case 'earlier': case 'later': {
         if (!chatSession) return;
-        const all = v.participants.filter(p=>!p.you), to = all[all.findIndex(p=>p.id===ui.chat)+(cmd==='later'?1:-1)];
-        return to ? dispatch('chat',to.id,{open:true}) : undefined;
+        const others = v.participants.filter(p=>!p.you);
+        const hasSolo = !others.length || !!chatView?.turnsFor(null).length;
+        const all = [...(hasSolo ? [SOLO] : []), ...others.map(p=>p.id)];
+        const to = all[all.indexOf(ui.chat)+(cmd==='later'?1:-1)];
+        return to ? dispatch('chat',chatAttr(to),{open:true}) : undefined;
       }
       case 'joining': ui.joining = !ui.joining; return draw(v);
       // Who is on the record: the menu at the owner, and what it offers.
@@ -791,8 +983,8 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         catch (e) { return notice(e.message); }
         return chatSession.answer(value, checked).then(()=>{ delete ui.asks[value]; if (!destroyed) draw(client.read()); }).catch(e=>notice(e.message));
       }
-      // Leaving the explorer leaves whatever it shows.
-      case 'close': ui.chat = null; break;
+      // Closing the record explorer closes only the record; the peer chat pane has its own close button.
+      case 'close': break;
       case 'choose':
         ui.armed.values[data.name]=value; ui.armed.error=''; ui.armed.picked=JSON.stringify(ui.armed.values);
         return show();
@@ -843,7 +1035,8 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       case 'signal': if (v.signal===value) value=null; break;
     }
     if (['search','lens','filter','signal','clear'].includes(cmd)) folded.clear();
-    if (['inspect','next','previous','close','lens','search'].includes(cmd)) { ui.menu=ui.roster=ui.account=ui.grouping=ui.owner=false; if (ui.armed && !ui.armed.modal) ui.armed=null; }
+    if (['inspect','next','previous','close','lens','search'].includes(cmd)) { ui.menu=ui.roster=ui.account=ui.grouping=ui.colsOpen=ui.owner=false; if (ui.armed && !ui.armed.modal) ui.armed=null; }
+    if (cmd==='inspect' && ui.chat && typeof window!=='undefined' && window.innerWidth<=860) { ui.chat=null; ui.railOverride=null; }
     const next=client.dispatch(cmd,value);
     draw(next);
     if (cmd==='group') $('[data-cmd=groups]')?.focus();
@@ -853,18 +1046,20 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     }
     if (['inspect','next','previous'].includes(cmd) && next.record) {
       $('.is-selected')?.scrollIntoView({block:'nearest'});
-      if (cmd==='inspect' || !$('.dg-main-pane').offsetWidth) $('.dg-detail-title').focus({preventScroll:true});
+      if (cmd==='inspect' || !$('.dg-main-pane').offsetWidth) $('.dg-inspector .dg-detail-title')?.focus({preventScroll:true});
     }
     if (cmd==='search') filter.focus();
   }
   const events = new AbortController();
   const on = (el,type,handler)=>el.addEventListener(type,handler,{signal:events.signal});
+  on($('.dg-rail'),'transitionend',e=>{ if (e.propertyName==='width' && !isRailCollapsed()) fit(); });
   on(root,'click',e=>{
     const el=e.target.closest('button[data-cmd]');
     if (ui.menu && !e.target.closest('.dg-more-wrap')) { ui.menu=false; if (!el) draw(client.read()); }
     if (ui.roster && !e.target.closest('.dg-controls-agents')) { ui.roster=ui.joining=false; if (!el) draw(client.read()); }
     if (ui.account && !e.target.closest('.dg-rail-foot')) { ui.account=false; if (!el) draw(client.read()); }
     if (ui.grouping && !e.target.closest('.dg-layout')) { ui.grouping=false; if (!el) draw(client.read()); }
+    if (ui.colsOpen && !e.target.closest('.dg-cols-wrap')) { ui.colsOpen=false; if (!el) draw(client.read()); }
     if (ui.owner && !e.target.closest('.dg-owner-wrap')) { ui.owner=false; if (!el) draw(client.read()); }
     if (el) {
       try { dispatch(el.dataset.cmd,el.dataset.value,el.dataset); }
@@ -889,10 +1084,14 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   on(window,'keydown',e=>{
     if (e.isComposing || e.defaultPrevented) return;
     const field = e.target.closest?.('.dg-arm');
-    // In chat, Enter sends and Shift+Enter breaks the line. Escape leaves the field, not the record.
+    // In chat, Enter sends and Shift+Enter breaks the line. Escape leaves the field to the visible pane title.
     if (e.target.matches?.('.dg-compose textarea')) {
       if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); return dispatch('say'); }
-      if (e.key==='Escape') { e.preventDefault(); return $('.dg-detail-title')?.focus({preventScroll:true}); }
+      if (e.key==='Escape') {
+        e.preventDefault();
+        const recTitle = $('.dg-inspector .dg-detail-title');
+        return (recTitle?.offsetWidth ? recTitle : $('.dg-chat-pane .dg-detail-title'))?.focus({preventScroll:true});
+      }
     }
     if (field) {
       const askId = field.dataset.askId;
@@ -926,9 +1125,10 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       else if (ui.roster) dispatch('roster');
       else if (ui.account) dispatch('account');
       else if (ui.grouping) dispatch('groups');
+      else if (ui.colsOpen) { dispatch('columns'); $('.dg-cols-btn')?.focus({preventScroll:true}); }
       else if (ui.owner) dispatch('owner');
-      else if (ui.chat) dispatch('chat',ui.chat);
       else if (ui.armed) dispatch('cancel');
+      else if (ui.chat) dispatch('close-chat');
       else if (ui.expanded) dispatch('expand');
       else if (v.selected) dispatch('close');
       else if (v.filter) dispatch('filter','');

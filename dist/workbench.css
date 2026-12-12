@@ -36,6 +36,10 @@
   .dg-client .dg-ledger-cell.is-all {min-width:50px;flex-basis:55px;padding:0 6px}
   .dg-client .dg-filter-wrap {flex:1;min-width:110px}
   .dg-client .dg-seg-opt {padding-inline:8px}
+  .dg-client .dg-cols-pop {left:auto;right:0}
+}
+@media(max-width:1060px) {
+  .dg-client .dg-rail-toggle {display:none}
 }
 @media(max-width:860px) {
   .dg-client .dg-expand,.dg-client .dg-rail-kbd {display:none}
@@ -44,6 +48,10 @@
   .dg-client .dg-rail-search {padding:0 10px;width:auto}
   .dg-client .dg-rail-nav {width:0}
   .dg-client .dg-inspector-scroll {padding:18px}
+  .dg-client .dg-rail.is-collapsed .dg-brand-name {display:inline-block}
+  .dg-client .dg-rail.is-collapsed .dg-brand-initial {display:none}
+  .dg-client .dg-rail.is-collapsed .dg-nav-label,.dg-client .dg-rail.is-collapsed .dg-nav-count {display:inline}
+  .dg-client .dg-rail.is-collapsed .dg-nav-item,.dg-client .dg-rail.is-collapsed .dg-rail-search,.dg-client .dg-rail.is-collapsed .dg-id-btn {width:auto;height:32px;padding:0 10px;margin-inline:0}
 }
 
 
@@ -238,28 +246,79 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 .dg-client .dg-brand {display:block;width:100%;padding:0;border-radius:0;background:none}
 .dg-client .dg-brand-name {display:inline-block;overflow:visible;font-size:clamp(20px,var(--dg-fit,32px),var(--dg-t-app));line-height:1;letter-spacing:-.04em}
 .dg-brand-initial {display:none;font-family:var(--font-display);font-size:24px;font-weight:500;line-height:40px;text-align:center}
+.dg-client .dg-rail.is-collapsed .dg-brand-name {display:none}
+.dg-client .dg-rail.is-collapsed .dg-brand-initial {display:block}
+.dg-client .dg-rail-toggle {font-size:13px;color:var(--content-sec)}
+.dg-client .dg-rail-toggle:hover {color:var(--content)}
 @media (min-width:861px) and (max-width:1060px) {.dg-client .dg-brand-name {display:none} .dg-client .dg-brand-initial {display:block}}
 @media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;padding:0 6px} .dg-client .dg-brand-name {font-size:20px}}
 /* The agents: one square button holding the agent symbol, first in the strip. */
 .dg-controls .dg-tool-icon {width:36px;padding:0}
 .dg-client .dg-id-avatar,.dg-client .dg-stepper,.dg-client .dg-stepper-btn {border-radius:var(--radius-control)}
-/* Groups, pressed again, asks what to group by. */
-.dg-layout {position:relative;display:flex}
-.dg-client .dg-grouping {right:0;top:calc(100% + 8px);width:220px}
+/* Toolbar: Groups | Table and Columns on the left; keyboard-first filter on the right. */
+.dg-layout,.dg-cols-wrap {position:relative;display:flex;flex:none}
+.dg-client .dg-grouping {left:0;right:auto;top:calc(100% + 8px);width:220px}
 .dg-grouping .dg-section-title {margin:4px 0 8px 8px}
 .dg-caret {margin-left:6px;font-size:11px;color:var(--meta)}
-/* A chat is a conversation with a participant, apart from any record's
-   activity. With a record open, its head and actions stay and the chat takes
-   the rest of the pane; on its own, its head is the participant. Newest at the
-   bottom, the field pinned beneath. Expanded, the record is on the left and the chat beside it. */
-.dg-client .dg-inspector-scroll.is-chat {display:flex;flex-direction:column;overflow:hidden}
-.dg-client .dg-workspace .dg-inspector-scroll.is-chat .dg-inspector-inner {flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:12px}
-.is-chat .dg-detail-main {flex:none;min-height:0}
-.is-chat .dg-detail-side {flex:1;min-height:0;display:flex;flex-direction:column}
-@media (min-width:1181px) {
-  .dg-client .dg-workspace.detail-expanded .dg-inspector-scroll.is-chat .dg-inspector-inner {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0 48px;align-items:stretch}
-  .dg-workspace.detail-expanded .is-chat .dg-detail-main {overflow-y:auto}
+.dg-client .dg-cols-btn {height:38px;padding:0 12px;gap:7px;font-size:13px;color:var(--content-sec);background:var(--well-bg);box-shadow:var(--well-inset)}
+.dg-client .dg-cols-btn:hover,.dg-client .dg-cols-btn[aria-expanded=true] {color:var(--content);background:var(--surface-subtle);box-shadow:var(--shadow-chip)}
+.dg-cols-badge {min-width:18px;padding:0 5px;border-radius:var(--radius-control);background:var(--surface-raised);color:var(--mineral);font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
+.dg-client .dg-cols-pop {left:0;top:calc(100% + 8px);width:min(268px,calc(100vw - 32px));max-height:min(420px,62vh);overflow-y:auto}
+.dg-cols-head {display:flex;align-items:center;justify-content:space-between;padding:4px 8px 8px}
+.dg-cols-head .dg-section-title {margin:0}
+.dg-col-link {padding:3px 8px;border-radius:var(--radius-control);font-size:12px;font-weight:500;color:var(--mineral)}
+.dg-col-link:hover {background:var(--hover)}
+.dg-col-list {display:flex;flex-direction:column;gap:2px}
+.dg-col-row {display:flex;align-items:center;gap:4px;padding:2px}
+.dg-col-row.is-pinned {padding:6px 10px;font-size:12.5px;color:var(--meta)}
+.dg-col-row.is-pinned .dg-col-tag {margin-left:auto;font-size:11.5px;color:var(--meta)}
+.dg-col-toggle {flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius-control);font-size:13px;color:var(--content-sec);text-align:left}
+.dg-col-toggle:hover {background:var(--hover);color:var(--content)}
+.dg-col-toggle[aria-pressed=true] {color:var(--content)}
+.dg-col-mark {width:14px;height:14px;flex:none;display:grid;place-items:center;border-radius:4px;box-shadow:inset 0 0 0 1px var(--stroke-control);font-size:10px;line-height:1;color:transparent}
+.dg-col-toggle[aria-pressed=true] .dg-col-mark {background:var(--mineral-wash);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mineral) 55%,var(--stroke-control));color:var(--mineral)}
+.dg-col-name {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-col-move {width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:var(--radius-control);font-size:12px;color:var(--content-sec)}
+.dg-col-move:hover:not(:disabled) {background:var(--hover);color:var(--content)}
+.dg-col-move:disabled {opacity:.3}
+.dg-cols-sep {height:1px;margin:6px 6px;background:var(--stroke-subtle)}
+.dg-client .dg-cols-export {margin-top:2px;justify-content:flex-start;gap:8px;color:var(--content)}
+/* Wide custom tables scroll horizontally with the ID column pinned on the left. */
+.dg-table.is-scroll-x {padding:0 0 6px}
+.dg-table.is-scroll-x .dg-band {position:static;margin:0}
+.dg-table-scroll {overflow-x:auto;margin:0;padding:0}
+.dg-table.is-scroll-x .dg-row {min-width:var(--dg-table-w);padding-left:12px;padding-right:var(--dg-row-px);border-radius:0;--dg-pin-bg:var(--surface-subtle)}
+.dg-table.is-scroll-x .dg-row.dg-cols {padding:12px var(--dg-row-px) 11px 12px;background:var(--well-bg);box-shadow:inset 0 -1px 0 var(--stroke-subtle);--dg-pin-bg:var(--well-bg)}
+.dg-table.is-scroll-x .dg-row:not(.dg-cols):hover:not(.is-selected) {background:var(--surface-raised);--dg-pin-bg:var(--surface-raised)}
+.dg-table.is-scroll-x .dg-row.is-selected {--dg-pin-bg:var(--surface-raised)}
+.dg-table.is-scroll-x .dg-row > .dg-stem {position:sticky;left:0;z-index:2;width:22px;margin-left:-12px;padding-left:12px;background:var(--dg-pin-bg)}
+.dg-table.is-scroll-x .dg-row > .dg-id {position:sticky;left:22px;z-index:2;width:calc(var(--dg-idw,10ch) + 28px);margin-left:-18px;padding:0 12px 0 16px;background:var(--dg-pin-bg);box-shadow:inset -1px 0 0 var(--stroke-subtle)}
+/* Peer chat pane: never replaces or hides the record. On desktop >=1320px,
+   List | Record | Chat coexist cleanly as the left rail auto-collapses to 64px. */
+@media (min-width:1320px) {
+  .dg-client .dg-workspace.has-chat:not(.has-detail) {grid-template-columns:minmax(0,1fr) var(--dg-chat-w,360px)}
+  .dg-client .dg-workspace.has-detail.has-chat:not(.detail-expanded) {grid-template-columns:minmax(0,1fr) minmax(340px,380px) minmax(300px,340px)}
+  .dg-client .dg-workspace.detail-expanded.has-chat {grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr)}
 }
+@media (min-width:861px) and (max-width:1319px) {
+  .dg-client .dg-workspace.has-chat:not(.has-detail) {grid-template-columns:minmax(0,1fr) var(--dg-chat-w,360px)}
+  .dg-client .dg-workspace.has-detail.has-chat {grid-template-columns:minmax(0,1.06fr) minmax(300px,.94fr)}
+  .dg-client .dg-workspace.has-detail.has-chat .dg-main-pane {display:none}
+}
+@media (max-width:860px) {
+  .dg-client .dg-workspace.has-chat {grid-template-columns:minmax(0,1fr)}
+  .dg-client .dg-workspace.has-chat .dg-main-pane,.dg-client .dg-workspace.has-chat .dg-inspector {display:none}
+}
+.dg-chat-pane {overflow-wrap:anywhere}
+.dg-chat-bar {flex:none;display:flex;align-items:center;gap:6px;padding:10px 12px 0}
+.dg-chat-bar .dg-chat-who {flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 4px}
+.dg-chat-bar .dg-chat-who .dg-detail-title {font-size:15px;line-height:1.2}
+.dg-chat-bar .dg-chat-about {padding:2px 7px;border-radius:var(--radius-control);background:var(--surface-subtle);font-size:11.5px;font-weight:500;color:var(--content-sec);white-space:nowrap}
+.dg-chat-bar .dg-stepper {flex:none;width:auto;height:28px;padding:0;gap:0}
+.dg-chat-bar .dg-stepper-btn {width:26px;height:28px;padding:0}
+.dg-chat-pane-body {flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 14px}
+.dg-chat-meta {flex:none;display:flex;align-items:center;gap:8px;padding:0 4px 10px;font-size:12.5px;color:var(--content-sec)}
+.dg-chat-meta .dg-cell-mid {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dg-chat {flex:1;min-height:0;display:flex;flex-direction:column;border-radius:var(--dg-radius-panel);background:var(--surface-subtle);box-shadow:inset 0 1px 0 var(--ceramic-sheen)}
 .dg-chat-log {flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:14px 14px 10px}
 .dg-chat-log > :first-child {margin-top:auto}

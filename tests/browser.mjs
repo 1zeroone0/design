@@ -659,10 +659,13 @@ try {
   };
   // The roster button: marked, and its name counts what is new, while anyone has unread chat.
   const rosterMark=async()=>rosterBtn.evaluate(b=>[b.classList.contains('has-unread'),(b.getAttribute('aria-label').match(/, (\d+) new$/) || [])[1] || null]);
-  // One press opens the chat with the field focused.
+  // Peer chat pane (separate from .dg-inspector so chat never hides record data).
+  const chatPaneEl=get('.dg-chat-pane');
+  const chatShowing=id=>page.waitForFunction(id=>document.querySelector('.dg-chat-pane .dg-detail-title .dg-id')?.textContent===id,id);
+  // One press opens the peer chat pane with the field focused.
   const chatOpen=async where=>{
-    await get('.dg-inspector .dg-inspector-scroll.is-chat').waitFor();
-    await page.waitForFunction(()=>document.activeElement?.matches('.dg-inspector .dg-chat .dg-compose textarea[name=text]'),null,{timeout:3500}).catch(()=>assert.fail(where+': the field is focused'));
+    await chatPaneEl.locator('.dg-chat').waitFor();
+    await page.waitForFunction(()=>document.activeElement?.matches('.dg-chat-pane .dg-chat .dg-compose textarea[name=text]'),null,{timeout:3500}).catch(()=>assert.fail(where+': the field is focused'));
   };
   // The halves are the click targets: the left third of the stepper goes back, the right third forward.
   const stepByHalves=async where=>{
@@ -967,19 +970,19 @@ try {
   assert.ok(pop.x>=pane.x && pop.x<pane.x+pane.width,'its left edge is within the main pane');
   await checkRoster('relay strip',crew,names);
   await rosterRow('echo').click();
-  await showing('echo');
+  await chatShowing('echo');
   assert.equal(await popover.count(),0,'pressing a participant closes it');
   await chatOpen('relay strip echo');
   await openRoster();
   await key('Escape');
   assert.equal(await popover.count(),0,'Escape closes it');
-  assert.equal(await shownId(),'echo','and only it');
+  assert.equal(await chatPaneEl.locator('.dg-detail-title .dg-id').textContent(),'echo','and only it');
   await openRoster();
   const strip_=await controls.boundingBox();
   await page.mouse.click(strip_.x+strip_.width/2,strip_.y+strip_.height/2);
   assert.equal(await popover.count(),0,'an outside click closes it');
   await key('Escape');
-  await get('.dg-inspector').waitFor({state:'hidden'});
+  await chatPaneEl.waitFor({state:'hidden'});
 
   // The account: identity and revision, phase, density and keys.
   // One line: the initial in a rounded square, then the name. The role is in the sheet.
@@ -1252,24 +1255,90 @@ try {
   // A linked record opens in place.
   await quotaSection.locator('[data-cmd=link]').click();
   await showing('Q-2');
-  // ---- Decoupled ChatApi primitive: apart from domain kernel & Activity, with record and standalone ----
+  // ---- Toolbar order (Groups | Table + Columns left; Filter right), Columns popover, CSV export, sticky-ID scroll ----
   await page.setViewportSize({width:1280,height:820});
   await page.goto(talkBase+'/');
   await cmd('inspect','RUN-184').first().waitFor();
+  {
+    const [layoutBox, colsBox, filterBox] = await Promise.all([
+      get('.dg-toolbar .dg-layout').boundingBox(),
+      get('.dg-toolbar .dg-cols-btn').boundingBox(),
+      get('.dg-toolbar .dg-filter-wrap').boundingBox()
+    ]);
+    assert.ok(layoutBox.x < colsBox.x && colsBox.x < filterBox.x,'Groups | Table and Columns sit left of Filter');
+    await get('.dg-cols-btn').click();
+    const pop=get('.dg-cols-pop');
+    await pop.waitFor();
+    assert.equal(await pop.locator('.dg-col-row.is-pinned').textContent(),'IDPinned','ID is pinned first');
+    // Hide Age and move Region up; verify live table header updates and persists across reload.
+    await pop.locator('[data-cmd=col-toggle][data-value=age]').click();
+    await pop.locator('[data-cmd=col-move][data-value=Region][data-dir="-1"]').click();
+    const afterCols=await get('.dg-records .dg-cols .dg-cell').first().evaluate(()=>[...document.querySelector('.dg-records .dg-cols').querySelectorAll('.dg-cell')].map(c=>c.textContent));
+    assert.ok(!afterCols.includes('Age'),'Age column hidden');
+    assert.ok(afterCols.indexOf('Region') < afterCols.indexOf('Service'),'Region moved before Service');
+    // Export CSV emits status confirmation.
+    await pop.locator('[data-cmd=export-csv]').click();
+    await get('.dg-controls-status .dg-status').filter({hasText:/Exported \d+ rows/}).waitFor();
+    // Persistence across reload + Reset restores defaults.
+    await page.reload();
+    await cmd('inspect','RUN-184').first().waitFor();
+    const reloadedCols=await get('.dg-records .dg-cols').first().evaluate(el=>[...el.querySelectorAll('.dg-cell')].map(c=>c.textContent));
+    assert.ok(!reloadedCols.includes('Age'),'custom columns persist across reload');
+    // Narrow viewport with custom columns enabled activates sticky-ID horizontal scroll with untruncted IDs and preserved scrollLeft.
+    await page.setViewportSize({width:520,height:820});
+    await page.waitForFunction(()=>document.querySelectorAll('.dg-table.is-scroll-x').length>0);
+    const idFit=await page.evaluate(()=>{
+      const sc=document.querySelector('.dg-table.is-scroll-x .dg-table-scroll');
+      const id=sc?.querySelector('.dg-row:not(.dg-cols) > .dg-id');
+      return {idTruncated:id ? id.scrollWidth>id.clientWidth+1 : true, scrollable:sc ? sc.scrollWidth>sc.clientWidth : false};
+    });
+    assert.deepEqual(idFit,{idTruncated:false,scrollable:true},'sticky ID does not truncate and table scrolls horizontally');
+    await page.evaluate(()=>{ const sc=document.querySelector('.dg-table.is-scroll-x .dg-table-scroll'); if (sc) sc.scrollLeft=90; });
+    await page.setViewportSize({width:525,height:820});
+    await page.waitForTimeout(80);
+    assert.ok(await page.evaluate(()=>(document.querySelector('.dg-table.is-scroll-x .dg-table-scroll')?.scrollLeft || 0)>=80),'scrollLeft preserved across list repaint');
+    await page.setViewportSize({width:1280,height:820});
+    await get('.dg-cols-btn').click();
+    await pop.locator('[data-cmd=col-reset]').click();
+    await key('Escape');
+    const resetCols=await get('.dg-records .dg-cols').first().evaluate(el=>[...el.querySelectorAll('.dg-cell')].map(c=>c.textContent));
+    assert.ok(resetCols.includes('Age'),'Reset restores default columns');
+    // Mobile <=860px: opening chat keeps rail labels intact and Escape cleanly unwinds compose -> closes chat -> shows record.
+    await page.setViewportSize({width:390,height:820});
+    await explore('RUN-184');
+    await header.locator('[data-cmd=chat][data-value=atlas]').click();
+    await chatOpen('mobile chat');
+    assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),false,'mobile rail does not collapse');
+    await key('Escape');
+    await key('Escape');
+    await chatPaneEl.waitFor({state:'hidden'});
+    assert.equal(await shownId(),'RUN-184','mobile Escape closes chat and reveals record');
+    await key('Escape');
+    await explorer.waitFor({state:'hidden'});
+  }
+  // ---- Decoupled peer ChatApi pane: never hides record data, auto-collapses rail, standalone + with record ----
+  await page.setViewportSize({width:1440,height:820});
+  await page.goto(talkBase+'/');
+  await cmd('inspect','RUN-184').first().waitFor();
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),false,'rail starts expanded at 1440px');
   await explore('RUN-184');
-  // `m` opens chat with the record's owner, focuses textarea, sends with `about: RUN-184`, renders step + streamed reply.
+  // `m` opens peer chat pane beside the record, auto-collapses the rail, keeps 100% of record sections visible!
   await key('m');
   await chatOpen('talk RUN-184 m');
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),true,'opening chat auto-collapses left rail');
+  assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'record Details stay visible when peer chat is open');
+  assert.ok(await explorer.locator('[data-type=comparison]').isVisible(),'record evidence stays visible when peer chat is open');
+  assert.equal(await chatPaneEl.locator('.dg-chat-about').textContent(),'RUN-184','chat bar names open record');
   assert.equal(await header.locator('[data-cmd=chat][data-value=atlas]').getAttribute('aria-pressed'),'true');
-  const pen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
+  const pen=chatPaneEl.locator('.dg-chat .dg-compose textarea[name=text]');
   await pen.type('Line one');
   await key('Shift+Enter');
   await pen.type('Line two');
   await key('Enter');
-  await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Line one'}).waitFor();
-  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'RUN-184'}).waitFor();
-  assert.equal(await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-who [data-cmd=link]').first().getAttribute('data-value'),'RUN-184');
-  assert.equal(await explorer.locator('.dg-chat .dg-chat-step').count(),1,'step item renders');
+  await chatPaneEl.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Line one'}).waitFor();
+  await chatPaneEl.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'RUN-184'}).waitFor();
+  assert.equal(await chatPaneEl.locator('.dg-chat .dg-turn.is-mine .dg-turn-who [data-cmd=link]').first().getAttribute('data-value'),'RUN-184');
+  assert.equal(await chatPaneEl.locator('.dg-chat .dg-chat-step').count(),1,'step item renders');
   assert.equal(await pen.inputValue(),'');
   assert.ok(await pen.evaluate(el=>el===document.activeElement),'focus stays in compose after send');
   // Chat never touches domain Activity or invalidates an armed decision on the open record.
@@ -1277,62 +1346,82 @@ try {
   await get('[data-slot=gate] .dg-arm').waitFor();
   await pen.fill('Check again');
   await key('Enter');
-  await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Check again'}).waitFor();
+  await chatPaneEl.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Check again'}).waitFor();
   assert.equal(await get('[data-slot=gate] .dg-arm').count(),1,'armed form survives chat turns');
   await cmd('cancel').click();
-  // Expanded mode shows record sections and chat side by side.
+  assert.equal(await explorer.locator('[data-type=activity] .dg-section-row').count(),1,'chat never enters Activity');
+  // Expanded mode keeps expanded record sections left and peer chat pane right.
   await header.locator('[data-cmd=expand]').click();
   assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'expanded shows record sections beside chat');
-  assert.ok(await explorer.locator('.dg-chat').isVisible());
-  assert.equal(await explorer.locator('[data-type=activity] .dg-section-row').count(),1,'chat never enters Activity');
+  assert.ok(await chatPaneEl.locator('.dg-chat').isVisible());
   await header.locator('[data-cmd=expand]').click();
   // Unread marks: a reply landing while chat is closed marks the roster button; opening clears it with no phantom unread.
-  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').nth(1).waitFor();
+  await chatPaneEl.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').nth(1).waitFor();
   assert.deepEqual(await rosterMark(),[false,null],'no phantom unread while chat is open');
   await pen.fill('Background reply check');
   await key('Enter');
   await page.evaluate(()=>document.querySelector('[data-slot=header] [data-cmd=chat][data-value=atlas]')?.click());
-  assert.equal(await explorer.locator('.dg-chat').count(),0,'chat closed while reply is in flight');
+  await chatPaneEl.waitFor({state:'hidden'});
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),false,'closing chat restores rail when not manually collapsed');
   await page.waitForFunction(()=>document.querySelector('.dg-controls-agents [data-cmd=roster]')?.classList.contains('has-unread'));
   assert.deepEqual(await rosterMark(),[true,'1'],'closed chat shows 1 unread on roster button');
   await header.locator('[data-cmd=chat][data-value=atlas]').click();
   await chatOpen('reopen clears unread');
   assert.deepEqual(await rosterMark(),[false,null],'opening chat clears unread mark');
-  // Escape unwind order: textarea -> title, Escape -> closes chat (record stays), Escape -> closes record.
+  // Escape unwind order: textarea -> title, Escape -> closes peer chat (record stays + rail restores), Escape -> closes record.
   await pen.focus();
   await key('Escape');
-  assert.ok(await get('.dg-detail-title').evaluate(el=>el===document.activeElement),'Escape leaves compose to title');
+  assert.ok(await explorer.locator('.dg-detail-title').evaluate(el=>el===document.activeElement),'Escape leaves compose to record title');
   await key('Escape');
-  assert.equal(await explorer.locator('.dg-chat').count(),0,'next Escape closes chat');
+  await chatPaneEl.waitFor({state:'hidden'});
   assert.equal(await shownId(),'RUN-184','record stays open');
   await key('Escape');
   await explorer.waitFor({state:'hidden'});
-  // Standalone participant chat (no record open): roster opens it, stepper steps participants, live repaint keeps caret.
+  // Manual rail collapse persists across chat open/close.
+  await get('.dg-rail-toggle').click();
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),true,'manual rail toggle collapses rail');
   await openRosterPop();
   await rosterRow('echo').click();
-  await showing('echo');
+  await chatShowing('echo');
   await chatOpen('standalone echo');
-  await checkBar('standalone chat',{owner:false,chat:false});
-  const soloPen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
+  // Clicking a record while standalone chat is open opens the FULL record beside peer chat (never erases record!).
+  await cmd('inspect','RUN-184').first().click();
+  await showing('RUN-184');
+  assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'clicking record while chat open shows full record Details');
+  assert.equal(await chatPaneEl.locator('.dg-chat-about').textContent(),'RUN-184','chat context updates to clicked record');
+  await chatPaneEl.locator('[data-cmd=close-chat]').click();
+  await chatPaneEl.waitFor({state:'hidden'});
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),true,'manual collapsed rail stays collapsed after closing chat');
+  await get('.dg-rail-toggle').click();
+  assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),false,'manual rail toggle re-expands rail');
+  await explorer.locator('[data-cmd=close]').click();
+  await explorer.waitFor({state:'hidden'});
+  // Standalone participant chat (no record open): live repaint keeps caret, stepper steps participants, palette picks participant.
+  await openRosterPop();
+  await rosterRow('echo').click();
+  await chatShowing('echo');
+  await chatOpen('standalone echo 2');
+  const soloPen=chatPaneEl.locator('.dg-chat .dg-compose textarea[name=text]');
   await soloPen.type('Drafting');
   await postAs(talkBase,'atlas',{id:'report',target:null,confirmed:false,input:{state:'working',on:'RUN-184',note:'Checking'}});
   await page.waitForTimeout(120);
   assert.equal(await soloPen.inputValue(),'Drafting','draft survives live repaint');
   assert.ok(await soloPen.evaluate(el=>el===document.activeElement),'standalone chat keeps caret on live repaint');
   // Stepper steps between connected participants (echo -> atlas).
-  await header.locator('[data-cmd=earlier]').click();
-  await showing('atlas');
-  // Palette picks a participant to open their chat (first Escape leaves compose, second closes standalone chat).
+  await chatPaneEl.locator('[data-cmd=earlier]').click();
+  await chatShowing('atlas');
+  // Palette picks a participant to open their chat (first Escape leaves compose, second closes peer chat).
   await key('Escape');
   await key('Escape');
-  await explorer.waitFor({state:'hidden'});
+  await chatPaneEl.waitFor({state:'hidden'});
   await key('Control+k');
   await get('dialog input').fill('echo');
   await get('dialog .dg-palette-item[data-cmd=pick]').filter({hasText:'Chat'}).first().click();
-  await showing('echo');
+  await chatShowing('echo');
   await chatOpen('palette participant');
   await key('Escape');
   await key('Escape');
+  await chatPaneEl.waitFor({state:'hidden'});
   // Omitting `chat` hides all chat UI while preserving participants & ownership.
   await page.goto(talkBase+'/?chat=off');
   await cmd('inspect','RUN-184').first().waitFor();
@@ -1345,15 +1434,16 @@ try {
   assert.equal(await header.locator('[data-cmd=chat][data-value=""]').count(),1,'solo copilot attaches to open record');
   await key('m');
   await chatOpen('solo copilot');
-  const copilotPen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
+  assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'solo copilot keeps full record visible');
+  const copilotPen=chatPaneEl.locator('.dg-chat .dg-compose textarea[name=text]');
   await copilotPen.fill('Find unallocated invoices');
   await key('Enter');
-  await explorer.locator('.dg-chat .dg-chat-ask').waitFor();
-  assert.equal(await explorer.locator('.dg-chat [data-cmd=stop]').count(),1,'Stop button shown while turn is working');
-  await explorer.locator('.dg-chat .dg-chat-ask [data-cmd=ask-choose][data-value=active]').click();
-  await explorer.locator('.dg-chat .dg-chat-ask [data-cmd=answer]').click();
-  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'Found 1 matching invoice (active).'}).waitFor();
-  assert.equal(await explorer.locator('.dg-chat [data-cmd=stop]').count(),0,'Stop disappears once turn settles');
+  await chatPaneEl.locator('.dg-chat .dg-chat-ask').waitFor();
+  assert.equal(await chatPaneEl.locator('.dg-chat [data-cmd=stop]').count(),1,'Stop button shown while turn is working');
+  await chatPaneEl.locator('.dg-chat .dg-chat-ask [data-cmd=ask-choose][data-value=active]').click();
+  await chatPaneEl.locator('.dg-chat .dg-chat-ask [data-cmd=answer]').click();
+  await chatPaneEl.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'Found 1 matching invoice (active).'}).waitFor();
+  assert.equal(await chatPaneEl.locator('.dg-chat [data-cmd=stop]').count(),0,'Stop disappears once turn settles');
   // Linked records: one whose title repeats its id shows the id alone; a different title is drawn.
   await page.goto(base+'/__test/titles.html');
   await page.waitForFunction(()=>document.body.dataset.ready==='1');
