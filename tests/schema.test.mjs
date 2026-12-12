@@ -141,7 +141,7 @@ test('toDTCG emits structured color and dimension values', () => {
   const doc = toDTCG(base());
   assert.deepEqual(doc.phases.dusk.color.canvas, {
     $type: 'color',
-    $value: { colorSpace: 'srgb', components: [0.0784, 0.0627, 0.0549], alpha: 1, hex: '#14100e' }
+    $value: { colorSpace: 'srgb', components: [0.0706, 0.0549, 0.0471], alpha: 1, hex: '#120e0c' }
   });
   assert.deepEqual(doc.typography.scale.pageTitle, { $type: 'dimension', $value: { value: 42, unit: 'px' } });
   assert.deepEqual(doc.layout.terminalColsWide, { $type: 'number', $value: 118 });

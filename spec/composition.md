@@ -13,9 +13,12 @@ Keep these fixed across every app and every brand swap:
 1. **Ceramic tonal stepping over box soup:** Separate surfaces with matte luminance steps (`--canvas` -> `--surface` -> `--surface-subtle` -> `--surface-raised`), never stacked 1px card borders, pure `#000000`/`#ffffff`, or `backdrop-filter`.
 2. **WCAG 2.2 AA contrast:** Every brand override must pass `4.5:1` text and `3.0:1` UI/stem contrast via `npm run check:brand`.
 3. **Closed 5-state signal (`error` -> `blocked` -> `working` -> `done` -> `idle`):** Project any domain-specific status enum onto these 5 signals using `projectState()` (Web/TS) or `DomainProjection` (Rust). Render state through physical `[data-state]` stems — never generic colored pills or vague words (`Pending`, `In review`, `In progress`, `Waiting`, `Open`, `Approved`, `Resolved`).
-4. **Typography discipline:** Use `--font-display` for titles/metrics, `--font-ui` with `tabular-nums` for body/tables, and `--font-mono` for IDs, code, and terminals. Never hardcode ad-hoc font stacks.
-5. **Non-locking inspection:** Selecting an item opens its inspector beside the workspace (`Side by side` <-> `Expand`), never behind a blocking modal dialog. Reserve modals for outer search (`⌘K`) and destructive Tier-2 confirmation.
-6. **Two-ring keyboard ergonomics:** Outer ring (`⌘K` / `:`) for global search & dispatch; inner ring (`/`) for inline filtering; `Esc` unwinds sheets -> inspector -> filter. Wire via `bindGrammarKeys()`.
+4. **Typography discipline:** Use `--font-display` for titles/metrics, `--font-ui` with `tabular-nums` for body/tables and for identifiers in running text, and `--font-mono` for code and terminals. Inside a record: one font, values in the content colour, labels in the secondary colour, emphasis by weight. Never hardcode ad-hoc font stacks.
+5. **Non-locking inspection:** Selecting an item opens its inspector beside the workspace (`Side by side` <-> `Expand`), never behind a blocking modal dialog. Confirm and collect input inside the gate, beside the evidence. Reserve modals for outer search (`⌘K`) and operations with no record to sit beside. A live change never closes what is being read.
+6. **One button shape:** Every button is the same shape. Emphasis is derived from the offered action, never chosen per screen: the first is filled, one that asks for input ends in an ellipsis, a destructive one is solid once armed. No symbol inside.
+7. **State is marked once:** The stem belongs to a record's row, in a list and at the head of its explorer. Group headings, sections, figures and buttons carry no state colour; the ledger is the one summary.
+8. **Sentence case, everywhere:** Labels, headings, buttons and domain statuses start with a capital and are otherwise lower case. Only names, identifiers and units keep their own. Never `text-transform`.
+9. **Two-ring keyboard ergonomics:** Outer ring (`⌘K` / `:`) for global search & dispatch; inner ring (`/`) for inline filtering; `Esc` unwinds sheets -> inspector -> filter. Wire via `bindGrammarKeys()`.
 
 ---
 
@@ -26,12 +29,12 @@ Import `dist/tokens.css`, `dist/grammar.css`, and `dist/grammar.js` (or start fr
 | Block | Classes / API | When to use |
 | --- | --- | --- |
 | **App Shell & Rail** | `.dg-shell`, `.dg-rail`, `.dg-workspace`, `.dg-pane` | Multi-view apps; omit `.dg-rail` for focused single-screen tools. |
-| **Editorial Header** | `.dg-header`, `.dg-title`, `.dg-stats`, `.dg-stat` | Every top-level view (flush-left 42px title + right-aligned 26px tabular metrics). |
+| **Control strip** | `.dg-controls` | Every top-level view: one bounded band a tone off the panel. Who is connected first, always in the same place; then the core actions with their keys; then the latest transition. There is no page title; the rail's selected item, raised like a selected record, says where you are. |
 | **Proportional Ledger Rail** | `.dg-ledger` + `computeLedgerSegments()` | Any queue, fleet, run list, or backlog where state distribution matters. |
 | **Live Agent Departures Board** | `.dg-agent-board`, `.dg-agent-cta`, `.dg-agent-tile` | Only when the app actually runs autonomous agents or background workers. |
 | **View Controls Toolbar** | `.dg-toolbar`, `.dg-filter-input`, `.dg-segmented` | Filterable collections (`Groups / Table`, `Comfortable / Compact`). |
-| **Slabs & Lists / Table** | `.dg-slab`, `.dg-row` or `.dg-table-shell`, `.dg-table-row` | Grouped queues or sortable tabular ledgers (adjacent `error`/`blocked` rows fuse into continuous walls). |
-| **5-Slot Universal Inspector** | `.dg-inspector` (`[data-slot="header\|identity\|facts\|gate\|sections"]`) | Any inspectable record, job, run, or approval gate (`formatStepper()` for `01 / 05`). |
+| **Records** | `.dg-list`, `.dg-table`, `.dg-band`, `.dg-cols`, `.dg-row` (`.dg-id`, `.dg-cell`) | Any collection. A table is a band naming every column, then one line per record (stem, id, the lens's columns). Table is one; Groups is one per group, the band carrying the group's name above the labels. Adjacent `error`/`blocked` rows fuse into continuous walls. Never a second line. A bespoke stage that is itself a table wraps its header row (`.dg-cols`) in a `.dg-band` for the same band. |
+| **Record explorer** | `.dg-inspector` (`[data-slot="header\|identity\|gate\|sections"]`) | Any inspectable record. Fixed: the bar, edge to edge (close, expand, a stepper that takes the room between, owner, chat, copy id), the head (stem, id, title), its actions as the next row with confirmation and input in place, then sections of rows (`.dg-section`): where it stands, Details (every field), supporting blocks, Activity. A chat with a participant (`.dg-chat`) takes the pane below the head, or the column beside the record when expanded; on its own its head is the participant. Space left over is at the bottom. |
 | **Custom Domain Stage** | `.dg-stage`, `.dg-stage-head`, `.dg-code` | **Your app's bespoke POV:** graphs, DAGs, proof trees, traces, diffs, query consoles, canvases, or live telemetry. |
 | **Floating Sheets** | `.dg-scrim`, `.dg-palette`, `.dg-popover`, `.dg-confirm`, `.dg-toast` | `⌘K` search/dispatch, bottom-left settings, destructive Tier-2 confirmation, transient status. |
 

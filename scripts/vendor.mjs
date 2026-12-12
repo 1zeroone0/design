@@ -18,9 +18,15 @@ export const LOCK_VERSION = 1;
 export const TARGETS = {
   web: {
     generated: ['tokens.css', 'tokens.ts', 'states.json'],
-    dist: ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts']
+    dist: ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts',
+      'http.js', 'http.d.ts']
   },
-  terminal: { generated: ['states.json', 'tokens.ts'], dist: ['terminal.js', 'terminal.d.ts', 'client.js', 'client.d.ts', 'grammar.js', 'grammar.d.ts'] },
+  // Node: the frame renderer and state machine, its TTY host, the CLI ladder, the MCP server and the wire client.
+  terminal: {
+    generated: ['states.json', 'tokens.ts'],
+    dist: ['terminal.js', 'terminal.d.ts', 'terminal-host.js', 'terminal-host.d.ts', 'cli.js', 'cli.d.ts', 'mcp.js', 'mcp.d.ts',
+      'http.js', 'http.d.ts', 'client.js', 'client.d.ts', 'grammar.js', 'grammar.d.ts']
+  },
   swift: { generated: ['tokens.swift'] },
   rust: { generated: ['tokens.rs'] },
   go: { generated: ['tokens.go'] },

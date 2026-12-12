@@ -14,10 +14,11 @@ Exit codes: `0` ok, `1` drift or refused, `2` usage error.
 
 | target     | generated (brand-aware, via `loadTokens` + `generateOutputs`) | copied from `dist/` |
 |------------|------------------------------------|---------------------|
-| `web`      | `tokens.css` `tokens.ts` `states.json` | `grammar.css` `grammar.js` `grammar.d.ts` `client.js` `client.d.ts` `workbench.js` `workbench.css` `workbench.d.ts` |
-| `terminal` | `states.json` `tokens.ts` | `terminal.js` `client.js` `grammar.js` + their declarations |
+| `web`      | `tokens.css` `tokens.ts` `states.json` | `grammar.css` `grammar.js` `client.js` `workbench.js` `workbench.css` `http.js` + their declarations |
+| `terminal` | `states.json` `tokens.ts` | `terminal.js` `terminal-host.js` `cli.js` `mcp.js` `http.js` `client.js` `grammar.js` + their declarations |
 | `swift`    | `tokens.swift` | |
-| `rust` / `go` / `lua` | `tokens.rs` / `tokens.go` / `tokens.lua` | |
+| `rust`     | `tokens.rs` | |
+| `go` / `lua` | `tokens.go` / `tokens.lua` | |
 | `theme`    | `theme.rex.json` `theme.ghostty` | |
 
 When two targets list the same file, it is written once and the lock records both targets. Generated files are always regenerated from tokens with the brand applied, so a brand never depends on a stale `dist/`. Files copied from `dist/` are taken byte for byte. If any of them is missing, the command fails and lists each missing file with the target that needs it.

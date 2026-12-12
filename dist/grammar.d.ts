@@ -1,4 +1,4 @@
-import type { StatusSignal } from './tokens';
+import type { StatusSignal } from './tokens.js';
 
 export declare const STATUS_ORDER: readonly StatusSignal[];
 export declare const BANNED_SYNONYMS: readonly string[];

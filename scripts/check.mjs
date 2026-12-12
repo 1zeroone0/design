@@ -35,6 +35,35 @@ function contrastRatio(hexA, hexB) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+function oklchL(hex) {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+}
+
+// APCA 0.0.98G-4g perceptual lightness contrast (|Lc|).
+function apcaLc(fgHex, bgHex) {
+  const toY = (hex) => {
+    const [r, g, b] = hexToRgb(hex).map((v) => Math.pow(v / 255, 2.4));
+    const y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b;
+    return y < 0.022 ? y + Math.pow(0.022 - y, 1.414) : y;
+  };
+  const txtY = toY(fgHex);
+  const bgY = toY(bgHex);
+  if (Math.abs(bgY - txtY) < 0.0005) return 0;
+  if (bgY > txtY) {
+    const sapc = (Math.pow(bgY, 0.56) - Math.pow(txtY, 0.57)) * 1.14;
+    return sapc < 0.1 ? 0 : (sapc - 0.027) * 100;
+  }
+  const sapc = (Math.pow(bgY, 0.65) - Math.pow(txtY, 0.62)) * 1.14;
+  return sapc > -0.1 ? 0 : Math.abs((sapc + 0.027) * 100);
+}
+
 const REQUIRED_COLORS = [
   'canvas', 'surface', 'surfaceSubtle', 'surfaceRaised',
   'content', 'contentSec', 'meta', 'receded', 'recededSec',
@@ -109,6 +138,51 @@ function validateTokenSet(label, tokens) {
         fail(`[${label}:${pk}] contrast ${fg}(${a}) on ${bg}(${b}) = ${ratio.toFixed(2)}:1 < ${min}:1`);
       } else {
         pass();
+      }
+    }
+
+    // APCA perceptual contrast floors (body >= 75, secondary >= 60, meta >= 45 / 42 raised)
+    const apcaPairs = [
+      ['content', 'canvas', 75],
+      ['content', 'surface', 75],
+      ['content', 'surfaceSubtle', 75],
+      ['content', 'surfaceRaised', 75],
+      ['contentSec', 'canvas', 60],
+      ['contentSec', 'surface', 60],
+      ['contentSec', 'surfaceSubtle', 60],
+      ['meta', 'canvas', 45],
+      ['meta', 'surface', 45],
+      ['meta', 'surfaceSubtle', 45],
+      ['meta', 'surfaceRaised', 42]
+    ];
+    for (const [fg, bg, minLc] of apcaPairs) {
+      const a = c[fg]?.$value;
+      const b = c[bg]?.$value;
+      if (!a || !b) continue;
+      const lc = apcaLc(a, b);
+      if (lc < minLc) {
+        fail(`[${label}:${pk}] APCA ${fg}(${a}) on ${bg}(${b}) = Lc ${lc.toFixed(1)} < ${minLc}`);
+      } else {
+        pass();
+      }
+    }
+
+    // Monotonic OKLCH surface luminance ladder (prevents flat/muddy layering)
+    if (c.canvas?.$value && c.surface?.$value && c.surfaceSubtle?.$value && c.surfaceRaised?.$value) {
+      const dark = phase.polarity?.$value === 'dark';
+      const Lc = oklchL(c.canvas.$value);
+      const Ls = oklchL(c.surface.$value);
+      const Lss = oklchL(c.surfaceSubtle.$value);
+      const Lr = oklchL(c.surfaceRaised.$value);
+      const ladder = dark
+        ? [['canvas->surface', Ls - Lc, 0.025], ['surface->surfaceSubtle', Lss - Ls, 0.025], ['surfaceSubtle->surfaceRaised', Lr - Lss, 0.025]]
+        : [['canvas->surface', Ls - Lc, 0.012], ['surfaceSubtle->surface', Ls - Lss, 0.012], ['surface->surfaceRaised', Lr - Ls, 0.012]];
+      for (const [step, dL, minStep] of ladder) {
+        if (dL < minStep) {
+          fail(`[${label}:${pk}] OKLCH surface step ${step} dL=${dL.toFixed(4)} < ${minStep}`);
+        } else {
+          pass();
+        }
       }
     }
   }
@@ -219,6 +293,7 @@ const requiredAssets = [
   'templates/web-starter.html',
   'spec/composition.md',
   'spec/tui-grammar.md',
+  'skills/compose-client/SKILL.md',
   'LICENSE'
 ];
 for (const rel of requiredAssets) {

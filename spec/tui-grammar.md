@@ -19,12 +19,12 @@ Every screen uses **hairline rules and whitespace**, never heavy box-drawing fra
 
 | Zone | Row(s) | Rules |
 | --- | --- | --- |
-| **Top bar** | Row `0` | Lowercase chrome. Navigation views/tabs separated by 2 spaces. Active view/tab uses **bold + underline (`\x1b[1;4m`)** — never an inverted full-width bar or bracketed `[box]`. Inactive items use `dim`. Right-aligned summary/mode indicator. |
+| **Top bar** | Row `0` | Lowercase chrome. Navigation views/tabs separated by 2 spaces, each with its count. Active view/tab uses **bold + underline (`\x1b[1;4m`)** — never an inverted full-width bar or bracketed `[box]`. Inactive items use `dim`. Right-aligned: the active search or filter in accent, otherwise who you are and the revision. |
 | **Top hairline** | Row `1` | Full-width dim `─`. In wide multi-pane layouts (`>= 96` cols), pane dividers join with `┬`. |
 | **Status ledger** | Rows `2..3` | Optional (use whenever items carry status): Row `2` is the full-width textured proportion bar (`╍` error → `━` blocked → `─` working → `·` done/idle, 1-space gap between active buckets). Row `3` shows clickable/scannable counts (`error 1 · blocked 2` on wide; `┆ 1 · ┃ 2` on narrow `<= 60` cols) + right-aligned view toggles. |
 | **Body** | Rows `4..H-3` | Open terminal canvas separated by whitespace. Wide split panes use a single dim vertical hairline `│` with 1-cell horizontal breathing room on each side. |
 | **Footer hairline** | Row `H-2` | Full-width dim `─`. Vertical pane dividers terminate cleanly with `┴`. |
-| **Footer bar** | Row `H-1` | Calm 2-part bar: **1–2 live contextual actions on the left** (`[key] label`, primary key accented, secondary dim) and **quiet global escapes on the right** (`/ filter   : cmd   ? keys` on wide; `: cmd  ? keys` on narrow). Transient toasts render `<stem> <message>` on the left with `? keys` right. |
+| **Footer bar** | Row `H-1` | Calm 2-part bar: **the one live action on the left** (`[a] label`, key accented, `+n` when more are offered) and **quiet global escapes on the right** (`/ filter   : search   ? keys` on wide; `? keys` on narrow). The live action is never clipped to make room for the escapes. Transient toasts render `<stem> <message>` on the left with `? keys` right; another participant's change is announced this way. |
 
 ---
 
@@ -40,11 +40,12 @@ The signature quietness of `specimens/terminal.html` comes from three strict row
 
 ---
 
-## 4. Overlays (Command Palette, Filter, Confirm, Help)
+## 4. Explorer, Overlays & Operations
 
-- **Inline filter (`/`):** Takes over row `H-1` with accent `/` (`\x1b[35;1m`), live query text, reverse caret, and right-aligned `↵ apply   esc clear` (on wide).
-- **Command palette (`:`):** Hairline-bounded bottom drawer (`─` top/bottom, no side box borders), bold lowercase title, `›` indicator + `bold + underline` on the active command, dim right-aligned `[key]` hints, and `:` prompt on row `H-1`.
-- **Destructive Tier-2 confirm:** Renders on row `H-1` with `┆` (error/danger) or `┃` (blocked/caution) at col 0, bold prompt text, and explicit `[y/n]` or confirmation chord.
+- **Explorer pane:** Row 0 is the record's stem, its id in bold and its title. Nothing else is in the head. Sections follow as rows drawn from the same data as the workbench, with `[a]` and the offered actions (`…` when one asks for input) after the first. Keys sit in one narrow dim column with values left-aligned beside them — never justified to opposite edges. A difference is bold in the record's state colour. Traces draw `─` bars; linked records carry their own stem. `↓ n more` marks content below the fold.
+- **Inline filter (`/`):** Takes over row `H-1` with accent `/` (`\x1b[35;1m`), live query text that narrows as you type, reverse caret, and right-aligned `↵ apply   esc clear` (on wide). `Esc` restores the previous filter.
+- **Drawer (`:` search, `a` actions, `o` linked records, choices):** Hairline-bounded bottom drawer (`─` top/bottom, no side box borders), bold title, `›` indicator + `bold + underline` on the active row, stems on records, dim right-aligned hints. Withheld actions stay listed in dim with the reason. The highlight follows its item when a live refresh reorders the list.
+- **Operations:** No single key mutates. `a` opens the record's actions; `↵` or `1–9` chooses one; each declared input is asked for in turn (a choice drawer, or a prompt on row `H-1`); a confirmation renders on row `H-1` with `┆` (danger) or `┃` (caution) at col 0, the consequence in bold, and explicit `[y/n]`. A pending operation is withdrawn, with a toast, when its target changes underneath it.
 - **Help overlay (`?`):** Full-body hairline-bounded keybind reference (2 columns on wide, stacked on narrow) plus the canonical 5-state stem legend at the bottom; dismisses with `?` or `Esc`.
 
 ---
@@ -63,6 +64,6 @@ The signature quietness of `specimens/terminal.html` comes from three strict row
 
 ## 6. Cross-Language Tokens & Primitives
 
-For Node, [`renderFrame(view, options)`](../dist/terminal.d.ts) consumes the [shared projection](client.md). Default output is plain; select `ansi` for an interactive terminal or `mono` for structural emphasis without color. The host owns terminal modes, keys, transport and cleanup. [Relay](../examples/relay/cli.mjs) demonstrates the three tiers. Use `1–9` for lenses, `j/k` to step, Enter for detail, `g` for layout, `m` for metrics, `f` for signals, `:` for search, `/` for filter and `x` for offered operations.
+For Node, [`renderFrame(view, options)`](../dist/terminal.d.ts) draws one frame from the [shared projection](client.md), and `createTerminal(session)` is the whole interaction model as a state machine: keys in, frames out, no I/O, so a session can be replayed in a test. Default output is plain; select `ansi` for an interactive terminal or `mono` for structural emphasis without color. [`runTerminal`](../dist/terminal-host.js) is the thin Node shell that owns terminal modes, input and cleanup, and [`main`](../dist/cli.js) adds the three tiers and scriptable operations for any API. Use `1–9` for lenses, `j/k` to step, Enter for detail, `↑/↓` to scroll it, `a` to act, `m` to message the open record's owner (or anyone, when there is none), `o` for linked records, `g` to choose a table or what to group by, `f` for signals, `:` for search, `/` for filter, and a core action's own letter (the one on its button in the workbench). Register domain evidence with `blocks`: a function per block type that returns rows.
 
-Swift exports `TUIGrammar` in [tokens.swift](../dist/tokens.swift); run `npm run check:swift` for executable examples. Rust, Go and Lua receive generated token and state data, not a complete renderer. Use the row and viewport rules above when building native adapters.
+Swift exports `TUIGrammar` in [tokens.swift](../dist/tokens.swift) (`npm run check:swift`) and Rust exports `tui` helpers (`Mode`, `clean`, `paint`, `cells`, `clip`, `pad`, `ledger_bar`) alongside `StatusSignal` in [tokens.rs](../dist/tokens.rs) (`npm run check:rust`). Go and Lua receive generated token and state data. Use the row and viewport rules above when building native adapters.

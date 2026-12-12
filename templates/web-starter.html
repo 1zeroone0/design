@@ -3,31 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Relay · Design Grammar</title>
-  <link rel="stylesheet" href="../dist/tokens.css">
-  <link rel="stylesheet" href="../dist/grammar.css">
-  <link rel="stylesheet" href="../dist/workbench.css">
+  <title>Workspace · Design Grammar</title>
+  <link rel="stylesheet" href="./vendor/design/tokens.css">
+  <link rel="stylesheet" href="./vendor/design/grammar.css">
+  <link rel="stylesheet" href="./vendor/design/workbench.css">
 </head>
 <body class="dg-body">
   <div id="app"></div>
   <script type="module">
-    import { mountWorkbench } from '../dist/workbench.js';
-    import { remote } from '../examples/relay/http.js';
+    import { mountWorkbench } from './vendor/design/workbench.js';
+    // Optional reference transports if your server speaks the http.js routes:
+    // import { remote, realtime } from './vendor/design/http.js';
 
-    // npm run demo serves the shared API at /. A static HTTP preview of this
-    // file uses an isolated fixture. Never silently fall back on API failure.
-    const api = location.pathname === '/'
-      ? remote()
-      : (await import('../examples/relay/core.js')).createCore();
+    // Adapt your application's API to ClientApi (see dist/client.d.ts).
+    // The server owns state, validation and authority; the client owns selection and presentation.
+    const api = {
+      async snapshot() {
+        throw Error('Wire snapshot() to your API (or pass remote() / realtime("/ws")).');
+      },
+      async invoke(request) {
+        throw Error(`Wire invoke() for ${request.id} to your API.`);
+      }
+      // subscribe(notify, onStatus) { ... return () => cleanup(); }
+    };
+
+    // Optional stateful custom view for a non-list lens (graph, trace, diff, canvas):
+    // const stages = {
+    //   graph: {
+    //     mount(el, view, h) { el.dataset.phase = h.tokens().phase; },
+    //     update(el, view, h) { el.dataset.phase = h.tokens().phase; },
+    //     destroy(el) { el.replaceChildren(); }
+    //   }
+    // };
+
     const root = document.querySelector('#app');
     try {
-      const ui = await mountWorkbench(root, api, {
-        name:'Relay', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}
+      await mountWorkbench(root, api, {
+        name: 'Workspace',
+        storagePrefix: 'workspace'
+        // blocks: { quota: b => [...] },
+        // stages
       });
-      const params = new URLSearchParams(location.search);
-      if (params.has('view')) ui.dispatch('lens',params.get('view'));
-      if (params.get('layout')==='table') ui.dispatch('table');
-      if (params.has('record')) ui.dispatch('inspect',params.get('record'));
     } catch (e) {
       root.textContent = e.message;
     }

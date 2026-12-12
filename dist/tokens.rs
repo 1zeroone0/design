@@ -26,6 +26,16 @@ pub trait DomainProjection {
 }
 
 impl StatusSignal {
+    pub const ALL: [StatusSignal; 5] = [Self::Error, Self::Blocked(None), Self::Working, Self::Done, Self::Idle];
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Blocked(_) => "blocked",
+            Self::Working => "working",
+            Self::Done => "done",
+            Self::Idle => "idle",
+        }
+    }
     pub const fn ansi_index(self) -> u8 {
         match self {
             Self::Error => 1,
@@ -35,6 +45,16 @@ impl StatusSignal {
             Self::Idle => 8,
         }
     }
+    /// Host-respecting ANSI-16 foreground SGR parameter (never emits cell backgrounds).
+    pub const fn ansi_fg(self) -> u8 {
+        match self {
+            Self::Error => 31,
+            Self::Blocked(_) => 33,
+            Self::Working => 34,
+            Self::Done => 32,
+            Self::Idle => 90,
+        }
+    }
     pub const fn tui_stem(self) -> char {
         match self {
             Self::Error => '┆',
@@ -42,6 +62,15 @@ impl StatusSignal {
             Self::Working => '╵',
             Self::Done => '•',
             Self::Idle => '◦',
+        }
+    }
+    pub const fn tui_bar(self) -> char {
+        match self {
+            Self::Error => '╍',
+            Self::Blocked(_) => '━',
+            Self::Working => '─',
+            Self::Done => '·',
+            Self::Idle => '·',
         }
     }
 }
@@ -78,67 +107,196 @@ pub const DUSK: PhasePalette = PhasePalette {
     name: "dusk",
     label: "Dusk",
     is_dark: true,
-    canvas: "#14100e",
-    surface: "#181310",
-    surface_subtle: "#1d1714",
-    surface_raised: "#231c18",
+    canvas: "#120e0c",
+    surface: "#1a1512",
+    surface_subtle: "#221c18",
+    surface_raised: "#2c241f",
     content: "#ede8df",
-    content_sec: "#b9afa2",
-    meta: "#988d7f",
-    stroke_subtle: "#2a221d",
-    stroke: "#392e27",
-    stroke_control: "#7d6b5d",
-    accent: "#be4a28",
-    danger: "#c44a2a",
+    content_sec: "#c2b8aa",
+    meta: "#a49889",
+    stroke_subtle: "#352b25",
+    stroke: "#473a32",
+    stroke_control: "#877566",
+    accent: "#c7522f",
+    danger: "#ce5332",
     danger_solid: "#942b14",
     danger_on_solid: "#f5efe6",
-    warning: "#b87d1c",
-    success: "#55873e",
-    info: "#3e76a0",
+    warning: "#c28622",
+    success: "#5e9246",
+    info: "#4882ad",
 };
 
 pub const DAY: PhasePalette = PhasePalette {
     name: "day",
     label: "Day",
     is_dark: false,
-    canvas: "#e9dcc7",
-    surface: "#f1e6d4",
-    surface_subtle: "#e2d3bc",
-    surface_raised: "#f7efe0",
-    content: "#1e1a16",
-    content_sec: "#50463c",
-    meta: "#63574a",
-    stroke_subtle: "#d7c7ae",
-    stroke: "#c3b095",
-    stroke_control: "#7c6c58",
-    accent: "#965f0b",
-    danger: "#8f2812",
-    danger_solid: "#84230e",
-    danger_on_solid: "#f7efe0",
-    warning: "#915c0a",
-    success: "#36541c",
-    info: "#1f4d6e",
+    canvas: "#ddd2c0",
+    surface: "#f5efe4",
+    surface_subtle: "#ebe2d3",
+    surface_raised: "#fcf9f2",
+    content: "#1b1815",
+    content_sec: "#4b433a",
+    meta: "#5f564b",
+    stroke_subtle: "#cfc2ae",
+    stroke: "#b6a58c",
+    stroke_control: "#706250",
+    accent: "#a84718",
+    danger: "#b82c16",
+    danger_solid: "#992210",
+    danger_on_solid: "#fcf9f2",
+    warning: "#a86200",
+    success: "#266832",
+    info: "#18598a",
 };
 
 pub const BLUEHOUR: PhasePalette = PhasePalette {
     name: "bluehour",
     label: "Blue hour",
     is_dark: true,
-    canvas: "#0a1216",
-    surface: "#0e171c",
-    surface_subtle: "#132027",
-    surface_raised: "#192a33",
+    canvas: "#091014",
+    surface: "#0f1a20",
+    surface_subtle: "#16252e",
+    surface_raised: "#1f323e",
     content: "#e8eeec",
-    content_sec: "#aac0c6",
-    meta: "#88a2aa",
-    stroke_subtle: "#1d2f39",
-    stroke: "#29404d",
-    stroke_control: "#547687",
-    accent: "#3f77a1",
-    danger: "#c44a2c",
+    content_sec: "#b2c7cd",
+    meta: "#93adb6",
+    stroke_subtle: "#263c48",
+    stroke: "#345060",
+    stroke_control: "#618598",
+    accent: "#4c89b5",
+    danger: "#ce5334",
     danger_solid: "#8f2812",
     danger_on_solid: "#edf3f1",
-    warning: "#b37d1b",
-    success: "#4d804c",
-    info: "#417ca6",
+    warning: "#be8622",
+    success: "#568d55",
+    info: "#4f8eb9",
 };
+
+/// Host-respecting ANSI-16 TUI visual grammar helpers (see spec/tui-grammar.md).
+pub mod tui {
+    use super::StatusSignal;
+
+    /// Escape mode: Plain (no escapes), Mono (NO_COLOR, structure only), Ansi (ANSI-16 fg).
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub enum Mode { Plain, Mono, Ansi }
+
+    impl Mode {
+        pub fn resolve(no_color: Option<&str>, is_tty: bool) -> Self {
+            if !is_tty { Self::Plain }
+            else if no_color.map_or(false, |v| !v.is_empty()) { Self::Mono }
+            else { Self::Ansi }
+        }
+    }
+
+    /// Strips C0/C1 control characters, replacing each with a single space.
+    pub fn clean(text: &str) -> String {
+        text.chars().map(|c| if (c as u32) <= 0x1f || (0x7f..=0x9f).contains(&(c as u32)) { ' ' } else { c }).collect()
+    }
+
+    /// Paints text with host-respecting ANSI-16 foregrounds and structural attributes only.
+    /// Drops truecolor/indexed (38/48) sequences and cell background (40-47, 100-107) parameters.
+    pub fn paint(text: &str, attr: &str, state: Option<StatusSignal>, mode: Mode) -> String {
+        let s = clean(text);
+        if mode == Mode::Plain { return s; }
+        let nums: Vec<u16> = attr.split(';').filter_map(|p| p.trim().parse::<u16>().ok()).collect();
+        let mut codes: Vec<String> = Vec::new();
+        let mut i = 0;
+        while i < nums.len() {
+            let n = nums[i];
+            if n == 38 || n == 48 {
+                i += match nums.get(i + 1) { Some(2) => 5, Some(5) => 3, _ => 1 };
+                continue;
+            }
+            let ok = match mode {
+                Mode::Plain => false,
+                Mode::Mono => matches!(n, 1 | 2 | 4 | 7),
+                Mode::Ansi => matches!(n, 1 | 2 | 4 | 7 | 30..=37 | 90..=97),
+            };
+            if ok { codes.push(n.to_string()); }
+            i += 1;
+        }
+        if mode == Mode::Ansi {
+            if let Some(st) = state { codes.push(st.ansi_fg().to_string()); }
+        }
+        if codes.is_empty() { s } else { format!("\x1b[{}m{}\x1b[0m", codes.join(";"), s) }
+    }
+
+    fn char_width(c: char) -> usize {
+        let v = c as u32;
+        if v < 0x20 || (0x7f..=0x9f).contains(&v) { return 0; }
+        if matches!(v,
+            0x0300..=0x036F | 0x0483..=0x0489 | 0x0591..=0x05BD | 0x0610..=0x061A | 0x064B..=0x065F
+            | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064
+            | 0x20D0..=0x20FF | 0xFE00..=0xFE0F | 0xFE20..=0xFE2F | 0xFEFF
+        ) { return 0; }
+        if matches!(v,
+            0x1100..=0x115F | 0x231A..=0x231B | 0x2329..=0x232A | 0x2E80..=0x303E | 0x3041..=0x33FF
+            | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xA000..=0xA4CF | 0xAC00..=0xD7A3 | 0xF900..=0xFAFF
+            | 0xFE10..=0xFE19 | 0xFE30..=0xFE6F | 0xFF00..=0xFF60 | 0xFFE0..=0xFFE6
+            | 0x1F300..=0x1F64F | 0x1F680..=0x1F6FF | 0x1F900..=0x1F9FF | 0x1FA70..=0x1FAFF | 0x20000..=0x3FFFD
+        ) { return 2; }
+        1
+    }
+
+    /// ANSI-escape-aware display width in terminal cells.
+    pub fn cells(text: &str) -> usize {
+        let (mut width, mut chars) = (0usize, text.chars().peekable());
+        while let Some(c) = chars.next() {
+            if c == '\x1b' && chars.peek() == Some(&'[') {
+                chars.next();
+                for esc in chars.by_ref() { if (0x40..=0x7e).contains(&(esc as u32)) { break; } }
+                continue;
+            }
+            width += char_width(c);
+        }
+        width
+    }
+
+    /// Clips text to at most width cells, appending ellipsis when truncated.
+    pub fn clip(text: &str, width: usize) -> String {
+        let s = clean(text);
+        if width == 0 { return String::new(); }
+        if cells(&s) <= width { return s; }
+        let (budget, mut used, mut out) = (width - 1, 0usize, String::new());
+        for c in s.chars() {
+            let cw = char_width(c);
+            if used + cw > budget { break; }
+            out.push(c);
+            used += cw;
+        }
+        out.push('…');
+        out
+    }
+
+    /// Right-pads text with spaces to at least width cells.
+    pub fn pad(text: &str, width: usize) -> String {
+        let w = cells(text);
+        if w >= width { text.to_string() } else { format!("{text}{}", " ".repeat(width - w)) }
+    }
+
+    /// Proportional textured status ledger (╍ ━ ─ · ·) of exact width cells.
+    /// counts are in canonical order: [error, blocked, working, done, idle].
+    pub fn ledger_bar(counts: [usize; 5], width: usize, mode: Mode) -> String {
+        if width == 0 { return String::new(); }
+        let total: usize = counts.iter().copied().fold(0usize, usize::saturating_add);
+        let buckets: Vec<(StatusSignal, usize)> = StatusSignal::ALL.into_iter().enumerate()
+            .filter_map(|(i, st)| (counts[i] > 0).then_some((st, counts[i]))).take(width).collect();
+        if buckets.is_empty() || total == 0 { return "─".repeat(width); }
+        let gap = usize::from(width >= 2 * buckets.len() - 1);
+        let budget = width - (buckets.len() - 1) * gap;
+        let mut sizes: Vec<usize> = buckets.iter()
+            .map(|&(_, c)| ((c as u128 * budget as u128) / total as u128).max(1) as usize).collect();
+        let (mut used, len, mut idx) = (sizes.iter().sum::<usize>(), sizes.len(), 0usize);
+        while used < budget { sizes[idx % len] += 1; used += 1; idx += 1; }
+        while used > budget {
+            let mut shrunk = false;
+            for i in (0..len).rev() {
+                if used > budget && sizes[i] > 1 { sizes[i] -= 1; used -= 1; shrunk = true; }
+            }
+            if !shrunk { break; }
+        }
+        buckets.iter().zip(sizes.iter())
+            .map(|(&(st, _), &sz)| paint(&st.tui_bar().to_string().repeat(sz), "", Some(st), mode))
+            .collect::<Vec<_>>().join(if gap > 0 { " " } else { "" })
+    }
+}

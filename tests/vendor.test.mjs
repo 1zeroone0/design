@@ -54,6 +54,33 @@ test('selective targets: swift only, terminal shares files with web', (t) => {
   assert.ok(r.lock.files['terminal.js']);
 });
 
+test('targets are self-contained against the real dist/: every module has typings and every relative import is vendored', () => {
+  assert.ok(TARGETS.web.dist.includes('http.js') && TARGETS.web.dist.includes('http.d.ts'));
+  for (const f of ['terminal-host', 'cli', 'mcp', 'http']) {
+    assert.ok(TARGETS.terminal.dist.includes(f + '.js') && TARGETS.terminal.dist.includes(f + '.d.ts'), f);
+  }
+  for (const [target, spec] of Object.entries(TARGETS)) {
+    const files = new Set([...(spec.generated ?? []), ...(spec.dist ?? [])]);
+    for (const name of spec.dist ?? []) {
+      const source = read(path.join(ROOT, 'dist', name));
+      if (name.endsWith('.js')) assert.ok(files.has(name.replace(/\.js$/, '.d.ts')), `${target}: ${name} has typings`);
+      for (const [, dep] of source.matchAll(/(?:from|import)\s*['"]\.\/([\w.-]+)['"]/g)) {
+        // A typings import of './tokens.js' resolves to the generated tokens.ts.
+        const file = name.endsWith('.d.ts') && dep === 'tokens.js' ? 'tokens.ts' : dep;
+        assert.ok(files.has(file), `${target}: ${name} imports ./${dep}, which the target does not vendor`);
+      }
+    }
+  }
+});
+
+test('the wire client is shared by web and terminal and written once', (t) => {
+  const { src, out } = sandbox(t);
+  const r = install({ out, src, targets: 'web,terminal' });
+  assert.deepEqual(r.lock.files['http.js'].targets, ['web', 'terminal']);
+  assert.deepEqual(r.lock.files['http.d.ts'].targets, ['web', 'terminal']);
+  for (const f of ['cli.js', 'mcp.js', 'terminal-host.js']) assert.deepEqual(r.lock.files[f].targets, ['terminal'], f);
+});
+
 test('dry-run writes nothing', (t) => {
   const { src, out } = sandbox(t);
   const r = install({ out, src, dryRun: true });

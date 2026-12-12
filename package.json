@@ -15,7 +15,8 @@
     "demo": "node examples/relay/serve.mjs",
     "relay": "node examples/relay/cli.mjs",
     "check:swift": "node scripts/check-swift.mjs",
-    "check:browser": "node tests/browser.mjs"
+    "check:rust": "rustc --edition 2021 --test tests/rust-tui.rs -o /tmp/dg-rust-tui && /tmp/dg-rust-tui && rm -f /tmp/dg-rust-tui",
+    "check:browser": "node tests/browser.mjs && node tests/browser-gates.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

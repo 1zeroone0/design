@@ -1123,7 +1123,7 @@ html[data-density="compact"] .dg-slab { padding: 5px; margin-bottom: 10px; }
   gap: 5px;
   height: 28px;
   padding: 0 11px;
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-control, 10px);
   background: var(--surface-subtle);
   color: var(--content-sec);
   font-size: 12.5px;
@@ -1262,7 +1262,7 @@ html[data-density="compact"] .dg-slab { padding: 5px; margin-bottom: 10px; }
   justify-content: center;
   gap: 7px;
   padding: 9px 17px;
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-control, 10px);
   background: var(--surface-subtle);
   color: var(--content);
   font-weight: 500;

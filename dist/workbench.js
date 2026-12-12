@@ -1,4 +1,4 @@
-import { connect, composeRecord } from './client.js';
+import { connect, composeRecord, checkInput, formatAge, cell, fieldText, groupKey } from './client.js';
 import { STATE_META, initPreferences, setPhase, setDensity, formatStepper } from './grammar.js';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -9,9 +9,13 @@ const icons = {
   agents:'M12 2v4M4 6h16v14H4zM1 12h3m16 0h3M9 11v2m6-2v2m-6 3h6',
   history:'M4 4v6h6M4 10a8.5 8.5 0 1 1 0 5',
   upload:'M12 22V3m-8 8 8-8 8 8M4 17v5h16v-5',
-  lens:'M3 6h18M3 12h18M3 18h18', density:'M4 5h16M4 10h16M4 15h16M4 20h16'
+  lens:'M3 6h18M3 12h18M3 18h18', expand:'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
+  collapse:'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7', close:'M6 6l12 12M18 6L6 18',
+  copy:'M9 9h11v11H9zM15 9V4H4v11h5', message:'M4 5h16v11H10l-5 4v-4H4z'
 };
-const icon = name => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+(Object.hasOwn(icons,name)?icons[name]:icons.lens)+'"/></svg>';
+// A lens icon is a built-in name or the app's own 24-unit path data, and nothing else.
+const icon = (name,size=16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${
+  Object.hasOwn(icons,name)?icons[name]:/^[MmLlHhVvCcSsQqTtAaZz\d\s,.-]+$/.test(name || '')?name:icons.lens}"/></svg>`;
 const mini = s => `<span class="dg-stem-mini" data-state="${s}" aria-hidden="true"></span>`;
 const stem = '<span class="dg-stem" aria-hidden="true"></span>';
 function button(cmd, value, label, cls = '', attrs = '') {
@@ -19,77 +23,199 @@ function button(cmd, value, label, cls = '', attrs = '') {
 }
 const pressed = active => 'aria-pressed="'+active+'"';
 const hint = label => `aria-label="${esc(label)}" title="${esc(label)}"`;
-
-function row(r, v) {
-  const table = v.layout === 'table';
-  const detail = [r.id,r.subtitle].filter(Boolean).join(' · ');
-  const label = STATE_META[r.signal].label;
-  return button('inspect',r.id,`${stem}
-    ${table?`<span class="dg-column dg-mono">${esc(r.id)}</span>`:''}
-    <span class="dg-row-main"><span class="dg-row-title">${esc(r.title)}</span>
-    <span class="dg-row-sub">${esc(detail)}${r.agentId?`<span class="dg-agent-ref">◇ ${esc(r.agentId)}</span>`:''}</span></span>
-    ${table?`<span class="dg-column">${esc(r.subtitle)}</span><span class="dg-column">${esc(r.status)}</span>`:''}
-    <span class="dg-row-meta">${esc(table ? label : r.status)}</span>
-    <span class="dg-row-val">${esc(r.value)}</span>`,
-    (table?'dg-table-row':'dg-row')+(v.selected===r.id?' is-selected':''),
-    `data-state="${r.signal}" aria-expanded="${v.selected===r.id}" ${hint([r.title,detail,label,r.status,r.value,r.agentId].filter(Boolean).join(', '))}`);
+// Everything the interface says is sentence case. A domain status is a word the
+// interface says; identifiers and units stay as the domain wrote them.
+const say = value => String(value ?? '').replace(/^\p{Ll}/u,c=>c.toUpperCase());
+// One symbol for an agent, wherever one is named, beside its id.
+// A participant is its id. One that is an agent carries the agent symbol; that
+// is the only place the two are told apart.
+const person = (id, isAgent) => isAgent ? `<span class="dg-agent-ref">${icon('agents',13)}${esc(id)}</span>` : esc(id);
+const who = e => e.kind==='agent' ? person(e.by,true) : esc(say(e.by));
+// A title that only repeats the id says nothing, so it is not drawn beside it.
+const titled = r => r && String(r.title ?? '').trim().toLowerCase()!==String(r.id).trim().toLowerCase() ? r.title : '';
+// A field is drawn by its type, the same in a table cell and in a record's fields.
+function show(f, ctx) {
+  if (!f || f.value==null || f.value==='') return '';
+  if (f.type==='status') return esc(say(f.value));
+  if (f.type==='time') return esc(formatAge(f.value,ctx.now));
+  if (f.type==='participant') return person(f.value,ctx.people?.get(f.value)?.kind==='agent');
+  if (f.type==='percent') return esc(f.value)+'%';
+  return esc(f.value)+(f.unit?' '+esc(f.unit):'');
 }
-function collection(v, folded) {
-  if (!v.rows.length) return `<div class="dg-empty">No matching records.${v.filter||v.signal||v.metric ?
+// A record on one line: its state, its id, then the lens's columns under one
+// header. The id comes first because it is the record. What follows is whatever
+// the lens lists, usually the title first; nothing is stacked and no value
+// appears without its column's label.
+const cells = (columns, draw) => columns.map((c,i)=>`<span class="dg-cell" data-rank="${i+1}" style="--w:${c.width}">${draw(c)}</span>`).join('');
+function row(r, v, ctx) {
+  return button('inspect',r.id,`${stem}<span class="dg-id">${esc(r.id)}</span>${cells(ctx.columns,c=>show(cell(r,c.key),ctx))}`,
+    'dg-row'+(v.selected===r.id?' is-selected':'')+(ctx.fresh.has(r.id)?' is-fresh':''),
+    `data-state="${r.signal}" aria-expanded="${v.selected===r.id}" ${hint([r.id,r.title,STATE_META[r.signal].label].filter(Boolean).join(', '))}`);
+}
+// A table is a band that names every column, then the records. Table is one of
+// them. Groups is one per group, each band carrying the group's name above the
+// same column labels, so a heading is never mistaken for a row.
+function collection(v, folded, ctx) {
+  if (!v.rows.length) return `<div class="dg-empty">No matching records.${v.filter||v.signal ?
     button('clear','','Clear filters','dg-tool') : button('palette','','Search everything','dg-tool')}</div>`;
-  if (v.layout==='table') return `<div class="dg-table-shell">
-    <div class="dg-table-head"><span></span><span class="dg-column">ID</span><span>Record</span><span class="dg-column">Context</span><span class="dg-column">Status</span><span>Signal</span><span>Value</span></div>
-    ${v.rows.map(r=>row(r,v)).join('')}</div>`;
-  return v.ledger.slice(1).map(({key,label,count})=>{
-    if (v.signal && key!==v.signal) return '';
+  // The id column is as wide as the longest id. Every other column shares the
+  // rest in proportion to what it holds, the same in the header and every row.
+  const width = Math.round((Math.min(26,Math.max(2,...v.rows.map(r=>String(r.id).length)))+1)*8.8);
+  const size = c => Math.min(32,Math.max(4,String(c.label).length,...v.rows.map(r=>{
+    const f = cell(r,c.key);
+    return f ? fieldText(f,ctx.now).length+(f.type==='participant'?3:0) : 0;
+  })));
+  // Only the columns that fit are drawn, the last listed going first. The first
+  // column keeps at least sixteen characters and is the only one ever cut short.
+  let columns = v.columns.map(c=>({...c,width:size(c)}));
+  const cost = cs => cs.reduce((n,c,i)=>n+18+(i?c.width:Math.min(c.width,16))*8.2,0);
+  while (columns.length>1 && cost(columns)>ctx.room-67-width) columns = columns.slice(0,-1);
+  ctx = {...ctx, columns};
+  const labels = `<div class="dg-row dg-cols" aria-hidden="true"><span class="dg-stem"></span><span class="dg-id">ID</span>${cells(ctx.columns,c=>esc(c.label))}</div>`;
+  const table = (rows, head='', shut=false) => `<section class="dg-table${head?' dg-group':''}${shut?' is-shut':''}"><div class="dg-band">${head}${shut?'':labels}</div>
+    <div class="dg-group-rows" ${shut?'hidden':''}>${rows.map(r=>row(r,v,ctx)).join('')}</div></section>`;
+  const body = v.layout==='table' ? table(v.rows) : v.groups.map(({key,label,rows})=>{
     const shut = folded.has(key);
-    return `<section class="dg-slab">${button('fold',key,mini(key)+esc(label)+
-      `<span class="dg-slab-count">${count}</span><span class="dg-slab-spacer"></span><span aria-hidden="true">${shut?'›':'⌄'}</span>`,
-      'dg-slab-head',`aria-expanded="${!shut}"`)}
-      <div class="dg-slab-rows" ${shut?'hidden':''}>${v.rows.filter(r=>r.signal===key).map(r=>row(r,v)).join('')}</div></section>`;
+    // A state or a status is set like one; any other value keeps its own spelling.
+    return table(rows,button('fold',key,`<span>${esc(['signal','status'].includes(v.groupBy)?say(label):label)}</span><span class="dg-group-count">${rows.length}</span>`+
+      `<span class="dg-slab-spacer"></span><span aria-hidden="true">${shut?'›':'⌄'}</span>`,'dg-group-head',`aria-expanded="${!shut}"`),shut);
   }).join('');
-}
-function block(b) {
-  if (!b) return '';
-  const rows = b.rows || [];
-  const trace = b.type==='trace';
-  const total = trace ? rows.reduce((s,[,v])=>s+Number(v),0) : 0;
-  let offset = 0;
-  return `<section class="dg-evidence"><h3>${esc(b.title)}</h3>
-    ${b.text?`<p>${esc(b.text)}</p>`:''}
-    ${rows.map(([key,value])=>{
-      if (b.type==='links') return button('link',key,'<span>'+esc(value)+'</span> ↗','dg-link');
-      let bar = '';
-      if (trace && total > 0 && Number(value)>=0) {
-        bar = `<span class="dg-span"><i style="margin-left:${100*offset/total}%;width:${100*Number(value)/total}%"></i></span>`;
-        offset += Number(value);
-      }
-      return `<div class="dg-pair"><span>${esc(key)}</span>${bar}<span>${esc(value)}</span></div>`;
-    }).join('')}</section>`;
-}
-function inspector(v, expanded) {
-  const {header,identity:r,facts,gate,sections} = composeRecord(v.record);
-  const i = v.rows.indexOf(v.record);
-  return `<div data-slot="header"><span class="dg-detail-id">${esc(header.id)}</span>
-    <div class="dg-stepper">${button('previous','','‹','dg-stepper-btn',hint('Previous record')+(i?'':' disabled'))}
-      <span class="dg-stepper-count">${formatStepper(i,v.rows.length)}</span>
-      ${button('next','','›','dg-stepper-btn',hint('Next record')+(i===v.rows.length-1?' disabled':''))}</div>
-    ${button('expand','',expanded?'Split':'Expand','dg-tool dg-expand')}
-    ${button('close','','×','dg-tool dg-tool-close',hint('Close explorer'))}</div>
-    <div class="dg-inspector-scroll"><div class="dg-inspector-inner">
-      <div data-slot="identity" data-state="${r.signal}">${stem}<div>
-        <span class="dg-kicker">${STATE_META[r.signal].label}${r.status && r.status!==r.signal?' · '+esc(r.status):''}</span>
-        <h2 tabindex="-1" class="dg-detail-title">${esc(r.title)}</h2>
-        <p class="dg-detail-sub">${esc(r.subtitle)}</p></div></div>
-      ${facts.length?`<dl data-slot="facts">${facts.map(([k,val])=>`<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>`:''}
-      <div data-slot="gate">${block(gate.lead)}
-        <div class="dg-btn-row">${gate.actions.map((a,n)=>button('invoke',a.id,esc(a.label),
-          'dg-btn'+(n?'':' is-primary'),`data-version="${header.version}" data-target="${esc(header.id)}"`)).join('')}</div>
-      </div><div data-slot="sections">${sections.map(block).join('')}</div>
-    </div></div>`;
+  return `<div class="dg-list" data-layout="${v.layout}" style="--dg-idw:${width}px">${body}</div>`;
 }
 
-export async function mountWorkbench(root, api, {name='Workspace',storagePrefix='dg', shortcuts=true, lensIcons={}}={}) {
+// A section is a title and a bounded list of rows, and there is one row: a
+// label, an optional track, a value. Every kind of evidence arrives as these
+// rows from the shared client, so nothing an application adds can change how a
+// record is built.
+function line(x, ctx) {
+  if (x.record) {
+    const r = ctx.resolve(x.record);
+    return button('link',x.record,`${r?mini(r.signal):''}<span class="dg-id">${esc(x.record)}</span><span class="dg-name">${esc(r?titled(r):x.label)}</span>`,'dg-section-row',r?'':'disabled');
+  }
+  if ('by' in x) return `<div class="dg-section-row"><span class="dg-cell-key">${who(x)}</span>
+    <span class="dg-cell-mid">${esc(x.text)}</span><span class="dg-cell-value">${esc(formatAge(x.at,ctx.now))}</span></div>`;
+  if (x.label==null) return `<div class="dg-section-row is-text"><span>${esc(x.text)}</span>${x.detail?`<span class="dg-cell-key">${esc(x.detail)}</span>`:''}</div>`;
+  const t = x.track;
+  return `<div class="dg-section-row${x.strong?' is-strong':''}"><span class="dg-cell-key">${esc(x.label)}</span>${t?
+    `<span class="dg-track"><i style="left:${t.from}%;width:${Math.max(0,t.to-t.from)}%"></i>${t.next==null?'':
+      `<b style="left:${Math.min(t.to,t.next)}%;width:${Math.abs(t.next-t.to)}%"></b>`}</span>`:''}<span class="dg-cell-value">${x.field?show(x.field,ctx):esc(x.value)}</span></div>`;
+}
+// A chat is a conversation with a participant: only what was said, in order,
+// the reader's own turns on the right, the newest at the bottom above the field
+// that adds to it. A turn may name the record it is about. What happened to a
+// record through the API is that record's Activity, and is never mixed in here.
+const lines = text => Math.min(6,Math.max(1,String(text).split('\n').length));
+const compose = ({say:t,with:p,about,draft,pending}) => `<div class="dg-compose"><textarea name="text" rows="${lines(draft)}" aria-label="${esc(t.label)}"
+  placeholder="${esc('Write to '+p.id+(about?' about '+about:''))}"${pending?' disabled':''}>${esc(draft)}</textarea>${
+  button('say',p.id,'Send','dg-btn'+(pending?' is-pending':''),pending?' disabled':'')}</div>`;
+function chat(p, ctx) {
+  let last, topic;
+  const turns = (p.chat || []).map(x=>{
+    const mine = x.by!==p.id, head = last!==x.by || topic!==x.about;
+    last = x.by; topic = x.about;
+    return `<div class="dg-turn ${mine?'is-mine':'is-theirs'}">${head?`<div class="dg-turn-who">${mine?'':person(x.by,x.kind==='agent')}<span>${esc(formatAge(x.at,ctx.now))}</span>${
+      x.about?button('link',x.about,esc(x.about),'dg-id',ctx.resolve(x.about)?'':'disabled'):''}</div>`:''}<div class="dg-turn-text">${esc(x.text)}</div></div>`;
+  }).join('');
+  return `<section class="dg-chat" data-slot="chat" aria-label="${esc('Chat with '+p.id)}">${
+    ctx.header?`<div class="dg-chat-head">${mini(p.state)}<span class="dg-id">${esc(p.id)}</span><span class="dg-cell-key">${esc(p.note || '')}</span></div>`:''}
+    <div class="dg-chat-log" role="log">${turns || '<p class="dg-chat-empty">Nothing said yet.</p>'}</div>${ctx.say?compose({...ctx,with:p}):''}</section>`;
+}
+const section = (s,ctx) => `<section class="dg-section" data-type="${esc(s.type)}">${
+  s.title?`<h3 class="dg-section-title">${esc(s.title)}</h3>`:''}<div class="dg-section-body">${s.rows.map(x=>line(x,ctx)).join('')}</div></section>`;
+// Every button is one shape. What differs is emphasis, and it is the
+// operation's, never a choice: the first offered is filled, one that asks for
+// input ends in an ellipsis, a destructive one turns red once it is armed.
+// One primary, up to two beside it, the rest behind More.
+const face = a => esc(a.label)+(a.input?.length?'…':'');
+function offers(gate, header, menu, pending) {
+  const act = (a,cls) => button('invoke',a.id,face(a),(cls||'')+(a.tone==='danger'?' is-destructive':'')+(pending===a.id?' is-pending':''),
+    `data-version="${header.version}" data-target="${esc(header.id)}"${pending?' disabled':''}${pending===a.id?' aria-busy="true"':''}`);
+  const [first,...rest] = gate.actions, long = gate.actions.slice(0,3).reduce((n,a)=>n+a.label.length,0)>32;
+  const beside = rest.length>2 || long ? 1 : 2, more = rest.slice(beside);
+  const reasons = new Map();
+  for (const a of gate.unavailable) reasons.set(a.unavailable,[...(reasons.get(a.unavailable) || []),a.label]);
+  return [...reasons].map(([reason,labels])=>`<p class="dg-withheld">${esc(say(reason))}: ${esc(labels.join(', '))}</p>`).join('')+
+    (first?`<div class="dg-btn-row">${act(first,'dg-btn is-primary')}${rest.slice(0,beside).map(a=>act(a,'dg-btn')).join('')}
+    ${more.length?`<div class="dg-more-wrap">${button('menu','','More','dg-btn',`aria-expanded="${menu}"`)}
+      ${menu?`<div class="dg-more-menu">${more.map(a=>act(a,'')).join('')}</div>`:''}</div>`:''}</div>`:'');
+}
+// Confirmation and typed input, in the action bar. The record stays in view above.
+function form(armed) {
+  const p = armed.plan;
+  const field = f => {
+    const value = armed.values[f.name] ?? f.value ?? '';
+    if (f.type==='choice') return `<div class="dg-field"><label>${esc(f.label)}</label><div class="dg-choice" role="radiogroup" aria-label="${esc(f.label)}">${
+      f.options.map(o=>button('choose',o.value,`<span>${esc(o.label)}</span><small>${esc(o.hint)}</small>`,
+        'dg-choice-opt',`role="radio" data-name="${esc(f.name)}" aria-checked="${o.value===value}"`)).join('')}</div></div>`;
+    const common = `name="${esc(f.name)}" aria-label="${esc(f.label)}" placeholder="${esc(f.placeholder)}"`;
+    return `<div class="dg-field"><label>${esc(f.label)}</label>${f.type==='number'
+      ? `<input ${common} type="number" inputmode="decimal" min="${esc(f.min)}" max="${esc(f.max)}" value="${esc(value)}">`
+      : f.multiline ? `<textarea ${common} rows="2">${esc(value)}</textarea>`
+      : `<input ${common} type="text" autocomplete="off" value="${esc(value)}">`}</div>`;
+  };
+  return `<div class="dg-arm" role="group" aria-label="${esc(p.label)}"><strong>${armed.modal&&p.target?esc(p.target)+' ':''}${esc(p.label)}</strong>
+    ${p.confirm?`<p>${esc(p.confirm)}</p>`:''}${(p.input || []).map(field).join('')}
+    ${armed.error?`<p class="dg-arm-error" role="alert">${esc(armed.error)}</p>`:''}
+    <div class="dg-btn-row">${button('confirm','',esc(p.label),'dg-btn is-primary'+(p.tone==='danger'?' is-danger':''))}${button('cancel','','Cancel','dg-btn')}</div></div>`;
+}
+// The explorer shows a record, a chat with a participant, or both. The record
+// object is the same for every record of every kind: the row it is in any list,
+// what may be done, then sections of evidence. A chat keeps that head and takes
+// the rest of the pane; on its own, its head is the participant. Space left
+// over is always at the bottom.
+function inspector(v, ui, ctx) {
+  const rec = v.record ? composeRecord(v.record,ctx.blocks) : null, header = rec?.header;
+  const others = v.participants.filter(p=>!p.you), p = ui.chat ? ctx.people.get(ui.chat) : null;
+  const chatting = !!p;
+  ctx = {...ctx, header, say:v.say, about:header?.id, draft:ui.drafts[ui.chat] || '', pending:ui.pending==='say'};
+  if (p) ui.read[p.id] = (p.chat || []).length;
+  // The record's owner is who a chat from the record is with, when they are connected.
+  const owner = v.record?.owner && others.find(x=>x.id===v.record.owner);
+  const armed = ui.armed && !ui.armed.modal ? ui.armed : null;
+  const [first,...rest] = rec?.sections || [];
+  // Stepping goes through the rows while a record is open, and through who is connected while only a chat is.
+  const i = rec ? v.position : others.indexOf(p), n = rec ? v.rows.length : others.length, step = rec ? ['previous','next'] : ['earlier','later'];
+  // The bar, edge to edge with no gap. Leaving is on the left, nearest the list
+  // the hand came from. Stepping takes all the room between: its left half goes
+  // back, its right half forward. On the right, what is the same for anything
+  // open: who owns it (take it, give it to anyone connected, release it), a chat
+  // with that owner, and its id to copy.
+  return `<div data-slot="header">${button('close','',icon('close',14),'dg-tool dg-tool-close',hint('Close'))}
+    ${button('expand','',icon(ui.expanded?'collapse':'expand',14),'dg-tool dg-tool-close dg-expand',hint(ui.expanded?'Show the list':'Expand'))}
+    <div class="dg-stepper">${button(step[0],'','‹','dg-stepper-btn',hint('Previous')+(i>0?'':' disabled'))}
+      <span class="dg-stepper-count">${i<0?'—'+formatStepper(0,n).slice(2):formatStepper(i,n)}</span>
+      ${button(step[1],'','›','dg-stepper-btn',hint('Next')+(i===n-1?' disabled':''))}</div>
+    ${rec && (v.record.owner || Object.keys(rec.owning).length)?`<div class="dg-owner-wrap">${button('owner','',
+      (v.record.owner?person(v.record.owner,ctx.people.get(v.record.owner)?.kind==='agent'):'No owner')+'<span class="dg-caret" aria-hidden="true">⌄</span>',
+      'dg-tool dg-owner',hint('Owner')+` aria-haspopup="true" aria-expanded="${ui.owner}"`)}${ui.owner?`<div class="dg-popover dg-owning"><div class="dg-section-body">${
+        rec.owning.take?button('own','take','<span class="dg-name">Take</span>','dg-section-row'):''}${
+        (rec.owning.give?.input?.[0]?.options || []).map(o=>button('own','give',`${mini(o.state || 'idle')}<span class="dg-id">${esc(o.value)}</span>`,
+          'dg-section-row',`data-to="${esc(o.value)}" ${hint('Give to '+o.value)}`)).join('')}${
+        rec.owning.release?button('own','release','<span class="dg-name">Release</span>','dg-section-row'):''}</div></div>`:''}</div>`:''}
+    ${rec && owner?button('chat',owner.id,icon('message',14),'dg-tool dg-tool-close'+(ctx.unread(owner)?' has-unread':''),
+      hint('Chat with '+owner.id+(ctx.unread(owner)?', '+ctx.unread(owner)+' new':''))+' '+pressed(ui.chat===owner.id)):''}
+    ${button('copy',header?.id ?? p.id,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id'))}</div>
+    <div class="dg-inspector-scroll${chatting?' is-chat':''}"><div class="dg-inspector-inner"><div class="dg-detail-main">
+      ${rec?`<section data-slot="identity" class="dg-section-body dg-record">
+        <div class="dg-row" data-state="${rec.identity.signal}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(header.id)}</span>${
+          titled({id:header.id,title:rec.identity.title})?`<span class="dg-name">${esc(rec.identity.title)}</span>`:''}</h2></div>
+        ${ui.banner?`<div class="dg-section-row" role="status"><span class="dg-cell-key">${who(ui.banner)}</span><span class="dg-cell-mid">${esc(ui.banner.text)}</span></div>`:''}
+        ${ui.note?`<div class="dg-section-row is-text" role="status"><span class="dg-status">${esc(ui.note)}</span></div>`:''}
+        ${armed||rec.gate.actions.length||rec.gate.unavailable.length?`<div data-slot="gate" class="dg-section-row is-text dg-actions">${
+          armed?form(armed):offers(rec.gate,header,ui.menu,ui.pending)}</div>`:''}
+      </section>`:`<section data-slot="identity" class="dg-section-body dg-record">
+        <div class="dg-row" data-state="${p.state}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(p.id)}</span></h2></div>
+        ${p.note||p.on?`<div class="dg-section-row"><span class="dg-cell-mid">${esc(p.note || say(STATE_META[p.state].label))}</span>${
+          p.on?button('link',p.on,esc(p.on),'dg-id',ctx.resolve(p.on)?'':'disabled'):''}</div>`:''}
+        ${ui.note?`<div class="dg-section-row is-text" role="status"><span class="dg-status">${esc(ui.note)}</span></div>`:''}
+      </section>`}
+      ${first && (!chatting || ui.expanded)?section(first,ctx):''}${chatting && ui.expanded?rest.map(x=>section(x,ctx)).join(''):''}
+    </div>${chatting?`<div class="dg-detail-side">${chat(p,ctx)}</div>`
+      :`<div class="dg-detail-side" data-slot="sections">${rest.map(x=>section(x,ctx)).join('')}</div>`}</div></div>`;
+}
+
+export async function mountWorkbench(root, api, {name='Workspace',storagePrefix='dg', shortcuts=true, lensIcons={},
+  blocks:custom={}, stages={}}={}) {
   const $ = sel => root.querySelector(sel);
   const css = getComputedStyle(document.documentElement);
   const phases = (css.getPropertyValue('--dg-phases').trim() || 'dusk day bluehour').split(/\s+/);
@@ -97,64 +223,232 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     defaultPhase:css.getPropertyValue('--dg-default-phase').trim()||phases[0]});
   root.innerHTML = `<div class="dg-shell dg-client">
     <aside class="dg-rail"><div class="dg-rail-head">
-      ${button('phase','','<span class="dg-brand-mark"></span><span class="dg-brand-name">'+esc(name)+'</span>','dg-brand',hint('Cycle phase'))}
+      <div class="dg-brand"><span class="dg-brand-name">${esc(name)}</span><span class="dg-brand-initial" aria-hidden="true">${esc(String(name)[0])}</span></div>
     </div>
     ${button('palette','',icon('search')+'<span class="dg-nav-label">Search</span><kbd class="dg-rail-kbd">⌘K</kbd>','dg-rail-search',hint('Search everything'))}
     <nav class="dg-rail-nav" aria-label="Lenses"></nav>
-    <div class="dg-rail-foot">${button('density','',icon('density')+'<span class="dg-nav-label"></span>','dg-id-btn',hint('Toggle row density'))}</div>
+    <div class="dg-rail-foot">${button('account','','','dg-id-btn dg-who',hint('Identity and settings')+' aria-expanded="false"')}
+      <div class="dg-popover dg-account" hidden></div></div>
     </aside>
     <main class="dg-workspace">
-      <section class="dg-pane dg-main-pane" aria-label="Collection"><div class="dg-pane-scroll">
-        <header class="dg-header"></header>
-        <div class="dg-deck"><div class="dg-ledger" role="group" aria-label="Filter by signal"></div>
+      <section class="dg-pane dg-main-pane" aria-label="Collection">
+        <div class="dg-controls" role="toolbar" aria-label="Actions"><div class="dg-controls-agents"></div>
+          <div class="dg-controls-actions"></div><div class="dg-controls-status" role="status"></div></div>
+        <div class="dg-pane-scroll"><div class="dg-deck"><div class="dg-ledger" role="group" aria-label="Filter by signal"></div>
         <div class="dg-toolbar"><label class="dg-filter-wrap"><input class="dg-filter-input" aria-label="Filter current view" placeholder="Filter this view…" type="search" autocomplete="off"><kbd aria-hidden="true" class="dg-filter-kbd">/</kbd></label>
-        <div class="dg-segmented" role="group" aria-label="Layout"></div></div></div>
+        <div class="dg-layout"><div class="dg-segmented" role="group" aria-label="Layout"></div><div class="dg-popover dg-grouping" hidden></div></div></div></div>
         <div class="dg-records"></div>
       </div></section><aside class="dg-pane dg-inspector" aria-label="Record explorer" hidden></aside>
     </main>
-    <dialog class="dg-modal" aria-label="Search everything"></dialog>
-    <div role="status" class="dg-toast" hidden></div></div>`;
+    <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
+  // The name is set as wide as the search below it, whatever its length.
+  const fit = () => {
+    const brand = $('.dg-brand'), label = $('.dg-brand-name'), room = $('.dg-rail-search').clientWidth;
+    brand.style.removeProperty('--dg-fit');
+    // Width does not grow exactly with size, so measure again at the size just set.
+    for (let pass=0; pass<3 && room; pass++) {
+      const size = parseFloat(getComputedStyle(label).fontSize), wide = label.getBoundingClientRect().width;
+      if (!wide || Math.abs(wide-room)<1) break;
+      brand.style.setProperty('--dg-fit',(size*room/wide).toFixed(2)+'px');
+    }
+  };
+  fit();
+  document.fonts?.ready.then(fit);
+  // The list keeps the columns that fit its width, so it is drawn again when that changes.
+  let room = 0;
+  if (typeof ResizeObserver==='function') new ResizeObserver(()=>{
+    if (session && !drawing && $('.dg-records').clientWidth!==room) { previous = null; draw(session.client.read()); }
+  }).observe($('.dg-records'));
+  const readTokens = () => {
+    const s = getComputedStyle(document.documentElement);
+    const val = k => s.getPropertyValue(k).trim();
+    return {
+      phase, density,
+      canvas:val('--canvas'), surface:val('--surface'), surfaceSubtle:val('--surface-subtle'), surfaceRaised:val('--surface-raised'),
+      wellBg:val('--well-bg'), content:val('--content'), contentSec:val('--content-sec'), meta:val('--meta'),
+      strokeSubtle:val('--stroke-subtle'), stroke:val('--stroke'), strokeControl:val('--stroke-control'),
+      accent:val('--accent'), danger:val('--danger'), dangerSolid:val('--danger-solid'), dangerOnSolid:val('--danger-on-solid'),
+      warning:val('--warning'), success:val('--success'), info:val('--info'),
+      fontDisplay:val('--font-display'), fontUi:val('--font-ui'), fontMono:val('--font-mono')
+    };
+  };
   const folded = new Set();
-  let expanded = false, previous, results = [], plan, session, timer, sending = false;
-  function notice(message) {
-    const el = $('.dg-toast');
-    el.textContent = message;
-    el.hidden = false;
+  // Presentation only. Nothing here survives a reload or reaches the application.
+  const ui = {expanded:false, armed:null, menu:false, banner:null, note:null, pending:null, roster:false, account:false, grouping:false, owner:false, drafts:{}, chat:null, read:{}, follow:false, joining:false, link:'connected'};
+  let drawing = false, rafId = 0, queuedView = null, activeStage = null, stageEl = null;
+  const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
+  let previous, results = [], active = 0, session, timer, sending = false;
+  let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '';
+  let railKey = '', ledgerKey = '', actionsKey = '', listKey = '';
+  const clock = () => (base ?? synced)+Date.now()-synced;
+  // Coalesce rapid remote bursts to one DOM paint per animation frame (~16 ms),
+  // while keeping direct user interactions immediate (0 ms).
+  const scheduleDraw = v => {
+    queuedView = v;
+    if (rafId || typeof requestAnimationFrame !== 'function') {
+      if (typeof requestAnimationFrame !== 'function') draw(v);
+      return;
+    }
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      const next = queuedView;
+      queuedView = null;
+      if (next) draw(next);
+    });
+  };
+  const unmountStage = () => {
+    if (activeStage) {
+      try { activeStage.destroy?.(stageEl); } catch {}
+      activeStage = stageEl = null;
+    }
+  };
+  // What just happened is said on the control strip, beside the controls, with
+  // the record's new state. It opens the record. Nothing is tucked in a corner.
+  function notice(message, state, id, cmd='link') {
+    const el = $('.dg-controls-status');
     clearTimeout(timer);
-    timer = setTimeout(()=>el.hidden=true,4000);
+    // Where the strip is out of view (a record filling a narrow screen), the
+    // record card says it instead. A message is never shown where nobody is looking.
+    if (!$('.dg-controls').offsetWidth && session?.client.read().record) {
+      el.replaceChildren();
+      ui.note = message;
+      if (!drawing) draw(session.client.read());
+    } else el.innerHTML = id ? button(cmd,id,(state?mini(state):'')+`<span class="dg-id">${esc(id)}</span><span>${esc(message)}</span>`,'dg-status') : `<span class="dg-status">${esc(message)}</span>`;
+    timer = setTimeout(()=>{ el.replaceChildren(); if (ui.note) { ui.note=null; draw(session.client.read()); } },7000);
   }
   function draw(v) {
-    const active = document.activeElement;
-    const focus = root.contains(active) && active.closest('button');
-    const wasInside = $('.dg-inspector').contains(active);
+    if (rafId && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(rafId); rafId = 0; queuedView = null; }
+    drawing = true;
+    try { paintAll(v); } finally { drawing = false; }
+  }
+  function paintAll(v) {
+    const focused = document.activeElement;
+    const focus = root.contains(focused) && focused.closest('button');
+    // Someone writing a message keeps their place when the record repaints under them.
+    const writing = focused?.matches?.('.dg-compose textarea') ? [focused.selectionStart,focused.selectionEnd] : null;
+    const wasInside = $('.dg-inspector').contains(focused);
     const y = $('.dg-inspector-scroll')?.scrollTop || 0;
-    const left = previous?.selected && !v.record;
+    // A new revision: say who changed what, once, and never close what is being read.
+    const arrived = v.revision!==seen;
+    if (arrived) {
+      const moved = seen<0 ? [] : v.changes.filter(c=>!c.own), others = moved.filter(c=>c.text);
+      synced = Date.now(); base = v.now;
+      fresh = new Set(seen<0 ? [] : v.changes.filter(c=>c.type!=='removed').map(c=>c.id));
+      const here = others.find(c=>c.id===v.selected && c.type!=='said'), gone = v.changes.find(c=>c.type==='removed' && c.id===previous?.selected);
+      // What a participant said is told on the strip unless that chat is open; pressing it opens the chat.
+      const said = moved.find(c=>c.type==='said' && !c.mine && c.id!==ui.chat), joined = moved.find(c=>c.type==='joined');
+      if (here) ui.banner = here;
+      if (gone) notice(gone.id+' is no longer available');
+      else if (said && !sending) notice(said.text,said.signal,said.id,'chat');
+      else if (joined && !sending) notice('Connected',joined.signal,joined.id,'chat');
+      else if (!here && others[0] && others[0].type!=='said' && !sending) notice([others[0].text,'by '+others[0].by].filter(Boolean).join(', ')+
+        (others.length>1?', and '+(others.length-1)+' more':''),others[0].signal,others[0].id);
+      seen = v.revision;
+    } else if (previous?.rows!==v.rows) fresh = new Set();
+    if (ui.banner && ui.banner.id!==v.selected) ui.banner = null;
+    if (!v.record) ui.note = null;
+    const a = ui.armed?.plan;
+    if (a && a.target!==null) {
+      const r = session?.client.record(a.target);
+      if (!r || r.version!==a.version || (!ui.armed.modal && v.selected!==a.target)) {
+        if (ui.armed.modal) dialog.close();
+        ui.armed = null;
+        if (r && r.version!==a.version && !sending) notice(a.target+' changed. Review it again.');
+      }
+    }
     if (previous?.lens!==v.lens || previous?.search!==v.search) scroll.scrollTop=0;
-    if (!v.record) expanded=false;
-    const unfold = v.record && folded.delete(v.record.signal);
+    // A chat is with someone connected. It closes if they are gone.
+    const people = new Map(v.participants.map(p=>[p.id,p])), others = v.participants.filter(p=>!p.you);
+    if (ui.chat && !people.has(ui.chat)) ui.chat = null;
+    if (ui.chat) ui.read[ui.chat] = (people.get(ui.chat).chat || []).length;
+    if (!v.record) ui.menu = ui.owner = false;
+    if (!v.record && !ui.chat) ui.expanded = false;
+    // What a participant said that has not been read yet. Nothing is unread on arrival.
+    const unread = p => { if (ui.read[p.id]==null) ui.read[p.id] = (p.chat || []).length;
+      return Math.max(0,(p.chat || []).slice(ui.read[p.id]).filter(m=>m.by===p.id).length); };
+    const ctx = {now:clock(), fresh, blocks:custom, h, resolve:id=>session?.client.record(id), people, unread};
+    const unfold = v.record && !v.detached && folded.delete(groupKey(v.record,v.groupBy));
     const step = previous && previous.rows===v.rows && previous.layout===v.layout &&
-      previous.selected!==v.selected && !unfold && !folded.size;
-    $('.dg-rail-nav').innerHTML = v.lenses.map(({id,label,count},i)=>
-      (i===2?'<div class="dg-rail-sep"></div>':'')+button('lens',id,icon(i<2?id:lensIcons[id])+
-        `<span class="dg-nav-label">${esc(label)}</span><span class="dg-nav-count">${count}</span>`,
-        'dg-nav-item',hint(label+' · '+count)+(v.lens===id?' aria-current="page"':''))).join('');
-    $('.dg-id-btn .dg-nav-label').textContent = density==='compact'?'Compact':'Comfortable';
+      previous.selected!==v.selected && !unfold && !folded.size && !arrived;
+    const nextRailKey = JSON.stringify([v.lens, v.lenses.map(l=>[l.id,l.label,l.count])]);
+    if (nextRailKey !== railKey) {
+      railKey = nextRailKey;
+      $('.dg-rail-nav').innerHTML = v.lenses.map(({id,label,count},i)=>
+        (i===1?'<div class="dg-rail-sep"></div>':'')+button('lens',id,icon(i<1?id:lensIcons[id])+
+          `<span class="dg-nav-label">${esc(label)}</span><span class="dg-nav-count">${count}</span>`,
+          'dg-nav-item',hint(label+', '+count)+(v.lens===id?' aria-current="page"':''))).join('');
+    }
+    // Where you are is the rail's selection. A search is a place too.
+    const find = $('.dg-rail-search');
+    find.querySelector('.dg-nav-label').textContent = v.lens==='results' ? v.search || 'Results' : 'Search';
+    if (v.lens==='results') find.setAttribute('aria-current','page'); else find.removeAttribute('aria-current');
+    const me = $('.dg-who'), sheet = $('.dg-account');
+    me.hidden = !v.principal;
+    me.setAttribute('aria-expanded',String(ui.account));
+    if (v.principal) me.innerHTML = `<span class="dg-id-avatar" aria-hidden="true">${esc(String(v.principal.label)[0])}</span>
+      <span class="dg-id-meta"><span class="dg-id-name">${esc(v.principal.label)}</span></span>`;
+    // Identity and quick settings, where the hand already is.
+    sheet.hidden = !ui.account;
+    const choice = (cmd,options,current) => `<div class="dg-segmented" role="group">${options.map(o=>button(cmd,o,esc(say(o==='bluehour'?'blue hour':o)),'dg-seg-opt',pressed(o===current))).join('')}</div>`;
+    const keyRow = (k,label) => `<div class="dg-section-row"><span class="dg-cell-key">${esc(label)}</span><span class="dg-cell-value"><kbd>${esc(k)}</kbd></span></div>`;
+    sheet.innerHTML = ui.account ? `<div class="dg-section-body">
+        <div class="dg-section-row"><span class="dg-cell-key">${esc(say(v.principal?.kind || 'participant'))}</span><span class="dg-cell-value">${esc(v.principal?.label)}</span></div>
+        <div class="dg-section-row"><span class="dg-cell-key">Revision</span><span class="dg-cell-value">${v.revision}</span></div>
+        <div class="dg-section-row"><span class="dg-cell-key">Phase</span>${choice('phase',phases,phase)}</div>
+        <div class="dg-section-row"><span class="dg-cell-key">Density</span>${choice('density',['comfortable','compact'],density)}</div></div>
+      <h3 class="dg-section-title">Keys</h3><div class="dg-section-body">${[['⌘K','Search everything'],['/','Filter this view'],['J K','Step through records'],
+        ['A','Act on the record'],['M','Chat with the owner'],['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
     const workspace = $('.dg-workspace');
-    workspace.classList.toggle('has-detail',!!v.record);
-    workspace.classList.toggle('detail-expanded',expanded);
-    $('.dg-header').innerHTML = `<div><h1 class="dg-title">${esc(v.title)}</h1>
-      ${v.search ? button('palette','',esc(v.search)+'　⌘K','dg-query') : ''}</div>
-      <div class="dg-stats">${v.metrics.map(m=>button('metric',m.id,
-        `<span class="dg-stat-val">${esc(m.value)}</span><span class="dg-stat-lbl">${esc(m.label)}</span>`,
-        'dg-stat',pressed(v.metric===m.id))).join('')}</div>`;
-    $('.dg-ledger').innerHTML = v.ledger.map(({key,state,label,count,flex})=>button('signal',state,
-      `<span class="dg-ledger-left">${state?mini(state):''}<span class="dg-ledger-lbl">${label}</span></span><span class="dg-ledger-n">${count}</span>`,
-      'dg-ledger-cell'+(state?'':' is-all'),hint(label+' '+count)+' '+pressed(state===v.signal)+
-      (state?` data-state="${state}" style="--n:${flex}"`:''))).join('');
+    workspace.classList.toggle('has-detail',!!v.record || !!ui.chat);
+    workspace.classList.toggle('detail-expanded',ui.expanded);
+    // The control strip, the same on every lens: the agents, always first and
+    // always in the same place, then what this application lets you start, each
+    // with its key.
+    // Speaking and reporting are how participants work together, not buttons.
+    const visibleActions = v.actions.filter(x=>!x.unavailable && !x.thread && !x.presence);
+    const nextActionsKey = JSON.stringify(visibleActions.map(x=>[x.id,x.label,x.key,!!x.input?.length]));
+    if (nextActionsKey !== actionsKey) {
+      actionsKey = nextActionsKey;
+      $('.dg-controls-actions').innerHTML = visibleActions.map(x=>button('invoke',x.id,
+        face(x)+(x.key?`<kbd>${esc(x.key.toUpperCase())}</kbd>`:''),'dg-tool','data-target=""')).join('');
+    }
+    // Who is connected is always one press away: each a state mark (what they
+    // say they are doing) and an id. Pressing one opens a chat with them. What
+    // they said that is not yet read is counted beside them and marks the button.
+    // The last row says how anything else joins; nothing is registered first.
+    const news = others.reduce((n,p)=>n+unread(p),0);
+    const tally = {};
+    for (const p of others) tally[p.state] = (tally[p.state] || 0)+1;
+    $('.dg-controls-agents').innerHTML = others.length || v.connect ? button('roster','',icon('agents',20),'dg-tool dg-tool-icon'+(news?' has-unread':''),
+        hint(['Connected',...Object.entries(tally).map(([state,n])=>n+' '+v.signals[state].toLowerCase()),...(news?[news+' new']:[])].join(', '))+` aria-expanded="${ui.roster}"`)+
+      (ui.roster?`<div class="dg-popover dg-roster"><div class="dg-section-body">${others.map(p=>button('chat',p.id,
+        `${mini(p.state)}<span class="dg-id">${esc(p.id)}</span>${unread(p)?`<span class="dg-cell-value dg-unread">${unread(p)}</span>`:''}`,
+        'dg-section-row',hint('Chat with '+p.id+', '+v.signals[p.state].toLowerCase()+(unread(p)?', '+unread(p)+' new':'')))).join('')}${
+        v.connect?button('joining','',`<span class="dg-name">${esc(v.connect.title)}…</span>`,'dg-section-row dg-add',`aria-expanded="${ui.joining}"`)+
+          (ui.joining?`${v.connect.text?`<div class="dg-section-row is-text"><span class="dg-cell-key">${esc(v.connect.text)}</span></div>`:''}${
+            (v.connect.rows || []).map(([label,value])=>button('copy',value,`<span class="dg-cell-key">${esc(label)}</span><span class="dg-cell-value">${esc(value)}</span>`,
+              'dg-section-row',hint('Copy '+label))).join('')}`:''):''}</div></div>`:'') : '';
+    const nextLedgerKey = JSON.stringify([v.signal, v.ledger]);
+    if (nextLedgerKey !== ledgerKey) {
+      ledgerKey = nextLedgerKey;
+      $('.dg-ledger').innerHTML = v.ledger.map(({key,state,label,count,flex})=>button('signal',state,
+        `<span class="dg-ledger-left">${state?mini(state):''}<span class="dg-ledger-lbl">${esc(label)}</span></span><span class="dg-ledger-n">${count}</span>`,
+        'dg-ledger-cell'+(state?'':' is-all'),hint(label+' '+count)+' '+pressed(state===v.signal)+
+        (state?` data-state="${state}" style="--n:${flex}"`:''))).join('');
+    }
     if (filter.value!==v.filter) filter.value=v.filter;
-    $('.dg-segmented').innerHTML = ['groups','table'].map(l=>button(l,'',l==='groups'?'Groups':'Table','dg-seg-opt',pressed(l===v.layout))).join('');
-    if (step) {
+    const stage = stages[v.lens];
+    // Groups, pressed again, asks what to group by: the five states or any column but the title.
+    if (stage || v.layout!=='groups') ui.grouping = false;
+    $('.dg-layout').hidden = !!stage;
+    $('.dg-toolbar .dg-segmented').innerHTML = button('groups','',`Groups<span class="dg-caret" aria-hidden="true">⌄</span>`,'dg-seg-opt',
+      pressed(v.layout==='groups')+` aria-haspopup="true" aria-expanded="${ui.grouping}"`)+button('table','','Table','dg-seg-opt',pressed(v.layout==='table'));
+    const menu = $('.dg-grouping');
+    menu.hidden = !ui.grouping;
+    menu.innerHTML = ui.grouping ? `<h3 class="dg-section-title">Group by</h3><div class="dg-choice" role="radiogroup" aria-label="Group by">${
+      v.grouping.map(g=>button('group',g.key,`<span>${esc(g.label)}</span>`,'dg-choice-opt',`role="radio" aria-checked="${g.key===v.groupBy}"`)).join('')}</div>` : '';
+    if (step && !stage) {
       for (const el of $('.dg-records').querySelectorAll('[data-cmd="inspect"]')) {
         const selected = el.dataset.value===v.selected;
         if (selected || el.classList.contains('is-selected')) {
@@ -162,77 +456,211 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
           el.setAttribute('aria-expanded', String(selected));
         }
       }
-    } else $('.dg-records').innerHTML = collection(v,folded);
+    } else if (stage && typeof stage === 'object' && typeof stage.mount === 'function') {
+      const list = $('.dg-records');
+      room = list.clientWidth;
+      listKey = '';
+      if (activeStage !== stage) {
+        unmountStage();
+        list.innerHTML = '<div class="dg-stage"></div>';
+        stageEl = list.firstElementChild;
+        activeStage = stage;
+        stage.mount(stageEl, v, h);
+      } else {
+        stage.update?.(stageEl, v, h);
+      }
+    } else {
+      unmountStage();
+      const list = $('.dg-records');
+      room = list.clientWidth;
+      const nextListKey = stage ? '' : JSON.stringify([v.lens, v.layout, v.groupBy, v.selected, v.columns, [...folded], room,
+        [...fresh], Math.floor(ctx.now/60000), others.map(p=>[p.id,p.kind]), v.rows.map(r=>[r.id,r.version,r.signal,r.status,r.owner,r.title,r.since,r.facts])]);
+      if (!nextListKey || nextListKey !== listKey) {
+        listKey = nextListKey;
+        list.innerHTML = stage ? `<div class="dg-stage">${stage(v,h)}</div>` : collection(v,folded,{...ctx,room});
+      }
+    }
     const detail = $('.dg-inspector');
-    detail.hidden = !v.record;
-    detail.innerHTML = v.record ? inspector(v,expanded) : '';
-    if (v.record && v.selected===previous?.selected) $('.dg-inspector-scroll').scrollTop=y;
-    if (active.matches('.dg-detail-title') && wasInside && v.record) {
+    const showing = v.record || people.get(ui.chat);
+    detail.hidden = !showing;
+    // Repaint the explorer only when what it shows changed, so a live refresh
+    // elsewhere never disturbs typing, focus or scroll here.
+    const paint = showing ? JSON.stringify([v.record,people.get(ui.chat),others,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
+      ui.armed && !ui.armed.modal && [ui.armed.plan.id,ui.armed.error,ui.armed.picked],ui.armed?0:Math.floor(ctx.now/60000)]) : '';
+    if (paint!==painted) {
+      // A chat stays at its newest turn unless the reader has scrolled back.
+      const was = $('.dg-chat-log'), stuck = ui.follow || !was || was.scrollHeight-was.scrollTop-was.clientHeight<32, at = was?.scrollTop;
+      detail.innerHTML = showing ? inspector(v,ui,ctx) : '';
+      painted = paint;
+      const log = $('.dg-chat-log');
+      if (log) log.scrollTop = stuck ? log.scrollHeight : at;
+      ui.follow = false;
+      if (v.record && v.selected===previous?.selected) $('.dg-inspector-scroll').scrollTop=y;
+    }
+    const pen = writing && showing && $('.dg-compose textarea');
+    if (pen && document.activeElement!==pen) { pen.focus({preventScroll:true}); pen.setSelectionRange(...writing); }
+    if (focused?.matches?.('.dg-detail-title') && wasInside && showing) {
       $('.dg-detail-title').focus({preventScroll:true});
     } else if (focus && !focus.isConnected) {
       const replacement = [...root.querySelectorAll('button')].find(b =>
         b.dataset.cmd===focus.dataset.cmd && b.dataset.value===focus.dataset.value && !b.disabled &&
         b.dataset.target===focus.dataset.target && b.dataset.version===focus.dataset.version);
-      (replacement || (v.record && wasInside ? $('.dg-detail-title') : filter)).focus({preventScroll:true});
+      (replacement || (showing && wasInside ? $('.dg-detail-title') : filter)).focus({preventScroll:true});
     }
-    if (left && previous.revision!==v.revision) {
-      notice(previous.selected+' left this view');
-      if (wasInside) filter.focus({preventScroll:true});
-    }
+    if (previous?.selected && !v.record && arrived && wasInside) filter.focus({preventScroll:true});
     previous = v;
   }
-  session = await connect(api,draw,e=>notice(e.message));
+  session = await connect(api,scheduleDraw,e=>notice(e.message),state=>{
+    ui.link = state;
+    if (state === 'reconnecting') notice('Reconnecting…','blocked');
+    else if (state === 'offline') notice('Offline','error');
+    else if (state === 'connected') $('.dg-controls-status')?.replaceChildren();
+  });
   const client = session.client;
+  // The first paint ran before the connection existed; names resolve from here on.
+  previous = undefined;
+  draw(client.read());
+  const tick = setInterval(()=>scheduleDraw(client.read()),30000);
+
+  // Search keeps the caret in the field. Arrows move a highlight, Enter opens it.
+  function mark(next) {
+    const items = [...dialog.querySelectorAll('.dg-palette-item')];
+    active = Math.max(0,Math.min(items.length-1,next));
+    items.forEach((el,i)=>el.setAttribute('aria-selected',String(i===active)));
+    items[active]?.scrollIntoView({block:'nearest'});
+  }
   function list(limit=40) {
     const q = $('.dg-palette-input').value;
     if (limit===40) results = client.search(q);
     $('.dg-palette-list').innerHTML =
-      button('results',q,'Search all records'+(q?' for “'+esc(q)+'”':'')+' ↵','dg-palette-item')+
-      results.slice(0,limit).map((x,i)=>button('pick',i,`<span>${esc(x.label)}</span><small>${esc(x.type)} · ${esc(x.target||x.id)}</small>`,'dg-palette-item')).join('')+
-      (results.length>limit?button('more',limit,'Show more · '+(results.length-limit)+' remaining','dg-palette-item'):'');
-    if (limit>40) $('.dg-palette-list [data-cmd="pick"][data-value="'+(limit-40)+'"]').focus();
-    else $('.dg-palette-list').scrollTop=0;
+      button('results',q,'<span>Search all records'+(q?' for “'+esc(q)+'”':'')+'</span><small>↵</small>','dg-palette-item')+
+      results.slice(0,limit).map((x,i)=>button('pick',i,x.type==='action' && x.target
+        ? `<span class="dg-palette-main">↳ ${esc(x.label)}</span><small>Action</small>`
+        : `<span class="dg-palette-main">${x.signal?mini(x.signal):''}${['record','participant'].includes(x.type)?`<span class="dg-id">${esc(x.id)}</span>`:''}${esc(x.type==='record'?titled({id:x.id,title:x.label}):x.label)}</span><small>${esc(x.type==='record'?'':x.type==='participant'?'Chat':say(x.type))}</small>`,
+        'dg-palette-item'+(x.type==='action' && x.target?' is-action':''))).join('')+
+      (results.length>limit?button('more',limit,'Show '+(results.length-limit)+' more','dg-palette-item'):'');
+    mark(limit>40 ? limit-39 : 0);
   }
   function palette() {
     if (dialog.open) return;
     dialog.setAttribute('aria-label','Search everything');
     dialog.innerHTML = `<div class="dg-palette"><div class="dg-palette-top">
-      <input class="dg-palette-input" placeholder="Search records, agents, actions, lenses…" aria-label="Global search" autocomplete="off">
-      ${button('cancel','','×','dg-tool dg-tool-close',hint('Cancel'))}</div><div class="dg-palette-list"></div></div>`;
+      <input class="dg-palette-input" placeholder="Search records, people, actions, lenses…" aria-label="Global search" autocomplete="off">
+      ${button('cancel','','×','dg-tool dg-tool-close',hint('Cancel'))}</div><div class="dg-palette-list"></div>
+      <div class="dg-palette-foot" aria-hidden="true"><span>↑↓ move</span><span>↵ open</span><span>esc close</span></div></div>`;
     $('.dg-palette-input').value = client.read().search;
     list();
+    mark(0);
     dialog.showModal();
     $('.dg-palette-input').select();
   }
-  async function run(a, confirmed=false) {
+  function show() {
+    if (ui.armed?.modal) dialog.innerHTML = `<div class="dg-confirm${ui.armed.plan.tone==='danger'?' is-danger':''}">${form(ui.armed)}</div>`;
+    else draw(client.read());
+    const scope = ui.armed?.modal ? dialog : $('.dg-inspector');
+    (scope.querySelector('.dg-arm [aria-checked=true]') || scope.querySelector('.dg-arm :is(.dg-choice-opt,textarea,input)') ||
+      scope.querySelector('.dg-arm [data-cmd=confirm]'))?.focus({preventScroll:true});
+  }
+  async function send(a, options) {
     if (sending) return;
-    if (a.confirm && !confirmed) {
-      plan = a;
-      dialog.setAttribute('aria-label','Confirm action');
-      dialog.innerHTML = `<div class="dg-confirm"><strong>${esc(a.label)} · ${esc(a.target)}</strong>
-      <p>${esc(a.confirm)}</p><div class="dg-btn-row">${button('cancel','','Cancel','dg-btn')}${button('confirm','',esc(a.label),'dg-btn is-primary')}</div></div>`;
-      dialog.showModal();
-      return;
-    }
     sending=true;
+    ui.pending = a.thread ? 'say' : a.target===null ? null : a.id;
+    draw(client.read());
     try {
-      await session.invoke(a,confirmed);
-      notice(a.label+' · '+a.target);
+      const before = client.read().selected;
+      if (a.thread) ui.follow = true;
+      await session.invoke(a,options);
+      // What a workspace action made is the record its notice names and opens.
+      const made = a.target===null && client.read().selected!==before ? client.read().selected : null, id = a.target ?? made;
+      if (a.thread) delete ui.drafts[options?.input?.to ?? ui.chat]; else notice(a.label,client.record(id)?.signal,id);
     } catch (e) { notice(e.message); }
-    finally { sending=false; }
+    finally {
+      sending=false;
+      ui.pending=null;
+      // Saying something is not acting on the record: a decision being confirmed stays armed.
+      if (!a.thread) {
+        if (ui.armed?.modal) dialog.close();
+        ui.armed=null;
+      }
+      draw(client.read());
+      if (a.thread && !dialog.open) $('.dg-compose textarea')?.focus({preventScroll:true});
+    }
+  }
+  function run(a) {
+    if (!a.confirm && !a.input?.length) return send(a);
+    const values = {};
+    for (const f of a.input || []) if (f.type==='choice' && f.options.length===1) values[f.name]=f.options[0].value;
+    ui.armed = {plan:a, values, error:'', picked:JSON.stringify(values), modal:a.target===null || a.target!==client.read().selected};
+    ui.menu = false;
+    if (ui.armed.modal) {
+      dialog.setAttribute('aria-label',a.label);
+      if (!dialog.open) dialog.showModal();
+    }
+    show();
   }
   function dispatch(cmd,value, data={}) {
     const v = client.read();
     switch(cmd) {
       case 'palette': return palette();
       case 'more': return list(Number(value)+40);
-      case 'cancel': return dialog.close();
-      case 'confirm': dialog.close(); return run(plan,true);
-      case 'invoke': return run(client.prepare(value,data.target ?? v.selected,data.version==null?undefined:Number(data.version)));
+      case 'menu': ui.menu=!ui.menu; return draw(v);
+      case 'roster': ui.roster=!ui.roster; ui.account=ui.grouping=false; return draw(v);
+      case 'account': ui.account=!ui.account; ui.roster=ui.grouping=false; return draw(v);
+      // Groups selects the layout; pressed again it asks what to group by.
+      case 'groups': if (v.layout!=='groups') break; ui.grouping=!ui.grouping; ui.roster=ui.account=false; return draw(v);
+      case 'group': ui.grouping=false; folded.clear(); break;
+      // A chat is with a participant. Pressing the same one again shuts it; `open` only ever opens.
+      case 'chat': {
+        ui.roster = ui.joining = false;
+        ui.chat = data.open || ui.chat!==value ? value : null;
+        ui.follow = true;
+        draw(v);
+        return ui.chat ? $('.dg-compose textarea')?.focus({preventScroll:true}) : $('.dg-detail-title')?.focus({preventScroll:true});
+      }
+      // Through who is connected, while only a chat is open.
+      case 'earlier': case 'later': {
+        const all = v.participants.filter(p=>!p.you), to = all[all.findIndex(p=>p.id===ui.chat)+(cmd==='later'?1:-1)];
+        return to ? dispatch('chat',to.id,{open:true}) : undefined;
+      }
+      case 'joining': ui.joining = !ui.joining; return draw(v);
+      // Who is on the record: the menu at the owner, and what it offers.
+      case 'owner': ui.owner = !ui.owner; ui.menu = false; return draw(v);
+      case 'own': {
+        const a = v.record && composeRecord(v.record,custom).owning[value];
+        ui.owner = false;
+        return a ? send(client.prepare(a.id,v.selected),value==='give'?{input:{to:data.to}}:false) : draw(v);
+      }
+      case 'copy': {
+        const done = ok => notice(ok ? 'Copied' : 'Copying is not available here',undefined,ok ? value : undefined,'copy');
+        return navigator.clipboard?.writeText ? navigator.clipboard.writeText(value).then(()=>done(true),()=>done(false)) : done(false);
+      }
+      case 'say': {
+        const text = (ui.drafts[ui.chat] || '').trim();
+        if (!v.say || !ui.chat || !text) return $('.dg-compose textarea')?.focus();
+        return send(client.prepare(v.say.id,null),{input:{to:ui.chat,text,...(v.selected?{about:v.selected}:{})}});
+      }
+      // Leaving the explorer leaves whatever it shows.
+      case 'close': ui.chat = null; break;
+      case 'choose':
+        ui.armed.values[data.name]=value; ui.armed.error=''; ui.armed.picked=JSON.stringify(ui.armed.values);
+        return show();
+      case 'cancel': {
+        const was = ui.armed;
+        ui.armed = null;
+        if (dialog.open) dialog.close();
+        if (was && !was.modal) { draw(v); $('[data-slot=gate] [data-cmd=invoke][data-value="'+CSS.escape(was.plan.id)+'"]')?.focus(); }
+        return;
+      }
+      case 'confirm': {
+        const {plan,values} = ui.armed;
+        try { checkInput(plan,values); }
+        catch (e) { ui.armed.error=e.message; return show(); }
+        return send(plan,{confirmed:true,input:values});
+      }
+      case 'invoke': if (ui.roster) { ui.roster=false; draw(v); } return run(data.target==='' ? client.prepare(value,null)
+        : client.prepare(value,data.target ?? v.selected,data.version==null?undefined:Number(data.version)));
       case 'results': dialog.close(); cmd='search'; break;
-      case 'link':
-        if (!client.search('').some(x=>x.type==='record' && x.id===value)) return notice('Record no longer available');
-        client.dispatch('search',''); cmd='inspect'; break;
+      case 'link': cmd='inspect'; break;
       case 'pick': {
         const item=results[Number(value)], q=$('.dg-palette-input').value;
         dialog.close();
@@ -242,6 +670,8 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
           return dispatch(item.id);
         }
         if (item.type==='lens') return dispatch('lens',item.id);
+        if (item.type==='participant') return dispatch('chat',item.id,{open:true});
+        if (item.target===null) return run(client.prepare(item.id,null));
         const id=item.target || item.id;
         const a=item.target && client.prepare(item.id,id,item.version);
         client.dispatch('search',q);
@@ -250,19 +680,20 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         if (a) return run(a);
         return;
       }
-      case 'phase': phase=setPhase(phases[(phases.indexOf(phase)+1)%phases.length],{storagePrefix}); return;
-      case 'density': density=setDensity(density==='compact'?'comfortable':'compact',{storagePrefix}); return draw(v);
-      case 'expand': expanded=!expanded; return draw(v);
+      case 'phase': phase=setPhase(phases.includes(value)?value:phases[(phases.indexOf(phase)+1)%phases.length],{storagePrefix}); return draw(v);
+      case 'density': density=setDensity(value || (density==='compact'?'comfortable':'compact'),{storagePrefix}); return draw(v);
+      case 'expand': ui.expanded=!ui.expanded; return draw(v);
       case 'fold':
-        if (v.record?.signal===value) client.dispatch('close');
+        if (v.record && !v.detached && groupKey(v.record,v.groupBy)===value) client.dispatch('close');
         if (folded.has(value)) folded.delete(value); else folded.add(value);
         return draw(client.read());
       case 'signal': if (v.signal===value) value=null; break;
-      case 'metric': if (v.metric===value) value=null; break;
     }
-    if (['search','lens','filter','signal','metric','clear'].includes(cmd)) folded.clear();
+    if (['search','lens','filter','signal','clear'].includes(cmd)) folded.clear();
+    if (['inspect','next','previous','close','lens','search'].includes(cmd)) { ui.menu=ui.roster=ui.account=ui.grouping=ui.owner=false; if (ui.armed && !ui.armed.modal) ui.armed=null; }
     const next=client.dispatch(cmd,value);
     draw(next);
+    if (cmd==='group') $('[data-cmd=groups]')?.focus();
     if (cmd==='close') {
       const row=[...root.querySelectorAll('[data-cmd="inspect"]')].find(el=>el.dataset.value===v.selected);
       (row||filter).focus();
@@ -277,6 +708,11 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   const on = (el,type,handler)=>el.addEventListener(type,handler,{signal:events.signal});
   on(root,'click',e=>{
     const el=e.target.closest('button[data-cmd]');
+    if (ui.menu && !e.target.closest('.dg-more-wrap')) { ui.menu=false; if (!el) draw(client.read()); }
+    if (ui.roster && !e.target.closest('.dg-controls-agents')) { ui.roster=ui.joining=false; if (!el) draw(client.read()); }
+    if (ui.account && !e.target.closest('.dg-rail-foot')) { ui.account=false; if (!el) draw(client.read()); }
+    if (ui.grouping && !e.target.closest('.dg-layout')) { ui.grouping=false; if (!el) draw(client.read()); }
+    if (ui.owner && !e.target.closest('.dg-owner-wrap')) { ui.owner=false; if (!el) draw(client.read()); }
     if (el) {
       try { dispatch(el.dataset.cmd,el.dataset.value,el.dataset); }
       catch (error) { notice(error.message); }
@@ -285,42 +721,73 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   on(root,'input',e=>{
     if (e.target===filter) dispatch('filter',filter.value);
     if (e.target.matches('.dg-palette-input')) list();
+    if (ui.armed && e.target.closest('.dg-arm') && e.target.name) ui.armed.values[e.target.name]=e.target.value;
+    if (e.target.closest('.dg-compose')) { ui.drafts[ui.chat]=e.target.value; e.target.rows=lines(e.target.value); }
   });
+  // The event is queued. A form opened since then belongs to a newer dialog.
+  on(dialog,'close',()=>{ if (!dialog.open && ui.armed?.modal) ui.armed=null; });
   on(window,'keydown',e=>{
     if (e.isComposing || e.defaultPrevented) return;
+    const field = e.target.closest?.('.dg-arm');
+    // In a thread, Enter sends and Shift+Enter breaks the line. Escape leaves the field, not the record.
+    if (e.target.closest?.('.dg-compose')) {
+      if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); return dispatch('say'); }
+      if (e.key==='Escape') { e.preventDefault(); return $('.dg-detail-title')?.focus({preventScroll:true}); }
+    }
+    if (field) {
+      if (e.key==='Enter' && !e.shiftKey && e.target.matches('input,textarea')) { e.preventDefault(); return dispatch('confirm'); }
+      if (e.key.startsWith('Arrow') && e.target.matches('.dg-choice-opt')) {
+        e.preventDefault();
+        const options=[...e.target.parentElement.children];
+        const to=options[(options.indexOf(e.target)+(/Up|Left/.test(e.key)?-1:1)+options.length)%options.length];
+        return dispatch('choose',to.dataset.value,to.dataset);
+      }
+    }
     if (dialog.open) {
       if (e.key==='Tab') {
-        const stops=[...dialog.querySelectorAll('input, button:not(:disabled)')];
+        const stops=[...dialog.querySelectorAll('input, textarea, button:not(:disabled)')];
         if (e.shiftKey && e.target===stops[0]) {e.preventDefault();stops.at(-1).focus();}
         else if (!e.shiftKey && e.target===stops.at(-1)) {e.preventDefault();stops[0].focus();}
       }
-      if (e.key==='Enter' && e.target.matches('.dg-palette-input')) {e.preventDefault(); dispatch('results',e.target.value);}
-      if (['ArrowUp','ArrowDown'].includes(e.key) && $('.dg-palette-list')) {
-        e.preventDefault();
-        const items=[...dialog.querySelectorAll('input,.dg-palette-item')];
-        items[Math.max(0,Math.min(items.length-1,items.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)))].focus();
-      }
+      if (!$('.dg-palette-list')) return;
+      if (e.key==='Enter' && e.target.matches('.dg-palette-input')) {e.preventDefault(); dialog.querySelectorAll('.dg-palette-item')[active]?.click();}
+      if (['ArrowUp','ArrowDown'].includes(e.key)) {e.preventDefault(); mark(active+(e.key==='ArrowUp'?-1:1));}
       return;
     }
     if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k') {e.preventDefault();return palette();}
     if (e.key==='Escape') {
       e.preventDefault();
       const v=client.read();
-      if (expanded) dispatch('expand');
+      if (ui.menu) dispatch('menu');
+      else if (ui.roster) dispatch('roster');
+      else if (ui.account) dispatch('account');
+      else if (ui.grouping) dispatch('groups');
+      else if (ui.owner) dispatch('owner');
+      else if (ui.chat) dispatch('chat',ui.chat);
+      else if (ui.armed) dispatch('cancel');
+      else if (ui.expanded) dispatch('expand');
       else if (v.selected) dispatch('close');
       else if (v.filter) dispatch('filter','');
       else dispatch('clear');
       return;
     }
-    if (!shortcuts || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
-    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next']]).get(e.key);
+    if (!shortcuts || field || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
+    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next'],['a','act'],['m','compose']]).get(e.key);
+    // A core action's own key, the one shown on its button.
+    const core = !cmd && client.read().actions.find(x=>x.key===e.key && !x.unavailable);
+    if (core) { e.preventDefault(); return run(client.prepare(core.id,null)); }
     if (cmd) {
       e.preventDefault();
       if (cmd==='focus') {
         if (!filter.offsetWidth) dispatch('close');
         filter.focus();
-      } else dispatch(cmd);
+      // The key reaches the primary action. Invoking it stays a second, visible step.
+      } else if (cmd==='act') $('[data-slot=gate] [data-cmd=invoke]')?.focus();
+      // `m` talks to whoever owns the open record; with nobody to talk to yet, it asks who.
+      else if (cmd==='compose') { const to = $('[data-slot=header] [data-cmd=chat]')?.dataset.value ?? client.read().participants.find(p=>p.id===ui.chat)?.id;
+        if (to) dispatch('chat',to,{open:true}); else dispatch('roster'); }
+      else dispatch(cmd);
     }
   });
-  return {client,dispatch,refresh:session.refresh,destroy(){events.abort();clearTimeout(timer);session.close();root.replaceChildren();}};
+  return {client,dispatch,refresh:session.refresh,destroy(){unmountStage();if(rafId)cancelAnimationFrame(rafId);events.abort();clearTimeout(timer);clearInterval(tick);session.close();root.replaceChildren();}};
 }

@@ -2,66 +2,34 @@
    decide how much chrome and metadata each row can afford. */
 .dg-client {height:100dvh}
 .dg-client svg {flex:none}
-.dg-client .dg-title {font-weight:550;overflow-wrap:anywhere}
 .dg-client .dg-main-pane {container-type:inline-size}
-.dg-client .dg-header {align-items:center;gap:10px}
-.dg-client .dg-stats {gap:12px}
-.dg-client .dg-stat {padding:4px 8px;margin:0;border:0;border-radius:var(--radius-control)}
-.dg-client .dg-stat:hover,.dg-client .dg-stat[aria-pressed=true] {background:var(--surface-raised)}
-.dg-client .dg-stat[aria-pressed=true] {box-shadow:inset 0 -2px var(--accent)}
-.dg-client .dg-stat-val {font-size:21px}
 .dg-client .dg-rail-search {gap:10px}
 .dg-client .dg-id-btn {color:var(--content-sec);font-size:13px}
 .dg-client .dg-nav-count,.dg-client .dg-ledger-n {color:var(--content-sec)}
 .dg-client .dg-nav-item {flex-shrink:0}
-.dg-client .dg-row {grid-template-columns:10px minmax(0,1fr) auto;gap:2px 12px}
-.dg-client .dg-row > .dg-stem,.dg-client .dg-row .dg-row-main {grid-row:1/3}
-.dg-client .dg-row .dg-row-main {grid-column:2}
-.dg-client .dg-row .dg-row-val {grid-row:1;grid-column:3}
-.dg-client .dg-row .dg-row-meta {grid-column:3;grid-row:2;justify-self:end}
-.dg-client .dg-row-title {white-space:normal;line-height:1.32;overflow-wrap:anywhere}
-.dg-client .dg-row-val {text-align:right;overflow-wrap:anywhere;max-width:12em}
-.dg-client .dg-table-shell {--dg-tcols:10px minmax(0,1fr) 84px minmax(65px,16%)}
-.dg-client .dg-table-head span:last-child {text-align:right}
 .dg-client .is-selected {background:var(--surface-raised);box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
 .dg-client button:focus-visible {outline:2px solid var(--content);outline-offset:-3px}
 .dg-client .dg-detail-title:focus {outline:0}
 .dg-client .dg-inspector {overflow-wrap:anywhere}
-.dg-client .dg-inspector [data-slot=gate] {margin:20px 0}
-.dg-client .dg-btn.is-primary {flex:1}
+.dg-client .dg-btn {white-space:nowrap}
+.dg-client .dg-gate .dg-btn:not(.is-primary) {padding-inline:14px}
+.dg-client .dg-btn.is-primary {flex:1 0 auto}
 .dg-client .dg-empty .dg-tool {margin:10px}
-.dg-query,.dg-kicker,.dg-client small {font-size:12.5px;color:var(--content-sec);overflow-wrap:anywhere}
-.dg-query {margin-top:8px;text-decoration:underline;text-underline-offset:3px}
-.dg-evidence {margin:21px 0}
-.dg-evidence h3 {font-size:14px;margin:0 0 9px;font-weight:600}
-.dg-evidence p {color:var(--content-sec);font-size:13.5px;margin:0 0 12px;line-height:1.52}
-.dg-pair,.dg-link {display:flex;align-items:baseline;justify-content:space-between;gap:14px;font-size:13px;padding:6px 0;color:var(--content-sec)}
-.dg-pair span:last-child {color:var(--content);text-align:right}
-.dg-pair:last-child:not(:first-of-type) {border-top:1px solid var(--stroke-subtle);margin-top:4px;padding-top:10px}
-.dg-link {width:100%;text-decoration:underline;text-underline-offset:3px}
-.dg-span {height:6px;flex:1;background:var(--surface-raised);border-radius:3px;align-self:center}
-.dg-span i {display:block;height:100%;background:var(--info);border-radius:3px}
+.dg-client small {font-size:12.5px;color:var(--content-sec);overflow-wrap:anywhere}
 .dg-modal {padding:0;border:0;background:transparent;color:var(--content);margin:12vh auto auto;width:min(560px,94vw);max-width:none;overflow:visible}
 .dg-modal:not([open]) {display:none}
 .dg-modal::backdrop {background:var(--scrim)}
 .dg-modal .dg-palette-list button {flex-shrink:0;overflow-wrap:anywhere}
 .dg-modal small {text-align:right}
 .dg-modal .dg-confirm {margin:auto;overflow-wrap:anywhere}
-.dg-client .dg-toast {max-width:90vw;overflow-wrap:anywhere}
 @container (min-width:565px) {
   .dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] .dg-ledger-lbl {display:inline}
-  .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:85px;padding:0 7px}
+  .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:max-content;padding:0 7px}
 }
 @container (max-width:650px) {
-  .dg-client .dg-title {font-size:32px}
   html[data-density] .dg-client .dg-pane-scroll {padding:20px 16px}
-  .dg-client .dg-row {column-gap:8px;padding-inline:8px}
-  .dg-client .dg-row-val {max-width:8em}
 }
 @container (max-width:564px) {
-  .dg-client .dg-table-shell {--dg-tcols:8px minmax(0,1fr) 67px}
-  .dg-client .dg-table-row,.dg-client .dg-table-head {gap:6px;padding-inline:7px}
-  .dg-client .dg-table-row .dg-row-val,.dg-client .dg-table-head span:last-child {display:none}
   .dg-client .dg-ledger-cell[data-state] .dg-ledger-lbl {display:none}
   .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:40px;padding:0 6px}
   .dg-client .dg-ledger-cell.is-all {min-width:50px;flex-basis:55px;padding:0 6px}
@@ -75,40 +43,259 @@
   .dg-client .dg-rail-search {padding:0 10px;width:auto}
   .dg-client .dg-rail-nav {width:0}
   .dg-client .dg-inspector-scroll {padding:18px}
-  .dg-client .dg-inspector [data-slot=facts] {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 
-.dg-client .dg-table-row .dg-row-val {justify-self:end}
-.dg-client .dg-table-row .dg-row-meta {color:var(--content-sec)}
 .dg-client .dg-ledger-cell[aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--stroke-control)}
 .dg-client .dg-ledger-cell[data-state]::after {opacity:1}
 .dg-client .dg-ledger-cell[data-state] {background:var(--surface-subtle)}
 .dg-client .dg-ledger-cell[data-state]:hover {background:var(--surface-raised)}
-.dg-client .dg-slab-head {font-weight:550}
 .dg-client .dg-nav-item {font-size:13.5px}
-.dg-client .dg-brand {letter-spacing:-.03em}
-.dg-client .dg-stat[aria-pressed=true] .dg-stat-lbl {color:var(--content)}
 .dg-client .dg-ledger:has(:nth-child(3):last-child) .dg-ledger-cell .dg-ledger-lbl {display:inline}
-.dg-client .dg-agent-ref {margin-left:8px}
 .dg-client .dg-filter-input:focus-visible {outline:2px solid var(--stroke-control)}
-@container(max-width:500px) {
-  .dg-client .dg-agent-ref {display:none}
-  .dg-client .dg-row-val {max-width:6em}
-}
 @container (max-width:340px) {
   .dg-client .dg-ledger {gap:2px;padding-inline:2px}
   .dg-client .dg-ledger-cell.is-all {min-width:48px;flex-basis:48px}
   .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:39px;padding-inline:4px;gap:2px}
-  .dg-client .dg-title {font-size:28px}
-}
-.dg-client .dg-column {display:none;color:var(--content-sec);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@container (min-width:850px) {
-  .dg-client .dg-table-shell {--dg-tcols:10px 86px minmax(0,1.6fr) minmax(0,1fr) 90px 72px minmax(78px,12%)}
-  .dg-client .dg-column {display:block}
-  .dg-client .dg-table-row .dg-row-sub {display:none}
-  .dg-client .dg-table-row .dg-row-title {white-space:nowrap}
 }
 .dg-client .dg-rail {background:none}
 .dg-client {background:radial-gradient(ellipse 34% 50% at 0 0,var(--accent-wash),transparent),var(--canvas)}
-.dg-client .dg-workspace.has-detail .dg-stat {align-items:flex-end}
+
+/* The record object: a bar, the record, sections, an action bar. It is built
+   from the main panel's own row and section, in one font and two text colours,
+   and the record's stem is the only place its state is marked. */
+.dg-client .dg-stepper {background:var(--surface-subtle);box-shadow:none}
+.dg-client .dg-stepper-count {font-family:var(--font-ui);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.dg-client .dg-inspector-scroll {padding:14px 14px 18px}
+.dg-client .dg-inspector [data-slot=identity] {display:flex;flex-direction:column;gap:0}
+.dg-record .dg-row {cursor:default;padding:14px 14px 13px 12px;background:none;transform:none;box-shadow:none}
+.dg-client .dg-detail-title:focus {outline:0}
+.dg-client .dg-section {margin-top:16px}
+.dg-client .dg-section-title {margin:0 0 7px 12px;font-size:var(--dg-t-sub);font-weight:600;color:var(--content)}
+.dg-client .dg-section-row {width:100%;gap:14px;align-items:baseline;font-size:13px;line-height:1.45;color:var(--content);text-align:left}
+.dg-client button.dg-section-row:hover {background:var(--hover)}
+.dg-client .dg-section-row.is-text {display:flex;flex-direction:column;align-items:stretch;gap:2px;line-height:1.5}
+.dg-cell-key {flex:none;max-width:46%;color:var(--content-sec)}
+.dg-section-row.is-text .dg-cell-key {max-width:none}
+.dg-cell-mid {flex:1;min-width:0}
+.dg-cell-value {margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.dg-section-row.is-strong .dg-cell-value {font-weight:600}
+.dg-section-row .dg-stem-mini {align-self:center}
+.dg-section-row .dg-stem-mini + .dg-cell-key {flex:1;max-width:none;color:var(--content)}
+.dg-track {position:relative;flex:1;align-self:center;min-width:40px;height:5px;border-radius:3px;background:var(--surface-raised)}
+.dg-track i,.dg-track b {position:absolute;top:0;bottom:0;border-radius:3px}
+.dg-track i {background:var(--content-sec)}
+.dg-track b {background:repeating-linear-gradient(90deg,var(--content) 0 3px,transparent 3px 6px)}
+/* The action bar. Every button is one shape; emphasis says the rest. The first
+   offered is filled, a destructive one is red once armed. */
+.dg-actions .dg-btn-row {margin:0}
+.dg-client .dg-btn.is-destructive:not(.is-primary),.dg-client .dg-more-menu .is-destructive {color:var(--danger)}
+.dg-withheld {margin:0 0 11px;font-size:12.5px;line-height:1.45;color:var(--content-sec)}
+.dg-client .dg-slab-head.is-selected {background:var(--surface-raised);box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
+.dg-slab-note {font-family:var(--font-ui);font-size:12px;font-weight:400;color:var(--meta)}
+.dg-client .dg-agent-ref {display:inline-flex;align-items:center;gap:5px;vertical-align:-2px}
+/* Confirmation and typed input, in place. */
+.dg-arm {display:flex;flex-direction:column;gap:10px}
+.dg-arm:first-child,.dg-confirm .dg-arm {margin:0;padding:0;border:0}
+.dg-modal .dg-confirm:not(.is-danger) {background-image:none}
+.dg-arm strong {font-size:14px;font-weight:600}
+.dg-arm p {margin:0;font-size:13.5px;line-height:1.5;color:var(--content-sec)}
+.dg-arm .dg-arm-error {padding-left:10px;box-shadow:inset 2px 0 var(--danger);color:var(--content)}
+.dg-arm .dg-btn-row {margin-top:4px}
+.dg-arm textarea,.dg-arm input {width:100%;font-family:inherit;resize:vertical}
+.dg-choice {display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:13px;background:var(--well-bg);box-shadow:var(--well-inset)}
+.dg-choice-opt {display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;font-size:13px;color:var(--content);text-align:left}
+.dg-choice-opt small {margin-left:auto;font-size:12px;color:var(--meta)}
+.dg-choice-opt:hover {background:var(--surface-subtle)}
+.dg-choice-opt[aria-checked=true] {background:var(--surface-raised);box-shadow:var(--shadow-chip),inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-workspace.detail-expanded .dg-inspector-inner {max-width:1060px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 48px;align-items:start}
+.dg-client .dg-workspace.detail-expanded .dg-detail-side > .dg-section:first-child {margin-top:0}
+@media(max-width:1180px) {
+  .dg-client .dg-workspace.detail-expanded .dg-inspector-inner {display:block;max-width:740px}
+  .dg-client .dg-workspace.detail-expanded .dg-detail-side > .dg-section:first-child {margin-top:16px}
+}
+/* Who is here, and what another participant just changed. */
+@keyframes dg-fresh {from {background-color:var(--accent-wash)} to {background-color:transparent}}
+.dg-client .is-fresh {animation:dg-fresh 2.6s ease-out}
+.dg-palette-main {display:flex;align-items:center;gap:9px;min-width:0;text-align:left}
+.dg-palette-item.is-action {padding-left:30px}
+.dg-palette-item[aria-selected=true] {box-shadow:inset 0 0 0 1px var(--stroke-control)}
+.dg-palette-foot {display:flex;justify-content:flex-end;gap:16px;padding:9px 18px;border-top:1px solid var(--stroke-subtle);font-size:11.5px;color:var(--meta)}
+/* The control strip: one bounded band, a tone off the panel, the same on every
+   lens. The agents first, always in the same place; then what this application
+   lets you start, each with its key; then what just happened. There is no page
+   title; the rail's selection says where you are. */
+.dg-controls {position:relative;z-index:6;flex:none;display:flex;align-items:center;gap:8px;min-height:60px;padding:12px 14px;background:var(--well-bg);box-shadow:var(--well-inset),inset 0 -1px 0 var(--stroke-subtle)}
+.dg-controls-actions,.dg-controls-agents {display:flex;align-items:center;gap:8px;flex:none}
+.dg-controls-status {flex:1;min-width:0;display:flex;justify-content:flex-start;padding-left:6px}
+.dg-controls .dg-tool {height:36px;padding:0 14px;gap:8px;font-size:13px;color:var(--content);background:var(--surface-raised);box-shadow:var(--shadow-chip)}
+.dg-controls kbd,.dg-account kbd {padding:1px 6px;border-radius:5px;background:var(--surface-subtle);font-family:var(--font-ui);font-size:11px;font-weight:500;color:var(--content-sec)}
+.dg-record .dg-status {padding:0;animation:none}
+.dg-status {display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border-radius:var(--radius-control);font-size:13px;color:var(--content);animation:dg-fresh 2.6s ease-out}
+.dg-status span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.dg-status:hover {background:var(--surface-raised)}
+.dg-client .dg-popover {position:absolute;z-index:40;padding:8px;width:min(340px,calc(100vw - 28px))}
+.dg-controls .dg-roster {left:0;top:calc(100% + 8px)}
+.dg-controls-agents {position:relative}
+.dg-client .dg-rail-foot {position:relative}
+.dg-account {left:0;bottom:calc(100% + 8px)}
+.dg-account .dg-section-title {margin:12px 0 7px 12px}
+.dg-account .dg-segmented {margin-left:auto}
+.dg-client .dg-who {width:100%;text-align:left}
+/* Where you are: the rail's selected item, raised like a selected record. */
+.dg-client .dg-nav-item[aria-current=page],.dg-client .dg-rail-search[aria-current=page] {background:var(--surface-raised);color:var(--content);font-weight:600;box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-nav-item[aria-current=page] .dg-nav-count {color:var(--content)}
+/* The explorer's bar, edge to edge with no gap. Leaving on the left, nearest the
+   list; what acts on any record (chat, copy its id) on the right; stepping
+   takes all the room between, its left half going back and its right forward. */
+.dg-client .dg-inspector [data-slot=header] .dg-stepper {flex:1;min-width:0;height:28px;padding:0;gap:0}
+.dg-client .dg-inspector [data-slot=header] .dg-stepper-btn {flex:1;min-width:0;width:auto;height:28px;padding:0 8px}
+.dg-client .dg-inspector [data-slot=header] .dg-stepper-btn:first-child {justify-content:flex-start}
+.dg-client .dg-inspector [data-slot=header] .dg-stepper-btn:last-child {justify-content:flex-end}
+.dg-client .dg-stepper-count {flex:none;padding:0 4px;white-space:nowrap}
+.dg-client .dg-inspector [data-slot=header] {padding:10px 12px 0;gap:6px}
+.dg-client .dg-inspector [data-slot=header]::after {display:none}
+.dg-client .dg-inspector-scroll {padding-top:10px}
+/* What may be done is the record's last row, always in the same place. A press
+   shows on the button itself while the kernel answers. */
+.dg-client .dg-inspector [data-slot=gate] {margin:0}
+.dg-client .dg-section-row.dg-actions {gap:0;padding-top:12px;padding-bottom:12px}
+.dg-actions .dg-btn-row {margin:0}
+.dg-client .dg-more-menu {left:auto;right:0}
+@keyframes dg-wait {from {background-position:0 0} to {background-position:28px 0}}
+.dg-client .dg-btn.is-pending {background-image:repeating-linear-gradient(115deg,transparent 0 7px,var(--hover) 7px 14px);background-size:28px 100%;animation:dg-wait .7s linear infinite}
+.dg-client .dg-btn:disabled:not(.is-pending) {opacity:.5}
+@media(max-width:860px) {
+  /* What happened still shows on a narrow screen: on its own line, when there is something to say. */
+  .dg-controls {flex-wrap:wrap}
+  .dg-controls-status {order:3;flex-basis:100%;justify-content:flex-start}
+  .dg-controls-status:empty {display:none}
+}
+/* A table: a band that names every column, then one line per record. Table is
+   one of them; Groups is one per group, its band carrying the group's name
+   above the same labels. The id comes first and keeps its width; every other
+   column shares the rest in proportion to what it holds, the same in the band
+   and in every row. Nothing is stacked. */
+.dg-list {display:flex;flex-direction:column;gap:14px}
+.dg-table {border-radius:var(--radius-slab);background:var(--surface-subtle);box-shadow:inset 0 1px 0 var(--ceramic-sheen);padding:0 6px 6px}
+.dg-table.is-shut {padding-bottom:0}
+/* The band stays at the top of the scroll area while its own rows pass under
+   it. It is rounded like the table; the square behind it is the pane's own
+   colour, so no row shows through the corners while it is stuck. */
+.dg-band {position:sticky;top:0;z-index:3;margin:0 -6px 4px;background:var(--surface)}
+.dg-band::before {content:'';position:absolute;inset:0;z-index:-1;border-radius:var(--radius-slab) var(--radius-slab) 0 0;background:var(--well-bg);box-shadow:inset 0 -1px 0 var(--stroke-subtle)}
+.dg-table.is-shut .dg-band {margin-bottom:0}
+.dg-table.is-shut .dg-band::before {border-radius:var(--radius-slab);box-shadow:none}
+html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
+.dg-client .dg-deck {padding-top:28px}
+@container (max-width:650px) {.dg-client .dg-deck {padding-top:20px}}
+@media (max-width:860px) {.dg-client .dg-deck {padding-top:18px}}
+.dg-client .dg-row {display:flex;align-items:center;gap:18px}
+.dg-row > .dg-id {flex:none;width:var(--dg-idw,10ch)}
+.dg-id {font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--content)}
+.dg-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--content)}
+.dg-cell {flex:var(--w,8) 0 calc(var(--w,8) * 8.2px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--content-sec);text-align:left}
+/* The column after the id is the one read next, so it is set like the id's own
+   text, and it is the one that gives way when the pane is tight. */
+.dg-row > .dg-cell[data-rank="1"] {flex-shrink:1}
+.dg-row:not(.dg-cols) > .dg-cell[data-rank="1"] {font-size:14px;color:var(--content)}
+/* The labels. A bespoke stage that is a table puts its own header row, with
+   `.dg-cols`, inside a `.dg-band` and gets the same. */
+.dg-client .dg-cols {cursor:default;transform:none;background:none;box-shadow:none}
+.dg-client .dg-cols::after {display:none}
+.dg-client .dg-cols > span {font-size:var(--dg-t-label);font-weight:500;color:var(--content-sec)}
+.dg-client .dg-row.dg-cols {padding:12px calc(var(--dg-row-px) + 6px) 11px 18px}
+/* A group's name heads its own table, above the labels, from the id column on. */
+.dg-group-head {display:flex;align-items:center;gap:8px;width:100%;padding:13px calc(var(--dg-row-px) + 6px) 12px 46px;border-radius:var(--radius-slab);font-size:var(--dg-t-sub);font-weight:600;color:var(--content);text-align:left}
+.dg-group-head + .dg-cols.dg-row {padding-top:0}
+.dg-group-count {font-weight:500;font-variant-numeric:tabular-nums;color:var(--meta)}
+.dg-group-rows {display:flex;flex-direction:column}
+.dg-group-rows[hidden] {display:none}
+.dg-client .dg-agent-ref {display:inline-flex;align-items:center;gap:5px;vertical-align:-2px}
+/* The head of a record: its id, then its title. Nothing else. */
+.dg-record .dg-row > .dg-detail-title {flex:1;min-width:0}
+.dg-client .dg-detail-title {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0;font-family:var(--font-display);font-size:var(--dg-t-title);font-weight:500;line-height:1.3;letter-spacing:0}
+.dg-detail-title .dg-name {white-space:normal;overflow:visible;font-weight:400}
+.dg-section-row .dg-id {flex:none}
+.dg-section-row .dg-stem-mini ~ .dg-name {flex:1}
+.dg-status .dg-id,.dg-palette-main .dg-id {margin-right:2px}
+/* A lone wall is as tall as its one-line row allows and never makes the row taller. */
+.dg-client .dg-row > .dg-stem::before {min-height:0}
+.dg-client .dg-row[data-state="error"] > .dg-stem::before,.dg-client .dg-row[data-state="blocked"] > .dg-stem::before {height:calc(100% + 10px);margin-block:-5px}
+.dg-client .dg-row[data-state="blocked"]:has(+ .dg-row[data-state="blocked"]) > .dg-stem::before,.dg-client .dg-row[data-state="error"]:has(+ .dg-row[data-state="error"]) > .dg-stem::before,
+.dg-client .dg-row[data-state="blocked"] + .dg-row[data-state="blocked"] > .dg-stem::before,.dg-client .dg-row[data-state="error"] + .dg-row[data-state="error"] > .dg-stem::before {height:auto;margin-block:0}
+/* One scale, largest to smallest: the application, a record's title, a
+   heading (a group in the list, a section in a record), a label (a column, a
+   field). Body text is the grammar's 14px. */
+.dg-client {--dg-t-app:112px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
+/* The application's name is the head of the rail, as wide as the search below
+   it. It is sized to that width, up to a limit for a very short name, and is never
+   smaller than a record's title. */
+.dg-client .dg-rail-head {min-height:0;padding:4px 0 14px}
+.dg-client .dg-brand {display:block;width:100%;padding:0;border-radius:0;background:none}
+.dg-client .dg-brand-name {display:inline-block;overflow:visible;font-size:clamp(20px,var(--dg-fit,32px),var(--dg-t-app));line-height:1;letter-spacing:-.04em}
+.dg-brand-initial {display:none;font-family:var(--font-display);font-size:24px;font-weight:500;line-height:40px;text-align:center}
+@media (min-width:861px) and (max-width:1060px) {.dg-client .dg-brand-name {display:none} .dg-client .dg-brand-initial {display:block}}
+@media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;padding:0 6px} .dg-client .dg-brand-name {font-size:20px}}
+/* The agents: one square button holding the agent symbol, first in the strip. */
+.dg-controls .dg-tool-icon {width:36px;padding:0}
+.dg-client .dg-id-avatar,.dg-client .dg-stepper,.dg-client .dg-stepper-btn {border-radius:var(--radius-control)}
+/* Groups, pressed again, asks what to group by. */
+.dg-layout {position:relative;display:flex}
+.dg-client .dg-grouping {right:0;top:calc(100% + 8px);width:220px}
+.dg-grouping .dg-section-title {margin:4px 0 8px 8px}
+.dg-caret {margin-left:6px;font-size:11px;color:var(--meta)}
+/* A chat is a conversation with a participant, apart from any record's
+   activity. With a record open, its head and actions stay and the chat takes
+   the rest of the pane; on its own, its head is the participant. Newest at the
+   bottom, the field pinned beneath. Expanded, the record is on the left and the chat beside it. */
+.dg-client .dg-inspector-scroll.is-chat {display:flex;flex-direction:column;overflow:hidden}
+.dg-client .dg-workspace .dg-inspector-scroll.is-chat .dg-inspector-inner {flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:12px}
+.is-chat .dg-detail-main {flex:none;min-height:0}
+.is-chat .dg-detail-side {flex:1;min-height:0;display:flex;flex-direction:column}
+@media (min-width:1181px) {
+  .dg-client .dg-workspace.detail-expanded .dg-inspector-scroll.is-chat .dg-inspector-inner {display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0 48px;align-items:stretch}
+  .dg-workspace.detail-expanded .is-chat .dg-detail-main {overflow-y:auto}
+}
+.dg-chat {flex:1;min-height:0;display:flex;flex-direction:column;border-radius:var(--dg-radius-panel);background:var(--surface-subtle);box-shadow:inset 0 1px 0 var(--ceramic-sheen)}
+.dg-chat-log {flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:14px 14px 10px}
+.dg-chat-log > :first-child {margin-top:auto}
+/* A turn. The reader's own are on the right; everyone else's on the left, named. */
+.dg-turn {display:flex;flex-direction:column;gap:4px;max-width:86%}
+.dg-turn.is-theirs {align-self:flex-start;align-items:flex-start}
+.dg-turn.is-mine {align-self:flex-end;align-items:flex-end}
+.dg-turn-who {display:flex;align-items:center;gap:8px;padding:8px 4px 0;font-size:12px;color:var(--meta)}
+.dg-turn-text {padding:8px 12px;border-radius:var(--radius-row);font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--content)}
+.dg-turn.is-theirs .dg-turn-text {background:var(--well-bg);box-shadow:var(--well-inset)}
+.dg-turn.is-mine .dg-turn-text {background:var(--surface-raised);box-shadow:var(--shadow-chip)}
+.dg-chat-empty {margin:auto;font-size:13px;color:var(--meta)}
+.dg-compose {flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px;box-shadow:inset 0 1px 0 var(--stroke-subtle)}
+.dg-compose textarea {flex:1;min-width:0;padding:8px 11px;border:0;border-radius:var(--radius-control);background:var(--well-bg);box-shadow:var(--well-inset);color:var(--content);font:inherit;line-height:1.45;resize:none}
+.dg-compose textarea::placeholder {color:var(--meta)}
+.dg-compose textarea:focus-visible {outline:2px solid var(--stroke-control)}
+/* The chat's button is pressed while it shows, and marked when something was said meanwhile. */
+.dg-client .dg-tool[data-cmd=chat][aria-pressed=true] {background:var(--surface-raised);color:var(--content);box-shadow:var(--shadow-chip),inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-tool.has-unread {position:relative;color:var(--content)}
+.dg-tool.has-unread::after {content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+/* Attaching an agent is the last row of the agents. */
+.dg-client .dg-add .dg-name {color:var(--content-sec)}
+.dg-client .dg-add:hover .dg-name {color:var(--content)}
+/* The agents: a state mark and an id each. Pressing one opens a chat with it. */
+.dg-client .dg-controls .dg-roster {width:max-content;min-width:200px;max-width:min(340px,calc(100vw - 28px))}
+.dg-unread {min-width:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--surface);font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
+.dg-client .dg-roster .dg-section-row {justify-content:flex-start}
+.dg-roster .dg-unread {margin-left:auto}
+/* Who the chat is with, when a record heads the pane. */
+.dg-chat-head {flex:none;display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:13px;box-shadow:inset 0 -1px 0 var(--stroke-subtle)}
+.dg-chat-head .dg-cell-key {max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The record a turn is about, beside who said it. Pressing it opens the record. */
+.dg-turn-who button.dg-id {padding:0 6px;border-radius:6px;background:var(--surface-raised);font-size:11.5px;line-height:18px;color:var(--content-sec)}
+.dg-turn-who button.dg-id:hover {color:var(--content)}
+/* How anything joins: rows to copy. */
+.dg-client .dg-roster .dg-section-row.is-text {padding-top:4px}
+.dg-roster .dg-cell-value {font-variant-numeric:normal;overflow-wrap:anywhere}
+/* Who owns what is open, in the bar: the owner, and a menu to take it, give it to anyone connected, or release it. */
+.dg-owner-wrap {position:relative;flex:none;display:flex}
+.dg-client .dg-owner {height:28px;padding:0 10px;gap:0;font-size:13px;color:var(--content)}
+.dg-client .dg-owning {right:0;top:calc(100% + 8px);width:max-content;min-width:180px;max-width:min(300px,calc(100vw - 28px))}
+.dg-client .dg-owning .dg-section-row {justify-content:flex-start}

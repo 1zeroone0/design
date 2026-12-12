@@ -76,6 +76,9 @@ export function auditFile(filePath, rootDir = process.cwd()) {
   let inStyleBlock = isCss;
   let inBlockComment = false;
   let inFontFaceBlock = false;
+  // The grammar's own stylesheets and specimens define the primitives they style.
+  const ownsPrimitives = /(?:^|[\\/])(?:grammar|workbench)\.css$/.test(filePath) || /(?:^|[\\/])(?:specimens|templates)[\\/]/.test(filePath);
+  let restyling = false, pendingSelector = '';
 
   lines.forEach((rawLine, idx) => {
     const lineNum = idx + 1;
@@ -173,6 +176,41 @@ export function auditFile(filePath, rootDir = process.cwd()) {
     }
 
     // 5. Banned vague status synonyms in status/label UI markup or code
+    // Case is the grammar's: sentence case in the source, never transformed in CSS.
+    if ((isCss || inStyleBlock || /style\s*=/.test(checkLine)) && /text-transform\s*:\s*(?:uppercase|capitalize|lowercase)/i.test(checkLine)) {
+      findings.push({
+        file: rel,
+        line: lineNum,
+        rule: 'no-text-transform',
+        message: 'Do not transform case in CSS. Write labels in sentence case; identifiers and units keep their own.'
+      });
+    }
+    // A grammar primitive looks the same in every app. Compose `.dg-*`; do not restyle it.
+    // The subject of a rule is its last compound selector: `.dg-stage .app-graph`
+    // styles the app's own class and is free; `.app .dg-btn` restyles a primitive.
+    if ((isCss || inStyleBlock) && !ownsPrimitives) {
+      for (const piece of checkLine.split(/(?<=[{}])/)) {
+        const open = piece.indexOf('{'), close = piece.indexOf('}');
+        const body = open >= 0 ? piece.slice(open + 1) : piece;
+        if (open >= 0) {
+          const selector = (pendingSelector + ' ' + piece.slice(0, open)).trim();
+          restyling = !selector.startsWith('@') && selector.split(',').some(one =>
+            /\.dg-[\w-]+/.test(one.trim().split(/\s*[>+~]\s*|\s+/).pop() || ''));
+          pendingSelector = '';
+        } else if (close < 0 && !restyling && !/[:;]/.test(piece)) pendingSelector += ' ' + piece;
+        if (restyling && /(?:^|[;{\s])(?:border-radius|font-family|font-size|font-weight|letter-spacing|background(?:-color)?|color)\s*:/.test(body)) {
+          findings.push({
+            file: rel,
+            line: lineNum,
+            rule: 'no-primitive-restyle',
+            message: 'Do not restyle a .dg-* primitive (shape, type or colour). Compose primitives, or build a bespoke view inside .dg-stage with your own classes.'
+          });
+          restyling = false;
+        }
+        if (close >= 0) { restyling = false; pendingSelector = ''; }
+      }
+    }
+
     const bannedMatch = checkLine.match(BANNED_STATUS_RE);
     if (bannedMatch) {
       const word = bannedMatch[1] || bannedMatch[2];

@@ -4,15 +4,16 @@ Reusable, brand-agnostic UI infrastructure for **Web GUIs**, **native macOS**, a
 
 ## Try Relay
 
-One API, four clients: a browser workbench, a terminal, a scriptable CLI and an MCP bridge. The server supplies the records and allowed operations. The same record can appear in Inbox, an agent’s assignments, a domain lens and search results without duplicating state.
+One API, four clients: a browser workbench (HTTP+SSE or single-socket WebSocket via `?transport=ws`), a terminal, a scriptable CLI and an MCP bridge. The server supplies the records, participants and allowed operations. The same record can appear in Inbox, a domain lens and search results without duplicating state.
 
 ```sh
 npm run demo                 # http://127.0.0.1:4173/ · ephemeral, loopback only
 npm run relay -- top         # second terminal; ? for keys
 node examples/relay/cli.mjs ls --lens replay --filter ledger --json
+node examples/relay/cli.mjs do run.retry RUN-184   # the same operation as the button
 ```
 
-Use **⌘/Ctrl-K** to search everything, **/** to narrow the current view, and **j/k** to inspect adjacent records. Try [the mismatch explorer](http://127.0.0.1:4173/?phase=bluehour&record=RUN-184) and compare the source with the replay.
+Use **⌘/Ctrl-K** to search everything, **/** to narrow the current view, **j/k** to inspect adjacent records and **a** to act. Every operation is described once and reaches all four clients with the same typed input; whoever acts, the others see who and what. Try [the mismatch explorer](http://127.0.0.1:4173/?phase=bluehour&record=RUN-184) and compare the source with the replay.
 
 [Wire your own API](spec/client.md) · [Vendor selected targets](spec/vendor.md) · [Export DTCG](spec/interchange.md) · [Compose custom screens](spec/composition.md)
 
@@ -54,16 +55,16 @@ A personal editorial expression built on the same tokens — five solar phases a
 
 - **`tokens/`** — Canonical semantic source tokens with a **DTCG `2025.10`** exporter (`base.tokens.json`), closed 5-state contract (`states.json` backed by Rex `OSC 7501/7577` + OSTEP), JSON schema, and a 1-file `brands/enterprise.example.tokens.json` override.
 - **`dist/`** — Zero-dependency, pull-off-the-shelf outputs:
-  - **Tokens:** `tokens.css` (semantic colors + auto-derived ceramic elevation/well variables for any dark or light brand), `tokens.ts`, `tokens.rs`, `tokens.go`, `tokens.lua`, `tokens.swift` (zero-dep Swift 6 core with conditional AppKit `NSColor` & SwiftUI `Color` bridges), `states.json`, `theme.rex.json`, `theme.ghostty`.
-  - **Structural Primitives & Runtime:** `grammar.css` (framework-agnostic `.dg-*` layout, ceramic slabs, physical `[data-state]` stems, Ledger Rail, Live Agent Departures Board, 5-slot Inspector, `.dg-stage` custom domain canvas) + `grammar.js` / `grammar.d.ts` (`projectState`, `computeLedgerSegments`, `bindGrammarKeys`, `initPreferences`, `formatStepper`).
-  - **Client:** `client.js` for shared behavior, `workbench.js` + `workbench.css` for the GUI and `terminal.js` for terminal frames. All three have TypeScript declarations.
-- **`templates/web-starter.html`** — Thin host for `mountWorkbench`. The server and fixtures live in `examples/relay/`, not in the renderer.
-- **`spec/composition.md`** — Concise guide separating non-negotiable polish invariants from composable building blocks and custom domain views.
-- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (schema + WCAG 2.2 AA + freshness + runtime tests), and `audit.mjs` downstream conformance linter for any app you build.
-- **`specimens/`** — Full interactive reference proofs:
-  - [`specimens/workbench.html`](specimens/workbench.html) — Full operational Web GUI reference.
-  - [`specimens/terminal.html`](specimens/terminal.html) — Full developer TUI reference (host-respecting ANSI-16, `top`/`up`/`ls`, `118`/`54`-col collapse).
-- **`AGENTS.md`** *(symlinked to `CLAUDE.md`)* & **`skills/rebrand/SKILL.md`** — Agent entry point + playbook for cloning this repo and swapping in an internal or corporate style guide.
+  - **Tokens & Language Outputs:** `tokens.css` (semantic colors + auto-derived ceramic elevation/well variables for any dark or light brand), `tokens.ts`, `tokens.rs` (tokens + host-respecting Rust ANSI-16 TUI helpers), `tokens.go`, `tokens.lua`, `tokens.swift` (AppKit/SwiftUI + Swift `TUIGrammar`), `states.json`, `theme.rex.json`, `theme.ghostty`.
+  - **Structural Primitives & Runtime:** `grammar.css` (framework-agnostic `.dg-*` layout, ceramic slabs, physical `[data-state]` stems, Ledger Rail, 5-slot Inspector, `.dg-stage` custom domain canvas) + `grammar.js` / `grammar.d.ts` (`projectState`, `computeLedgerSegments`, `bindGrammarKeys`, `initPreferences`, `formatStepper`).
+  - **Client & Optional Transports:** `client.js` (headless projection, epoch-safe coalescing, lint), `workbench.js` + `workbench.css` (Web GUI with stateful `.dg-stage` + live `tokens()`), `terminal.js` + `terminal-host.js` (TUI state machine + TTY host), `cli.js`, `mcp.js`, and optional `http.js` (`remote()` HTTP+SSE + `realtime()` WebSocket) — all with strict TypeScript declarations.
+- **`templates/`** — `web-starter.html` (app-agnostic `ClientApi` starter). Relay's demo server, fixture, and page live in `examples/relay/`, not in the renderer.
+- **`spec/composition.md` & `spec/client.md`** — Concise guides covering non-negotiable polish invariants, the `ClientApi` boundary, composable blocks, and custom domain views.
+- **`scripts/`** — Zero-dependency `build-tokens.mjs` emitter, `check.mjs` repo gate (schema + WCAG 2.2 AA + APCA Lc + OKLCH surface-ladder monotonicity + freshness + runtime tests), `vendor.mjs` hash-locked selective distribution, and `audit.mjs` downstream conformance linter.
+- **`specimens/`** — Original interactive visual studies:
+  - [`specimens/workbench.html`](specimens/workbench.html) — Operational Web GUI visual study.
+  - [`specimens/terminal.html`](specimens/terminal.html) — Developer TUI visual study (host-respecting ANSI-16, `top`/`up`/`ls`, `118`/`54`-col collapse).
+- **`AGENTS.md`** *(symlinked to `CLAUDE.md`)*, **`skills/compose-client/SKILL.md`**, & **`skills/rebrand/SKILL.md`** — Agent playbooks for composing clients over any callable API or swapping in an internal style guide.
 
 ## Quickstart
 
@@ -74,7 +75,8 @@ npm run build
 # Run all repo gates (schema + WCAG 2.2 AA + dist freshness + grammar runtime + hygiene)
 npm run check
 
-# Additional integration gates (Swift toolchain; Playwright with Chromium installed)
+# Additional integration gates (Rust/Swift toolchains; Playwright with Chromium installed)
+npm run check:rust
 npm run check:swift
 npm run check:browser
 
@@ -97,7 +99,7 @@ npm run audit -- /path/to/your-app/src
 
 1. **Closed 5-State Signal (`error` → `blocked` → `working` → `done` → `idle`):** Project domain enums onto 5 physical states across Web and Terminal (`┆`/`╍` dotted red error, `┃`/`━` solid amber blocked wall, `╵`/`─` open blue working stroke, `•`/`·` settled green dot, `◦`/`·` muted idle dot).
 2. **Ceramic Tonal Stepping over Box Soup:** Separate surfaces with calibrated matte luminance steps (`canvas → surface → surface-subtle → surface-raised`), never pure `#000000`/`#ffffff`, stacked 1px card borders, or `backdrop-filter`.
-3. **Composable Blocks, Not Rigid Sameness:** Pull the pieces that match your kernel (`Shell`, `Editorial Header`, `Ledger Rail`, `Agent Board`, `Slabs / Table`, `5-Slot Inspector`) and mount custom domain views (graphs, traces, diffs, canvases) inside `.dg-stage` using the same tokens and stems.
+3. **Composable Blocks, Not Rigid Sameness:** Pull the pieces that match your kernel (`Shell`, `Control strip`, `Ledger Rail`, `Slabs / Table`, `Record explorer`) and mount custom domain views (graphs, traces, diffs, canvases) inside `.dg-stage` using the same tokens and stems.
 4. **Non-Locking Inspection & Two-Ring Keys:** Selecting a record opens beside the workspace (`Side by side` ↔ `Expand`); outer ring (`⌘K` / `:`) searches and dispatches, inner ring (`/`) filters inline.
 5. **Typography (100% Open Source Defaults, 1-File Swappable):** `Instrument Sans` (display) + `Inter` (UI, `tabular-nums`) + `Commit Mono` (terminal & machine literals).
 
