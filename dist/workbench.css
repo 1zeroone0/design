@@ -49,7 +49,6 @@
   .dg-client .dg-rail-nav {width:0}
   .dg-client .dg-inspector-scroll {padding:18px}
   .dg-client .dg-rail.is-collapsed .dg-brand-name {display:inline-block}
-  .dg-client .dg-rail.is-collapsed .dg-brand-initial {display:none}
   .dg-client .dg-rail.is-collapsed .dg-nav-label,.dg-client .dg-rail.is-collapsed .dg-nav-count {display:inline}
   .dg-client .dg-rail.is-collapsed .dg-nav-item,.dg-client .dg-rail.is-collapsed .dg-rail-search,.dg-client .dg-rail.is-collapsed .dg-id-btn {width:auto;height:32px;padding:0 10px;margin-inline:0}
 }
@@ -238,20 +237,27 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 /* One scale, largest to smallest: the application, a record's title, a
    heading (a group in the list, a section in a record), a label (a column, a
    field). Body text is the grammar's 14px. */
-.dg-client {--dg-t-app:112px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
-/* The application's name is the head of the rail, as wide as the search below
-   it. It is sized to that width, up to a limit for a very short name, and is never
-   smaller than a record's title. */
-.dg-client .dg-rail-head {min-height:0;padding:4px 0 14px}
-.dg-client .dg-brand {display:block;width:100%;padding:0;border-radius:0;background:none}
-.dg-client .dg-brand-name {display:inline-block;overflow:visible;font-size:clamp(20px,var(--dg-fit,32px),var(--dg-t-app));line-height:1;letter-spacing:-.04em}
-.dg-brand-initial {display:none;font-family:var(--font-display);font-size:24px;font-weight:500;line-height:40px;text-align:center}
+.dg-client {--dg-t-app:21px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
+/* Application identity: a ceramic logo mark beside the app name; on a
+   collapsed or narrow icon rail, the mark stands alone. */
+.dg-client .dg-rail-head {min-height:0;padding:4px 0 12px}
+.dg-client .dg-brand {display:inline-flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--radius-row);background:none}
+.dg-client .dg-brand:hover {background:none}
+.dg-client .dg-brand-mark {width:28px;height:28px}
+.dg-client .dg-brand-mark.is-custom::after {display:none}
+.dg-client .dg-brand-mark.is-custom svg {color:var(--accent)}
+.dg-client .dg-brand-name {font-family:var(--font-display);font-size:var(--dg-t-app);font-weight:500;line-height:1.15;letter-spacing:-.02em}
+.dg-client .dg-rail.is-collapsed .dg-rail-head {justify-content:center}
+.dg-client .dg-rail.is-collapsed .dg-brand {padding:6px 0;justify-content:center}
 .dg-client .dg-rail.is-collapsed .dg-brand-name {display:none}
-.dg-client .dg-rail.is-collapsed .dg-brand-initial {display:block}
 .dg-client .dg-rail-toggle {font-size:13px;color:var(--content-sec)}
 .dg-client .dg-rail-toggle:hover {color:var(--content)}
-@media (min-width:861px) and (max-width:1060px) {.dg-client .dg-brand-name {display:none} .dg-client .dg-brand-initial {display:block}}
-@media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;padding:0 6px} .dg-client .dg-brand-name {font-size:20px}}
+@media (min-width:861px) and (max-width:1060px) {
+  .dg-client .dg-rail-head {justify-content:center}
+  .dg-client .dg-brand {padding:6px 0;justify-content:center}
+  .dg-client .dg-brand-name {display:none}
+}
+@media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;padding:4px 6px} .dg-client .dg-brand-name {font-size:19px}}
 /* The agents: one square button holding the agent symbol, first in the strip. */
 .dg-controls .dg-tool-icon {width:36px;padding:0}
 .dg-client .dg-id-avatar,.dg-client .dg-stepper,.dg-client .dg-stepper-btn {border-radius:var(--radius-control)}

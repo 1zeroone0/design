@@ -17,7 +17,9 @@ Use **⌘/Ctrl-K** to search everything, **/** to narrow the current view, **j/k
 
 [Wire your own API](spec/client.md) · [Vendor selected targets](spec/vendor.md) · [Export DTCG](spec/interchange.md) · [Compose custom screens](spec/composition.md)
 
-<img src="assets/relay-bluehour.png" width="880" alt="Relay Inbox in Blue Hour: the selected replay is short by one posting. The explorer compares counts, offers API actions and breaks down elapsed time.">
+<img src="assets/relay-bluehour.png" width="880" alt="Relay Inbox in Blue Hour: brand mark and wordmark in the rail, left-aligned Groups/Table and Columns controls, and the full RUN-184 composable record explorer (comparison, Details, and elapsed trace).">
+
+<img src="assets/relay-dusk.png" width="880" alt="Relay in Dusk with the decoupled peer ChatApi pane open beside RUN-184: the left rail auto-collapses to the logo mark and icon strip while the list, full record, and live agent chat stay visible side by side.">
 
 ## Architecture and original visual studies
 

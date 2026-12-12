@@ -277,16 +277,19 @@ function exportCsv(filename, v, columns, now) {
   setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
-export async function mountWorkbench(root, api, {name='Workspace',storagePrefix='dg', shortcuts=true, lensIcons={},
+export async function mountWorkbench(root, api, {name='Workspace', logo='', storagePrefix='dg', shortcuts=true, lensIcons={},
   blocks:custom={}, stages={}, chat:chatApi=null}={}) {
   const $ = sel => root.querySelector(sel);
   const css = getComputedStyle(document.documentElement);
   const phases = (css.getPropertyValue('--dg-phases').trim() || 'dusk day bluehour').split(/\s+/);
   let {phase,density} = initPreferences({storagePrefix,validPhases:phases,
     defaultPhase:css.getPropertyValue('--dg-default-phase').trim()||phases[0]});
+  const brandMark = logo
+    ? `<span class="dg-brand-mark is-custom" aria-hidden="true">${icon(logo,16)}</span>`
+    : '<span class="dg-brand-mark" aria-hidden="true"></span>';
   root.innerHTML = `<div class="dg-shell dg-client">
     <aside class="dg-rail"><div class="dg-rail-head">
-      <div class="dg-brand"><span class="dg-brand-name">${esc(name)}</span><span class="dg-brand-initial" aria-hidden="true">${esc(String(name)[0])}</span></div>
+      <div class="dg-brand">${brandMark}<span class="dg-brand-name">${esc(name)}</span></div>
     </div>
     ${button('palette','',icon('search')+'<span class="dg-nav-label">Search</span><kbd class="dg-rail-kbd">⌘K</kbd>','dg-rail-search',hint('Search everything'))}
     <nav class="dg-rail-nav" aria-label="Lenses"></nav>
@@ -308,19 +311,6 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     </main>
     <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
-  // The name is set as wide as the search below it, whatever its length.
-  const fit = () => {
-    const brand = $('.dg-brand'), label = $('.dg-brand-name'), room = $('.dg-rail-search').clientWidth;
-    brand.style.removeProperty('--dg-fit');
-    // Width does not grow exactly with size, so measure again at the size just set.
-    for (let pass=0; pass<3 && room; pass++) {
-      const size = parseFloat(getComputedStyle(label).fontSize), wide = label.getBoundingClientRect().width;
-      if (!wide || Math.abs(wide-room)<1) break;
-      brand.style.setProperty('--dg-fit',(size*room/wide).toFixed(2)+'px');
-    }
-  };
-  fit();
-  document.fonts?.ready.then(fit);
   // The list keeps the columns that fit its width, so it is drawn again when that changes.
   let room = 0;
   if (typeof ResizeObserver==='function') new ResizeObserver(()=>{
@@ -355,7 +345,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   let chatSession = null, chatView = null, chatSeqSeen = -1, chatEpochSeen = null, chatRev = 0, chatBootError = null;
   const notifiedReplies = new Set();
   const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
-  let previous, results = [], active = 0, session, timer, sending = false, wasRailCollapsed = false;
+  let previous, results = [], active = 0, session, timer, sending = false;
   let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '', chatPainted = '';
   let railKey = '', ledgerKey = '', actionsKey = '', listKey = '';
   const isRailCollapsed = () => ui.railOverride != null ? ui.railOverride : (ui.railPinned || !!(chatSession && ui.chat));
@@ -508,8 +498,6 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     const railCollapsed = isRailCollapsed();
     const applyRailCollapse = railCollapsed && (typeof window==='undefined' || window.innerWidth>1060);
     rail.classList.toggle('is-collapsed', applyRailCollapse);
-    if (wasRailCollapsed && !applyRailCollapse) fit();
-    wasRailCollapsed = applyRailCollapse;
     const railToggle = $('.dg-rail-toggle');
     if (railToggle) {
       railToggle.setAttribute('aria-label', railCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
@@ -1057,7 +1045,6 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   }
   const events = new AbortController();
   const on = (el,type,handler)=>el.addEventListener(type,handler,{signal:events.signal});
-  on($('.dg-rail'),'transitionend',e=>{ if (e.propertyName==='width' && !isRailCollapsed()) fit(); });
   on(root,'click',e=>{
     const el=e.target.closest('button[data-cmd]');
     if (ui.menu && !e.target.closest('.dg-more-wrap')) { ui.menu=false; if (!el) draw(client.read()); }

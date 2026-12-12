@@ -60,6 +60,8 @@ export type LensIcon = 'history' | 'upload' | 'lens' | (string & {});
 
 export interface WorkbenchOptions<R extends SourceRecord = SourceRecord> {
   name?: string;
+  /** Optional 24×24 SVG path (or built-in icon name) rendered inside `.dg-brand-mark`. Omit for the default ceramic orb mark. */
+  logo?: string;
   storagePrefix?: string;
   lensIcons?: Readonly<Record<string, LensIcon>>;
   /** Disable unmodified character shortcuts. Cmd/Ctrl-K and Escape remain. */

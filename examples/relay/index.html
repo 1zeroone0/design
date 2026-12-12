@@ -25,7 +25,7 @@
         : (await import('./core.js')).createCore();
       const chat = params.get('chat') === 'off' ? undefined : createRelayChat(api);
       const ui = await mountWorkbench(root, api, {
-        name:'Relay', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}, ...(chat ? { chat } : {})
+        name:'Relay', logo:'M3 12h4l3-7 4 14 3-7h4', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}, ...(chat ? { chat } : {})
       });
       if (params.has('view')) ui.dispatch('lens',params.get('view'));
       if (params.get('layout')==='table') ui.dispatch('table');

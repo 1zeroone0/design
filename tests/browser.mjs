@@ -300,37 +300,34 @@ try {
     return {...s,single,labels:first.cells.map(c=>c.text)};
   };
   const columnsNow=async()=>(await listShape()).head.cells.length;
-  // The app name: as wide as the search bar on a wide rail, the initial alone on
-  // the icon rail, 20px on a phone. Never a mark beside it.
+  // The app brand: logo mark beside the app name on a wide rail, the logo mark
+  // alone when collapsed or on the icon rail (861–1060px), and both on mobile.
   const brandAt=async(where,name)=>{
     const look=()=>page.evaluate(()=>{
-      const box=el=>el.getBoundingClientRect(), shown=el=>!!el && el.getClientRects().length>0 && getComputedStyle(el).display!=='none';
-      const label=document.querySelector('.dg-brand-name'), initial=document.querySelector('.dg-brand-initial');
-      const cap=getComputedStyle(document.querySelector('.dg-client')).getPropertyValue('--dg-t-app').trim();
-      return {marks:document.querySelectorAll('.dg-brand-mark').length,kids:[...document.querySelector('.dg-brand').children].map(c=>c.className),
-        text:label.textContent,initial:initial.textContent,hidden:initial.getAttribute('aria-hidden'),
-        nameShown:shown(label),initialShown:shown(initial),width:box(label).width,font:parseFloat(getComputedStyle(label).fontSize),
-        search:box(document.querySelector('.dg-rail-search')).width,cap:parseFloat(cap)};
+      const shown=el=>!!el && el.getClientRects().length>0 && getComputedStyle(el).display!=='none';
+      const label=document.querySelector('.dg-brand-name'), mark=document.querySelector('.dg-brand-mark');
+      return {marks:document.querySelectorAll('.dg-brand-mark').length,kids:[...document.querySelector('.dg-brand').children].map(c=>c.classList[0]),
+        text:label.textContent,markHidden:mark?.getAttribute('aria-hidden'),
+        nameShown:shown(label),markShown:shown(mark),font:parseFloat(getComputedStyle(label).fontSize)};
     });
     for (const width of [1280,1440]) {
       await page.setViewportSize({width,height:820});
       await settle();
       const b=await look();
-      assert.deepEqual([b.marks,b.kids,b.text,b.initial,b.hidden],[0,['dg-brand-name','dg-brand-initial'],name,name[0],'true'],where);
-      assert.ok(b.nameShown && !b.initialShown,where+' '+width+': the name, not the initial');
-      assert.equal(b.cap,112,where+': --dg-t-app');
-      assert.ok(b.font>=20 && b.font<=b.cap,where+' '+width+': '+b.font+'px');
-      assert.ok(Math.abs(b.width-b.search)<=2,where+' '+width+': the name is '+b.width+'px wide, the search '+b.search+'px');
+      assert.deepEqual([b.marks,b.kids,b.text,b.markHidden],[1,['dg-brand-mark','dg-brand-name'],name,'true'],where);
+      assert.ok(b.markShown && b.nameShown,where+' '+width+': logo mark and app name');
+      assert.equal(b.font,21,where+' '+width+': 21px app name');
     }
     for (const width of [861,980,1060]) {
       await page.setViewportSize({width,height:820});
       await settle();
       const b=await look();
-      assert.ok(!b.nameShown && b.initialShown,where+' '+width+': the initial alone on the icon rail');
+      assert.ok(b.markShown && !b.nameShown,where+' '+width+': logo mark alone on the icon rail');
     }
     await page.setViewportSize({width:860,height:820});
     await settle();
-    assert.equal((await look()).font,20,where+' 860: the name is 20px');
+    const mob=await look();
+    assert.ok(mob.markShown && mob.nameShown && mob.font===19,where+' 860: logo mark and 19px name on mobile');
     await page.setViewportSize({width:1280,height:820});
     await settle();
   };
