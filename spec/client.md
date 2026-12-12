@@ -33,6 +33,8 @@ const ui = await mountWorkbench(document.querySelector('#app'), {
 // On teardown: ui.destroy(). Without a stream, call ui.refresh() as needed.
 ```
 
+The rail pairs `name` with a stacked-layers mark. Pass `logo: {path: '…'}` for a filled 24×24 SVG path (even-odd), or a string for a stroked path or built-in icon. Supply path data, not markup or a wordmark. The name uses the display font at a fixed size; long names ellipsize. On the icon rail the same mark stands alone and keeps the name as its accessible label. See [Relay](../examples/relay/index.html).
+
 As an optional shortcut, a server that exposes the reference HTTP+SSE routes (`remote(base)`) or WebSocket RPC frames (`realtime(url)`) in [http.js](../dist/http.js) gets a ready-made `ClientApi` with reconnect and `snapshot.epoch` restart recovery without writing an adapter; [`main`](../dist/cli.js) and [`serveMcp`](../dist/mcp.js) consume any `ClientApi` that provides `help()` and `after()`. See [skills/compose-client/SKILL.md](../skills/compose-client/SKILL.md).
 
 A minimal snapshot for a release decision:

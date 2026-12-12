@@ -59,9 +59,10 @@ export type StageRenderer<R extends SourceRecord = SourceRecord> =
 export type LensIcon = 'history' | 'upload' | 'lens' | (string & {});
 
 export interface WorkbenchOptions<R extends SourceRecord = SourceRecord> {
+  /** Display name and accessible label, including on the icon rail. Defaults to "Workspace". */
   name?: string;
-  /** Optional 24×24 SVG path (or built-in icon name) rendered inside `.dg-brand-mark`. Omit for the default ceramic orb mark. */
-  logo?: string;
+  /** 24×24 SVG mark: a filled path (even-odd), or a stroked path / built-in icon as a string. Omit for stacked layers. */
+  logo?: { readonly path: string } | LensIcon;
   storagePrefix?: string;
   lensIcons?: Readonly<Record<string, LensIcon>>;
   /** Disable unmodified character shortcuts. Cmd/Ctrl-K and Escape remain. */

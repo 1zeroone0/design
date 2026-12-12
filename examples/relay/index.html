@@ -25,7 +25,10 @@
         : (await import('./core.js')).createCore();
       const chat = params.get('chat') === 'off' ? undefined : createRelayChat(api);
       const ui = await mountWorkbench(root, api, {
-        name:'Relay', logo:'M3 12h4l3-7 4 14 3-7h4', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}, ...(chat ? { chat } : {})
+        name:'Relay', storagePrefix:'relay',
+        // Two interlocking turns, with a diagonal handoff between them.
+        logo:{path:'M1 12 11 2h6.5l-10 10 3 3-3.25 3.25Z M23 12 13 22H6.5l10-10-3-3 3.25-3.25Z'},
+        lensIcons:{replay:'history',release:'upload'}, ...(chat ? { chat } : {})
       });
       if (params.has('view')) ui.dispatch('lens',params.get('view'));
       if (params.get('layout')==='table') ui.dispatch('table');

@@ -19,6 +19,12 @@ const icons = {
 // A lens icon is a built-in name or the app's own 24-unit path data, and nothing else.
 const icon = (name,size=16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${
   Object.hasOwn(icons,name)?icons[name]:/^[MmLlHhVvCcSsQqTtAaZz\d\s,.-]+$/.test(name || '')?name:icons.lens}"/></svg>`;
+// A solid silhouette by default. String marks use the same stroke as lens icons.
+const defaultMark = 'M12 1 23 7 12 13 1 7Z M1 12l11 6 11-6v5l-11 6-11-6Z';
+function brandMark(logo) {
+  if (typeof logo==='string' && logo) return icon(logo);
+  return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="${esc(logo?.path || defaultMark)}"/></svg>`;
+}
 const mini = s => `<span class="dg-stem-mini" data-state="${s}" aria-hidden="true"></span>`;
 const stem = '<span class="dg-stem" aria-hidden="true"></span>';
 function button(cmd, value, label, cls = '', attrs = '') {
@@ -277,19 +283,19 @@ function exportCsv(filename, v, columns, now) {
   setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 
-export async function mountWorkbench(root, api, {name='Workspace', logo='', storagePrefix='dg', shortcuts=true, lensIcons={},
+export async function mountWorkbench(root, api, {name='Workspace', logo, storagePrefix='dg', shortcuts=true, lensIcons={},
   blocks:custom={}, stages={}, chat:chatApi=null}={}) {
   const $ = sel => root.querySelector(sel);
   const css = getComputedStyle(document.documentElement);
   const phases = (css.getPropertyValue('--dg-phases').trim() || 'dusk day bluehour').split(/\s+/);
   let {phase,density} = initPreferences({storagePrefix,validPhases:phases,
     defaultPhase:css.getPropertyValue('--dg-default-phase').trim()||phases[0]});
-  const brandMark = logo
-    ? `<span class="dg-brand-mark is-custom" aria-hidden="true">${icon(logo,22)}</span>`
-    : '<span class="dg-brand-mark" aria-hidden="true"></span>';
   root.innerHTML = `<div class="dg-shell dg-client">
     <aside class="dg-rail"><div class="dg-rail-head">
-      <div class="dg-brand">${brandMark}<span class="dg-brand-name">${esc(name)}</span></div>
+      <div class="dg-brand" role="img" aria-label="${esc(name)}" title="${esc(name)}">
+        <span class="dg-brand-mark" aria-hidden="true">${brandMark(logo)}</span>
+        <span class="dg-brand-name">${esc(name)}</span>
+      </div>
     </div>
     ${button('palette','',icon('search')+'<span class="dg-nav-label">Search</span><kbd class="dg-rail-kbd">⌘K</kbd>','dg-rail-search',hint('Search everything'))}
     <nav class="dg-rail-nav" aria-label="Lenses"></nav>
@@ -311,23 +317,6 @@ export async function mountWorkbench(root, api, {name='Workspace', logo='', stor
     </main>
     <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
-  // The logo mark + app name span the width of the search bar below them on a wide rail.
-  const fit = () => {
-    const brand = $('.dg-brand'), mark = $('.dg-brand-mark'), label = $('.dg-brand-name');
-    const searchW = $('.dg-rail-search').clientWidth;
-    if (!searchW || !label.offsetWidth) return;
-    const gap = parseFloat(getComputedStyle(brand).columnGap || getComputedStyle(brand).gap) || 10;
-    const room = searchW - mark.getBoundingClientRect().width - gap;
-    if (room <= 24) return;
-    brand.style.removeProperty('--dg-fit');
-    for (let pass=0; pass<3; pass++) {
-      const size = parseFloat(getComputedStyle(label).fontSize), wide = label.getBoundingClientRect().width;
-      if (!wide || Math.abs(wide-room)<1) break;
-      brand.style.setProperty('--dg-fit',(size*room/wide).toFixed(2)+'px');
-    }
-  };
-  fit();
-  document.fonts?.ready.then(fit);
   // The list keeps the columns that fit its width, so it is drawn again when that changes.
   let room = 0;
   if (typeof ResizeObserver==='function') new ResizeObserver(()=>{
@@ -362,7 +351,7 @@ export async function mountWorkbench(root, api, {name='Workspace', logo='', stor
   let chatSession = null, chatView = null, chatSeqSeen = -1, chatEpochSeen = null, chatRev = 0, chatBootError = null;
   const notifiedReplies = new Set();
   const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
-  let previous, results = [], active = 0, session, timer, sending = false, wasRailCollapsed = false;
+  let previous, results = [], active = 0, session, timer, sending = false;
   let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '', chatPainted = '';
   let railKey = '', ledgerKey = '', actionsKey = '', listKey = '';
   const isRailCollapsed = () => ui.railOverride != null ? ui.railOverride : (ui.railPinned || !!(chatSession && ui.chat));
@@ -515,8 +504,6 @@ export async function mountWorkbench(root, api, {name='Workspace', logo='', stor
     const railCollapsed = isRailCollapsed();
     const applyRailCollapse = railCollapsed && (typeof window==='undefined' || window.innerWidth>1060);
     rail.classList.toggle('is-collapsed', applyRailCollapse);
-    if (wasRailCollapsed && !applyRailCollapse) fit();
-    wasRailCollapsed = applyRailCollapse;
     const railToggle = $('.dg-rail-toggle');
     if (railToggle) {
       railToggle.setAttribute('aria-label', railCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
@@ -1064,7 +1051,6 @@ export async function mountWorkbench(root, api, {name='Workspace', logo='', stor
   }
   const events = new AbortController();
   const on = (el,type,handler)=>el.addEventListener(type,handler,{signal:events.signal});
-  on($('.dg-rail'),'transitionend',e=>{ if (e.propertyName==='width' && !isRailCollapsed()) fit(); });
   on(root,'click',e=>{
     const el=e.target.closest('button[data-cmd]');
     if (ui.menu && !e.target.closest('.dg-more-wrap')) { ui.menu=false; if (!el) draw(client.read()); }

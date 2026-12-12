@@ -300,40 +300,48 @@ try {
     return {...s,single,labels:first.cells.map(c=>c.text)};
   };
   const columnsNow=async()=>(await listShape()).head.cells.length;
-  // The app brand: logo mark + app name spanning the search bar width on a wide
-  // rail, the logo mark alone when collapsed or on the icon rail (861–1060px), and both on mobile.
-  const brandAt=async(where,name)=>{
-    const look=()=>page.evaluate(()=>{
-      const box=el=>el.getBoundingClientRect(), shown=el=>!!el && el.getClientRects().length>0 && getComputedStyle(el).display!=='none';
-      const label=document.querySelector('.dg-brand-name'), mark=document.querySelector('.dg-brand-mark');
-      const gap=parseFloat(getComputedStyle(document.querySelector('.dg-brand')).gap) || 0;
-      const cap=parseFloat(getComputedStyle(document.querySelector('.dg-client')).getPropertyValue('--dg-t-app'));
-      return {marks:document.querySelectorAll('.dg-brand-mark').length,kids:[...document.querySelector('.dg-brand').children].map(c=>c.classList[0]),
-        text:label.textContent,markHidden:mark?.getAttribute('aria-hidden'),
-        nameShown:shown(label),markShown:shown(mark),font:parseFloat(getComputedStyle(label).fontSize),cap,
-        span:box(mark).width+gap+box(label).width,search:box(document.querySelector('.dg-rail-search')).width};
-    });
+  // The lockup shares an axis with Search. Only the name disappears on an icon rail.
+  const brandGeometry=()=>get('.dg-rail').evaluate(async rail=>{
+    await Promise.all(rail.getAnimations().map(a=>a.finished));
+    const box=sel=>rail.querySelector(sel).getBoundingClientRect();
+    const centre=r=>r.x+r.width/2;
+    const mark=box('.dg-brand-mark svg'), label=box('.dg-brand-name');
+    return {name:rail.querySelector('.dg-brand').getAttribute('aria-label'),
+      text:rail.querySelector('.dg-brand-name').textContent,
+      path:rail.querySelector('.dg-brand-mark path').getAttribute('d'),
+      font:parseFloat(getComputedStyle(rail.querySelector('.dg-brand-name')).fontSize),
+      rail:rail.offsetWidth,mark:mark.width,label:label.width,gap:label.left-mark.right,
+      x:centre(mark),axis:centre(rail.getBoundingClientRect()),search:centre(box('.dg-rail-search svg')),
+      inbox:centre(box('.dg-rail-nav svg')),space:box('.dg-rail-search').top-mark.bottom};
+  });
+  const iconRail=async(where,path)=>{
+    const b=await brandGeometry();
+    assert.deepEqual([b.rail,b.name,b.path,b.mark,b.label],[64,'Relay',path,32,0],where+': only the same mark');
+    assert.deepEqual([b.x,b.search,b.inbox],[b.axis,b.axis,b.axis],where+': centred over Search and Inbox');
+  };
+  const checkBrand=async()=>{
+    const at=async width=>{
+      await page.setViewportSize({width,height:820});
+      return brandGeometry();
+    };
+    const {path}=await at(1280);
+    assert.ok(path);
     for (const width of [1280,1440]) {
-      await page.setViewportSize({width,height:820});
-      await settle();
-      const b=await look();
-      assert.deepEqual([b.marks,b.kids,b.text,b.markHidden],[1,['dg-brand-mark','dg-brand-name'],name,'true'],where);
-      assert.ok(b.markShown && b.nameShown,where+' '+width+': logo mark and app name');
-      assert.ok(b.font>=22 && b.font<=b.cap,where+' '+width+': '+b.font+'px');
-      assert.ok(b.font>=b.cap-0.5 || Math.abs(b.span-b.search)<=3,where+' '+width+': brand span '+b.span+'px matches search '+b.search+'px');
+      const b=await at(width);
+      assert.deepEqual([b.name,b.text,b.mark,b.font,b.gap],['Relay','Relay',32,32,8],width+': fixed lockup');
+      assert.equal(b.x,b.search,width+': mark above the Search glyph');
+      assert.ok(b.label>0 && b.label<100 && b.space>=20,width+': natural name width and space above Search');
     }
-    for (const width of [861,980,1060]) {
+    for (const width of [1060,980,861]) {
       await page.setViewportSize({width,height:820});
-      await settle();
-      const b=await look();
-      assert.ok(b.markShown && !b.nameShown,where+' '+width+': logo mark alone on the icon rail');
+      await iconRail(width,path);
     }
-    await page.setViewportSize({width:860,height:820});
-    await settle();
-    const mob=await look();
-    assert.ok(mob.markShown && mob.nameShown && mob.font===20,where+' 860: logo mark and 20px name on mobile');
-    await page.setViewportSize({width:1280,height:820});
-    await settle();
+    for (const width of [860,390]) {
+      const b=await at(width);
+      assert.ok(b.mark===24 && b.font===24 && b.label>0,width+': compact horizontal lockup');
+    }
+    await at(1280);
+    return path;
   };
   // The type scale descends: app name > record title > group heading = section
   // title > column label, and a column label is at least 13px.
@@ -1027,7 +1035,7 @@ try {
   await key('Escape');
   assert.equal(await sheet.isHidden(),true,'Cmd/Ctrl+, opens the settings and keys sheet');
 
-  await brandAt('relay','Relay');
+  const relayMark=await checkBrand();
   // The stepper is for when the list is out of view.
   await cmd('lens','replay').click();
   await cmd('groups').click();
@@ -1246,6 +1254,9 @@ try {
   // A custom kind: the workbench draws the rows the same function gives the terminal (tests/terminal.test.mjs).
   await page.goto(base+'/__test/quota.html');
   await page.waitForFunction(()=>document.body.dataset.ready==='1');
+  const quotaBrand=await brandGeometry();
+  assert.ok(quotaBrand.path && quotaBrand.path!==relayMark,'omitting logo supplies a distinct default mark');
+  assert.equal(quotaBrand.font,32,'the app name does not scale to fill the rail');
   const quotaSection=get('.dg-inspector section.dg-section[data-type=quota]');
   await quotaSection.waitFor();
   assert.equal(await quotaSection.locator('h3.dg-section-title').textContent(),'Storage');
@@ -1335,6 +1346,7 @@ try {
   await key('m');
   await chatOpen('talk RUN-184 m');
   assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),true,'opening chat auto-collapses left rail');
+  await iconRail('peer chat',relayMark);
   assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'record Details stay visible when peer chat is open');
   assert.ok(await explorer.locator('[data-type=comparison]').isVisible(),'record evidence stays visible when peer chat is open');
   assert.equal(await chatPaneEl.locator('.dg-chat-about').textContent(),'RUN-184','chat bar names open record');
@@ -1389,6 +1401,7 @@ try {
   // Manual rail collapse persists across chat open/close.
   await get('.dg-rail-toggle').click();
   assert.equal(await get('.dg-rail').evaluate(el=>el.classList.contains('is-collapsed')),true,'manual rail toggle collapses rail');
+  await iconRail('manual collapse',relayMark);
   await openRosterPop();
   await rosterRow('echo').click();
   await chatShowing('echo');
@@ -1481,7 +1494,7 @@ try {
   for (const [reason,n] of todos) console.log('TODO (suspected bug, '+n+' rows): '+reason);
   assert.ok(['roster','invoke','link','menu','confirm','cancel','previous','expand','close'].every(c=>radii.has(c)) && [...radii].some(c=>/dg-id-avatar/.test(c)),
     'every kind of button was measured: '+[...radii].join(', '));
-  console.log('PASS · widths, groups as tables (band per table, aligned cells, one line, computed fit, sticky bands, fold), group by (menu, per lens, Table restores), participants (derived presence via /<name>/api, self-reported state, roster popover + plug-in copy, owner menu take/give/release, human-only ops withheld regardless of ownership), chat apart from activity (with record and standalone, unread marks, no phantom unread while open, about chips, turns, Enter/Shift+Enter, live repaint keeps caret, expanded side-by-side, Escape unwind, palette participant pick), copy id, explorer bar geometry (1440/1000/390), titles repeating id, strip above bands, one button shape, app name fit, account/settings sheet, type scale, Details by type, sentence case, rail selection, MCP/CLI/lint, specimens, progress on button, shared custom kind');
+  console.log('PASS · widths, groups as tables (band per table, aligned cells, one line, computed fit, sticky bands, fold), group by (menu, per lens, Table restores), participants (derived presence via /<name>/api, self-reported state, roster popover + plug-in copy, owner menu take/give/release, human-only ops withheld regardless of ownership), chat apart from activity (with record and standalone, unread marks, no phantom unread while open, about chips, turns, Enter/Shift+Enter, live repaint keeps caret, expanded side-by-side, Escape unwind, palette participant pick), copy id, explorer bar geometry (1440/1000/390), titles repeating id, strip above bands, one button shape, rail logo lockup, account/settings sheet, type scale, Details by type, sentence case, rail selection, MCP/CLI/lint, specimens, progress on button, shared custom kind');
 } finally {
   await browser?.close();
   for (const s of [server,strip,team,talk]) { s.closeAllConnections(); s.close(); }
