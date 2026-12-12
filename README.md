@@ -3,15 +3,15 @@
 Consumable design infrastructure for **Web GUIs** and **Terminal UIs** (plus native macOS tokens).<br>
 Shape and color separate five states; one version-checked API operation becomes a button, a keystroke, and an agent tool.
 
-![Web GUI in Blue Hour: queue, composable record explorer, and version-checked actions](assets/gui-bluehour.png)
+![Web GUI in Blue Hour: queue, composable record explorer, and version-checked actions](assets/web-gui-bluehour.png)
 
 <details>
 <summary><strong>Compare Web GUI, Terminal UI, and native macOS</strong> · Dusk, Day, Blue Hour</summary>
 
 | Interface | Dusk | Day | Blue Hour |
 | :--- | :---: | :---: | :---: |
-| [Web GUI](examples/relay/) | ![Web GUI with peer chat in Dusk](assets/gui-dusk.png) | ![Web GUI in Day](assets/gui-day.png) | ![Web GUI in Blue Hour](assets/gui-bluehour.png) |
-| [Terminal UI](specimens/terminal.html) | ![Terminal UI in Dusk](assets/terminal-dusk.png) | ![Terminal UI in Day](assets/terminal-day.png) | ![Terminal UI in Blue Hour](assets/terminal-bluehour.png) |
+| [Web GUI](examples/relay/) | ![Web GUI with peer chat in Dusk](assets/web-gui-dusk.png) | ![Web GUI in Day](assets/web-gui-day.png) | ![Web GUI in Blue Hour](assets/web-gui-bluehour.png) |
+| [Terminal UI](specimens/terminal.html) | ![Terminal UI in Dusk](assets/tui-dusk.png) | ![Terminal UI in Day](assets/tui-day.png) | ![Terminal UI in Blue Hour](assets/tui-bluehour.png) |
 | [Native macOS](https://github.com/1zeroone0/thunk) (`thunk`) | ![Native macOS in Dusk](assets/thunk-dusk.png) | ![Native macOS in Day](assets/thunk-day.png) | ![Native macOS in Blue Hour](assets/thunk-bluehour.png) |
 
 </details>

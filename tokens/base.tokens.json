@@ -63,7 +63,7 @@
         "strokeControl": { "$type": "color", "$value": "#877566" },
         "accent": { "$type": "color", "$value": "#c7522f" },
         "accentInk": { "$type": "color", "$value": "#f5c9a5" },
-        "mineral": { "$type": "color", "$value": "#9addcf" },
+        "mineral": { "$type": "color", "$value": "#8fa6aa" },
         "danger": { "$type": "color", "$value": "#ce5332" },
         "dangerSolid": { "$type": "color", "$value": "#942b14" },
         "dangerOnSolid": { "$type": "color", "$value": "#f5efe6" },

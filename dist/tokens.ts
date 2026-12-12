@@ -34,7 +34,7 @@ export const PHASES = {
       "strokeControl": "#877566",
       "accent": "#c7522f",
       "accentInk": "#f5c9a5",
-      "mineral": "#9addcf",
+      "mineral": "#8fa6aa",
       "danger": "#ce5332",
       "dangerSolid": "#942b14",
       "dangerOnSolid": "#f5efe6",
