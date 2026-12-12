@@ -17,6 +17,8 @@ export interface ResolvedTokens {
   readonly stroke: string;
   readonly strokeControl: string;
   readonly accent: string;
+  readonly accentInk: string;
+  readonly mineral: string;
   readonly danger: string;
   readonly dangerSolid: string;
   readonly dangerOnSolid: string;

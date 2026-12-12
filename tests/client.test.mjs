@@ -1849,3 +1849,41 @@ test('a lens grouped by a field: the field is each group\'s heading and is not r
   client.dispatch('table');
   assert.deepEqual(client.read().columns.map(c => c.key), ['status', 'Owner', 'Kind'], 'a table has no headings, so the column returns');
 });
+
+test('connect().invoke executes mutations in strict per-session FIFO order', async () => {
+  let rev = 1, v1 = 1, v2 = 1;
+  const order = [];
+  const gates = [];
+  const snap = () => ({
+    revision: rev,
+    records: [
+      { id: 'R-1', version: v1, title: 'First', status: 'error', attention: true, actions: [{ id: 'a.one', label: 'One' }] },
+      { id: 'R-2', version: v2, title: 'Second', status: 'blocked', attention: true, actions: [{ id: 'a.two', label: 'Two' }] }
+    ]
+  });
+  const api = {
+    snapshot: async () => snap(),
+    invoke: req => new Promise(resolve => {
+      order.push('start:' + req.id);
+      gates.push(() => {
+        rev++;
+        if (req.target === 'R-1') v1++; else v2++;
+        order.push('end:' + req.id);
+        resolve(snap());
+      });
+    })
+  };
+  const session = await connect(api, () => {});
+  const p1 = session.invoke({ id: 'a.one', target: 'R-1' });
+  const p2 = session.invoke({ id: 'a.two', target: 'R-2' });
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(order, ['start:a.one'], 'second mutation waits behind first in FIFO lane');
+  gates.shift()();
+  await p1;
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(order, ['start:a.one', 'end:a.one', 'start:a.two']);
+  gates.shift()();
+  await p2;
+  assert.deepEqual(order, ['start:a.one', 'end:a.one', 'start:a.two', 'end:a.two']);
+  session.close();
+});

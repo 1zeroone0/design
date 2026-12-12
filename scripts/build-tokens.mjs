@@ -77,6 +77,21 @@ function relLum(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+function contrastRatio(hexA, hexB) {
+  const l1 = relLum(hexA);
+  const l2 = relLum(hexB);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function ensureContrast(hex, bgHex, towardHex, minRatio) {
+  if (contrastRatio(hex, bgHex) >= minRatio) return hex;
+  for (let step = 1; step <= 40; step++) {
+    const candidate = mixHex(hex, towardHex, step / 40);
+    if (contrastRatio(candidate, bgHex) >= minRatio) return candidate;
+  }
+  return towardHex;
+}
+
 function pickBestContrast(bgHex, candidates) {
   const bgL = relLum(bgHex);
   let best = candidates[0];
@@ -134,7 +149,12 @@ export function generateOutputs(tokens, states) {
     for (const [ck, cv] of Object.entries(c)) {
       cssLines.push(`  --${kebab(ck)}: ${cv.$value};`);
     }
+    const accentInk = c.accentInk?.$value || (isDark ? mixHex(c.accent.$value, c.content.$value, 0.55) : mixHex(c.accent.$value, c.content.$value, 0.45));
+    const mineral = c.mineral?.$value || c.info.$value;
+    if (!c.accentInk) cssLines.push(`  --accent-ink: ${accentInk};`);
+    if (!c.mineral) cssLines.push(`  --mineral: ${mineral};`);
     cssLines.push(`  --accent-wash: ${alpha(c.accent.$value, isDark ? 0.16 : 0.14)};`);
+    cssLines.push(`  --mineral-wash: ${alpha(mineral, isDark ? 0.08 : 0.07)};`);
     cssLines.push(`  --danger-wash: ${alpha(c.danger.$value, isDark ? 0.12 : 0.09)};`);
     cssLines.push(`  --warning-wash: ${alpha(c.warning.$value, isDark ? 0.11 : 0.10)};`);
     cssLines.push(`  --success-wash: ${alpha(c.success.$value, isDark ? 0.12 : 0.10)};`);
@@ -145,11 +165,14 @@ export function generateOutputs(tokens, states) {
     const wellBg = isDark ? mixHex(c.canvas.$value, '#080808', 0.22) : mixHex(c.surfaceSubtle.$value, c.stroke.$value, 0.28);
     const inkFillFg = isDark ? c.canvas.$value : c.surfaceRaised.$value;
     const accentOnSolid = pickBestContrast(c.accent.$value, [c.dangerOnSolid.$value, c.canvas.$value, c.content.$value, c.surfaceRaised.$value]);
+    const actionFillHover = mixHex(accentInk, c.content.$value, 0.20);
     const inkFillHover = isDark ? mixHex(c.content.$value, c.surface.$value, 0.10) : mixHex(c.content.$value, c.surfaceRaised.$value, 0.14);
     const dangerSolidHover = isDark ? mixHex(c.dangerSolid.$value, c.dangerOnSolid.$value, 0.12) : mixHex(c.dangerSolid.$value, c.content.$value, 0.14);
     const sheenColor = isDark ? alpha(c.content.$value, 0.055) : alpha(c.surfaceRaised.$value, 0.74);
     cssLines.push(`  --well-bg: ${wellBg};`);
     cssLines.push(`  --accent-on-solid: ${accentOnSolid};`);
+    cssLines.push(`  --action-fill: ${accentInk};`);
+    cssLines.push(`  --action-fill-hover: ${actionFillHover};`);
     cssLines.push(`  --ink-fill: ${c.content.$value};`);
     cssLines.push(`  --ink-fill-fg: ${inkFillFg};`);
     cssLines.push(`  --ink-fill-hover: ${inkFillHover};`);
@@ -1162,35 +1185,54 @@ export function generateOutputs(tokens, states) {
     ``
   ].join('\n');
 
-  // 6. dist/theme.rex.json (Rex terminal/UI theme pack)
+  // 6. dist/theme.rex.json & 7. dist/theme.ghostty (calibrated host ANSI-16 palettes)
+  const buildAnsiPalette = (pv) => {
+    const c = pv.color;
+    const isDark = pv.polarity.$value === 'dark';
+    const bg = c.surface.$value;
+    const toward = c.content.$value;
+    const accentInk = c.accentInk?.$value || (isDark ? mixHex(c.accent.$value, toward, 0.55) : mixHex(c.accent.$value, toward, 0.45));
+    const mineral = c.mineral?.$value || c.info.$value;
+    // Calibrate terminal text & reversed-tag hues to WCAG AA (>= 4.6:1 on host surface).
+    const c1 = ensureContrast(c.danger.$value, bg, toward, 4.6);
+    const c2 = ensureContrast(c.success.$value, bg, toward, 4.6);
+    const c3 = ensureContrast(c.warning.$value, bg, toward, 4.6);
+    const c4 = ensureContrast(c.info.$value, bg, toward, 4.6);
+    const c5 = ensureContrast(accentInk, bg, toward, 4.6);
+    const c6 = ensureContrast(mineral, bg, toward, 4.6);
+    const emph = (hex) => ensureContrast(mixHex(hex, toward, 0.18), bg, toward, 4.8);
+    return {
+      '0': c.canvas.$value,
+      '1': c1,
+      '2': c2,
+      '3': c3,
+      '4': c4,
+      '5': c5,
+      '6': c6,
+      '7': c.content.$value,
+      '8': c.meta.$value,
+      '9': emph(c1),
+      '10': emph(c2),
+      '11': emph(c3),
+      '12': emph(c4),
+      '13': emph(c5),
+      '14': emph(c6),
+      '15': c.content.$value
+    };
+  };
+
   const rexThemes = phases.map(([pk, pv]) => {
     const c = pv.color;
+    const ansi = buildAnsiPalette(pv);
     return {
       id: `grammar-${pk}`,
       name: `${tokens.brand.name.$value} — ${pv.label.$value}`,
       appearance: pv.polarity.$value,
       background: c.surface.$value,
       foreground: c.content.$value,
-      cursor: c.accent.$value,
+      cursor: ansi['5'],
       selectionBackground: c.surfaceRaised.$value,
-      ansi: {
-        '0': c.canvas.$value,
-        '1': c.danger.$value,
-        '2': c.success.$value,
-        '3': c.warning.$value,
-        '4': c.info.$value,
-        '5': c.accent.$value,
-        '6': c.info.$value,
-        '7': c.content.$value,
-        '8': c.meta.$value,
-        '9': c.danger.$value,
-        '10': c.success.$value,
-        '11': c.warning.$value,
-        '12': c.info.$value,
-        '13': c.accent.$value,
-        '14': c.info.$value,
-        '15': c.content.$value
-      }
+      ansi
     };
   });
   const rexOut = JSON.stringify({ brand: tokens.brand.name.$value, fontMono: tokens.typography.mono.$value[0], themes: rexThemes }, null, 2) + '\n';
@@ -1198,31 +1240,17 @@ export function generateOutputs(tokens, states) {
   // 7. dist/theme.ghostty
   const ghosttyOut = phases.map(([pk, pv]) => {
     const c = pv.color;
+    const ansi = buildAnsiPalette(pv);
     return [
       `# ${tokens.brand.name.$value} — ${pv.label.$value} (${pv.polarity.$value})`,
       `# Copy this block into ~/.config/ghostty/themes/grammar-${pk}`,
       `font-family = "${tokens.typography.mono.$value[0]}"`,
       `background = ${c.surface.$value}`,
       `foreground = ${c.content.$value}`,
-      `cursor-color = ${c.accent.$value}`,
+      `cursor-color = ${ansi['5']}`,
       `selection-background = ${c.surfaceRaised.$value}`,
       `selection-foreground = ${c.content.$value}`,
-      `palette = 0=${c.canvas.$value}`,
-      `palette = 1=${c.danger.$value}`,
-      `palette = 2=${c.success.$value}`,
-      `palette = 3=${c.warning.$value}`,
-      `palette = 4=${c.info.$value}`,
-      `palette = 5=${c.accent.$value}`,
-      `palette = 6=${c.info.$value}`,
-      `palette = 7=${c.content.$value}`,
-      `palette = 8=${c.meta.$value}`,
-      `palette = 9=${c.danger.$value}`,
-      `palette = 10=${c.success.$value}`,
-      `palette = 11=${c.warning.$value}`,
-      `palette = 12=${c.info.$value}`,
-      `palette = 13=${c.accent.$value}`,
-      `palette = 14=${c.info.$value}`,
-      `palette = 15=${c.content.$value}`
+      ...Object.entries(ansi).map(([idx, hex]) => `palette = ${idx}=${hex}`)
     ].join('\n');
   }).join('\n\n') + '\n';
 

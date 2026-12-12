@@ -167,6 +167,27 @@ function validateTokenSet(label, tokens) {
       }
     }
 
+    if (c.mineral?.$value) {
+      for (const bg of ['surface', 'surfaceSubtle', 'surfaceRaised']) {
+        if (!c[bg]?.$value) continue;
+        const ratio = contrastRatio(c.mineral.$value, c[bg].$value);
+        if (ratio < 3.0) fail(`[${label}:${pk}] contrast mineral(${c.mineral.$value}) on ${bg}(${c[bg].$value}) = ${ratio.toFixed(2)}:1 < 3.0:1`);
+        else pass();
+      }
+    }
+    if (c.accentInk?.$value) {
+      const dark = phase.polarity?.$value === 'dark';
+      const inkFg = dark ? c.canvas?.$value : c.surfaceRaised?.$value;
+      if (inkFg) {
+        const ratio = contrastRatio(inkFg, c.accentInk.$value);
+        const lc = apcaLc(inkFg, c.accentInk.$value);
+        if (ratio < 4.5) fail(`[${label}:${pk}] contrast inkFillFg(${inkFg}) on accentInk(${c.accentInk.$value}) = ${ratio.toFixed(2)}:1 < 4.5:1`);
+        else pass();
+        if (lc < 70) fail(`[${label}:${pk}] APCA inkFillFg(${inkFg}) on accentInk(${c.accentInk.$value}) = Lc ${lc.toFixed(1)} < 70`);
+        else pass();
+      }
+    }
+
     // Monotonic OKLCH surface luminance ladder (prevents flat/muddy layering)
     if (c.canvas?.$value && c.surface?.$value && c.surfaceSubtle?.$value && c.surfaceRaised?.$value) {
       const dark = phase.polarity?.$value === 'dark';
@@ -250,6 +271,25 @@ for (const [name, expected] of Object.entries(expectedDist)) {
   } else {
     pass();
   }
+}
+
+// Verify generated TUI host palette clears text AA (>= 4.5:1 on background) and separates cyan/mineral from blue/info.
+try {
+  const rex = JSON.parse(expectedDist['theme.rex.json']);
+  for (const theme of rex.themes || []) {
+    for (const idx of ['1', '2', '3', '4', '5', '6', '9', '10', '11', '12', '13', '14']) {
+      const ratio = contrastRatio(theme.ansi[idx], theme.background);
+      if (ratio < 4.5) fail(`[theme.rex.json:${theme.id}] ansi[${idx}](${theme.ansi[idx]}) on bg(${theme.background}) = ${ratio.toFixed(2)}:1 < 4.5:1`);
+      else pass();
+    }
+    if (theme.ansi['4'] === theme.ansi['6']) {
+      fail(`[theme.rex.json:${theme.id}] ansi[6] duplicates ansi[4] (${theme.ansi['4']}) — mineral slot should stay distinct`);
+    } else {
+      pass();
+    }
+  }
+} catch (err) {
+  fail(`[theme.rex.json] parse/contrast check failed: ${err.message}`);
 }
 
 // 4. Specimen hygiene + JS syntax check (app/TUI specimens must stay app-agnostic & error-free)

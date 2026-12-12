@@ -883,7 +883,6 @@ html[data-density="compact"] .dg-slab { padding: 5px; margin-bottom: 10px; }
 }
 .dg-row:hover {
   background-color: var(--surface-raised);
-  background-image: radial-gradient(240px 88px at 18px 50%, var(--dg-state-wash, var(--hover)) 0%, transparent 74%);
   box-shadow: var(--shadow-card);
   z-index: 2;
 }
@@ -1271,8 +1270,8 @@ html[data-density="compact"] .dg-slab { padding: 5px; margin-bottom: 10px; }
 }
 .dg-btn:hover { transform: translateY(-1px); background: var(--surface-raised); box-shadow: var(--shadow-chip); }
 .dg-btn:active { transform: scale(0.97); }
-.dg-btn.is-primary { background: var(--ink-fill); color: var(--ink-fill-fg); }
-.dg-btn.is-primary:hover { background: var(--ink-fill-hover); box-shadow: none; }
+.dg-btn.is-primary { background: var(--action-fill, var(--ink-fill)); color: var(--ink-fill-fg); }
+.dg-btn.is-primary:hover { background: var(--action-fill-hover, var(--ink-fill-hover)); box-shadow: none; }
 .dg-btn.is-danger { background: var(--danger-solid); color: var(--danger-on-solid); }
 .dg-btn.is-danger:hover { background: var(--danger-solid-hover); box-shadow: none; }
 

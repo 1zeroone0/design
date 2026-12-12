@@ -268,7 +268,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       canvas:val('--canvas'), surface:val('--surface'), surfaceSubtle:val('--surface-subtle'), surfaceRaised:val('--surface-raised'),
       wellBg:val('--well-bg'), content:val('--content'), contentSec:val('--content-sec'), meta:val('--meta'),
       strokeSubtle:val('--stroke-subtle'), stroke:val('--stroke'), strokeControl:val('--stroke-control'),
-      accent:val('--accent'), danger:val('--danger'), dangerSolid:val('--danger-solid'), dangerOnSolid:val('--danger-on-solid'),
+      accent:val('--accent'), accentInk:val('--accent-ink'), mineral:val('--mineral'), danger:val('--danger'), dangerSolid:val('--danger-solid'), dangerOnSolid:val('--danger-on-solid'),
       warning:val('--warning'), success:val('--success'), info:val('--info'),
       fontDisplay:val('--font-display'), fontUi:val('--font-ui'), fontMono:val('--font-mono')
     };
@@ -485,7 +485,9 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     detail.hidden = !showing;
     // Repaint the explorer only when what it shows changed, so a live refresh
     // elsewhere never disturbs typing, focus or scroll here.
-    const paint = showing ? JSON.stringify([v.record,people.get(ui.chat),others,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
+    const owner = v.record?.owner ? people.get(v.record.owner) : null;
+    const ownerState = ui.owner ? others : (owner ? [owner.kind, unread(owner)] : null);
+    const paint = showing ? JSON.stringify([v.record,people.get(ui.chat),ownerState,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
       ui.armed && !ui.armed.modal && [ui.armed.plan.id,ui.armed.error,ui.armed.picked],ui.armed?0:Math.floor(ctx.now/60000)]) : '';
     if (paint!==painted) {
       // A chat stays at its newest turn unless the reader has scrolled back.
@@ -529,9 +531,17 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     items.forEach((el,i)=>el.setAttribute('aria-selected',String(i===active)));
     items[active]?.scrollIntoView({block:'nearest'});
   }
+  function settingItems(q) {
+    const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const all = [
+      ...phases.map(p => ({type:'setting', cmd:'phase', value:p, label:'Phase: '+say(p==='bluehour'?'blue hour':p), text:'phase theme appearance '+p+(p==='bluehour'?' blue hour':'')})),
+      ...['comfortable','compact'].map(d => ({type:'setting', cmd:'density', value:d, label:'Density: '+say(d), text:'density spacing layout '+d}))
+    ];
+    return all.filter(s => terms.every(t => s.text.includes(t)));
+  }
   function list(limit=40) {
     const q = $('.dg-palette-input').value;
-    if (limit===40) results = client.search(q);
+    if (limit===40) results = [...client.search(q), ...settingItems(q)];
     $('.dg-palette-list').innerHTML =
       button('results',q,'<span>Search all records'+(q?' for “'+esc(q)+'”':'')+'</span><small>↵</small>','dg-palette-item')+
       results.slice(0,limit).map((x,i)=>button('pick',i,x.type==='action' && x.target
@@ -669,6 +679,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
           if (item.id==='filter') { if (!filter.offsetWidth) dispatch('close'); return filter.focus(); }
           return dispatch(item.id);
         }
+        if (item.type==='setting') return dispatch(item.cmd,item.value);
         if (item.type==='lens') return dispatch('lens',item.id);
         if (item.type==='participant') return dispatch('chat',item.id,{open:true});
         if (item.target===null) return run(client.prepare(item.id,null));

@@ -3,24 +3,24 @@
 font-family = "Commit Mono"
 background = #1a1512
 foreground = #ede8df
-cursor-color = #c7522f
+cursor-color = #f5c9a5
 selection-background = #2c241f
 selection-foreground = #ede8df
 palette = 0=#120e0c
-palette = 1=#ce5332
+palette = 1=#d05e3f
 palette = 2=#5e9246
 palette = 3=#c28622
-palette = 4=#4882ad
-palette = 5=#c7522f
-palette = 6=#4882ad
+palette = 4=#5087b0
+palette = 5=#f5c9a5
+palette = 6=#9addcf
 palette = 7=#ede8df
 palette = 8=#a49889
-palette = 9=#ce5332
-palette = 10=#5e9246
-palette = 11=#c28622
-palette = 12=#4882ad
-palette = 13=#c7522f
-palette = 14=#4882ad
+palette = 9=#d5775c
+palette = 10=#78a162
+palette = 11=#ca9844
+palette = 12=#6c98b8
+palette = 13=#f4cfaf
+palette = 14=#a9dfd2
 palette = 15=#ede8df
 
 # Studio Mineral — Day (light)
@@ -28,24 +28,24 @@ palette = 15=#ede8df
 font-family = "Commit Mono"
 background = #f5efe4
 foreground = #1b1815
-cursor-color = #a84718
+cursor-color = #673419
 selection-background = #fcf9f2
 selection-foreground = #1b1815
 palette = 0=#ddd2c0
 palette = 1=#b82c16
 palette = 2=#266832
-palette = 3=#a86200
+palette = 3=#9d5c02
 palette = 4=#18598a
-palette = 5=#a84718
-palette = 6=#18598a
+palette = 5=#673419
+palette = 6=#125353
 palette = 7=#1b1815
 palette = 8=#5f564b
-palette = 9=#b82c16
-palette = 10=#266832
-palette = 11=#a86200
-palette = 12=#18598a
-palette = 13=#a84718
-palette = 14=#18598a
+palette = 9=#9c2816
+palette = 10=#245a2d
+palette = 11=#865005
+palette = 12=#194d75
+palette = 13=#592f18
+palette = 14=#144848
 palette = 15=#1b1815
 
 # Studio Mineral — Blue hour (dark)
@@ -53,22 +53,22 @@ palette = 15=#1b1815
 font-family = "Commit Mono"
 background = #0f1a20
 foreground = #e8eeec
-cursor-color = #4c89b5
+cursor-color = #b2dbf2
 selection-background = #1f323e
 selection-foreground = #e8eeec
 palette = 0=#091014
-palette = 1=#ce5334
-palette = 2=#568d55
+palette = 1=#d16346
+palette = 2=#5a8f59
 palette = 3=#be8622
 palette = 4=#4f8eb9
-palette = 5=#4c89b5
-palette = 6=#4f8eb9
+palette = 5=#b2dbf2
+palette = 6=#f4c9b6
 palette = 7=#e8eeec
 palette = 8=#93adb6
-palette = 9=#ce5334
-palette = 10=#568d55
-palette = 11=#be8622
-palette = 12=#4f8eb9
-palette = 13=#4c89b5
-palette = 14=#4f8eb9
+palette = 9=#d57c64
+palette = 10=#74a073
+palette = 11=#c69946
+palette = 12=#6b9fc2
+palette = 13=#bcdef1
+palette = 14=#f2d0c0
 palette = 15=#e8eeec

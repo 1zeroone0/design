@@ -7,8 +7,9 @@
 .dg-client .dg-id-btn {color:var(--content-sec);font-size:13px}
 .dg-client .dg-nav-count,.dg-client .dg-ledger-n {color:var(--content-sec)}
 .dg-client .dg-nav-item {flex-shrink:0}
-.dg-client .is-selected {background:var(--surface-raised);box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
-.dg-client button:focus-visible {outline:2px solid var(--content);outline-offset:-3px}
+.dg-client .is-selected {background:var(--surface-raised);box-shadow:var(--shadow-card),inset 0 0 0 1px color-mix(in srgb,var(--mineral) 30%,var(--stroke-control))}
+.dg-client button:focus-visible {outline:2px solid var(--mineral);outline-offset:-3px}
+.dg-client .dg-btn.is-primary:focus-visible,.dg-client .dg-btn.is-danger:focus-visible {outline:2px solid var(--mineral);outline-offset:2px}
 .dg-client .dg-detail-title:focus {outline:0}
 .dg-client .dg-inspector {overflow-wrap:anywhere}
 .dg-client .dg-btn {white-space:nowrap}
@@ -47,12 +48,13 @@
 
 
 .dg-client .dg-ledger-cell[aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-ledger-cell.is-all[aria-pressed="true"] {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mineral) 30%,var(--stroke-control))}
 .dg-client .dg-ledger-cell[data-state]::after {opacity:1}
 .dg-client .dg-ledger-cell[data-state] {background:var(--surface-subtle)}
 .dg-client .dg-ledger-cell[data-state]:hover {background:var(--surface-raised)}
 .dg-client .dg-nav-item {font-size:13.5px}
 .dg-client .dg-ledger:has(:nth-child(3):last-child) .dg-ledger-cell .dg-ledger-lbl {display:inline}
-.dg-client .dg-filter-input:focus-visible {outline:2px solid var(--stroke-control)}
+.dg-client .dg-filter-input:focus-visible {outline:2px solid var(--mineral)}
 @container (max-width:340px) {
   .dg-client .dg-ledger {gap:2px;padding-inline:2px}
   .dg-client .dg-ledger-cell.is-all {min-width:48px;flex-basis:48px}
@@ -84,7 +86,7 @@
 .dg-section-row .dg-stem-mini + .dg-cell-key {flex:1;max-width:none;color:var(--content)}
 .dg-track {position:relative;flex:1;align-self:center;min-width:40px;height:5px;border-radius:3px;background:var(--surface-raised)}
 .dg-track i,.dg-track b {position:absolute;top:0;bottom:0;border-radius:3px}
-.dg-track i {background:var(--content-sec)}
+.dg-track i {background:color-mix(in srgb,var(--mineral) 70%,var(--content-sec))}
 .dg-track b {background:repeating-linear-gradient(90deg,var(--content) 0 3px,transparent 3px 6px)}
 /* The action bar. Every button is one shape; emphasis says the rest. The first
    offered is filled, a destructive one is red once armed. */
@@ -143,7 +145,8 @@ button.dg-status:hover {background:var(--surface-raised)}
 .dg-account .dg-segmented {margin-left:auto}
 .dg-client .dg-who {width:100%;text-align:left}
 /* Where you are: the rail's selected item, raised like a selected record. */
-.dg-client .dg-nav-item[aria-current=page],.dg-client .dg-rail-search[aria-current=page] {background:var(--surface-raised);color:var(--content);font-weight:600;box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-nav-item[aria-current=page],.dg-client .dg-rail-search[aria-current=page] {background:linear-gradient(90deg,var(--mineral-wash) 0%,transparent 48%),var(--surface-raised);color:var(--content);font-weight:600;box-shadow:var(--shadow-card),inset 0 0 0 1px color-mix(in srgb,var(--mineral) 30%,var(--stroke-control))}
+.dg-client .dg-nav-item[aria-current=page] svg,.dg-client .dg-rail-search[aria-current=page] svg {color:var(--mineral)}
 .dg-client .dg-nav-item[aria-current=page] .dg-nav-count {color:var(--content)}
 /* The explorer's bar, edge to edge with no gap. Leaving on the left, nearest the
    list; what acts on any record (chat, copy its id) on the right; stepping
@@ -272,7 +275,7 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 .dg-compose {flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px;box-shadow:inset 0 1px 0 var(--stroke-subtle)}
 .dg-compose textarea {flex:1;min-width:0;padding:8px 11px;border:0;border-radius:var(--radius-control);background:var(--well-bg);box-shadow:var(--well-inset);color:var(--content);font:inherit;line-height:1.45;resize:none}
 .dg-compose textarea::placeholder {color:var(--meta)}
-.dg-compose textarea:focus-visible {outline:2px solid var(--stroke-control)}
+.dg-compose textarea:focus-visible {outline:2px solid var(--mineral)}
 /* The chat's button is pressed while it shows, and marked when something was said meanwhile. */
 .dg-client .dg-tool[data-cmd=chat][aria-pressed=true] {background:var(--surface-raised);color:var(--content);box-shadow:var(--shadow-chip),inset 0 0 0 1px var(--stroke-control)}
 .dg-client .dg-tool.has-unread {position:relative;color:var(--content)}

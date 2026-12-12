@@ -533,7 +533,7 @@ export function createClient(initial) {
 // Invalidation events are hints. Fetch complete snapshots, coalesce bursts and
 // discard late replies. Never retry a mutation or silently change its target.
 export async function connect(api, changed, failed = () => {}, onStatus = () => {}) {
-  let busy = false, dirty = false, closed = false, writing = 0, client;
+  let busy = false, dirty = false, closed = false, writing = 0, client, writeLane = Promise.resolve();
   function publish(snapshot, own) {
     if (closed) return;
     if (!client) client = createClient(snapshot);
@@ -571,17 +571,24 @@ export async function connect(api, changed, failed = () => {}, onStatus = () => 
   try { await refresh(); } catch (e) { unsubscribe?.(); throw e; }
   return { client, refresh, close() {closed = true; unsubscribe?.(); api.close?.();},
     // `options` is `true` for a bare confirmation, or `{confirmed, input}`.
-    async invoke(action, options = false) {
-      if (closed) throw Error('Connection closed');
-      const {confirmed = false, input} = typeof options === 'object' && options ? options : {confirmed:options};
-      const plan = client.prepare(action.id, action.target, action.version);
-      if (plan.confirm && confirmed !== true) throw Error('Confirmation required');
-      const request = {id:plan.id, target:plan.target, version:plan.version, confirmed};
-      if (plan.input?.length) request.input = checkInput(plan, input);
-      writing++;
-      try { publish(await api.invoke(request), true); }
-      catch (e) { writing--; await refresh().catch(failed); writing++; throw e; }
-      finally { writing--; if (dirty) refresh().catch(failed); }
+    // Mutations run in a per-session FIFO lane so pipelined writes never reorder on the wire.
+    invoke(action, options = false) {
+      if (closed) return Promise.reject(Error('Connection closed'));
+      const run = async () => {
+        if (closed) throw Error('Connection closed');
+        const {confirmed = false, input} = typeof options === 'object' && options ? options : {confirmed:options};
+        const plan = client.prepare(action.id, action.target, action.version);
+        if (plan.confirm && confirmed !== true) throw Error('Confirmation required');
+        const request = {id:plan.id, target:plan.target, version:plan.version, confirmed};
+        if (plan.input?.length) request.input = checkInput(plan, input);
+        writing++;
+        try { publish(await api.invoke(request), true); }
+        catch (e) { writing--; await refresh().catch(failed); writing++; throw e; }
+        finally { writing--; if (dirty) refresh().catch(failed); }
+      };
+      const p = writeLane.then(run, run);
+      writeLane = p.catch(() => {});
+      return p;
     }
   };
 }

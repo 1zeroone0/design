@@ -44,6 +44,8 @@
   --stroke: #473a32;
   --stroke-control: #877566;
   --accent: #c7522f;
+  --accent-ink: #f5c9a5;
+  --mineral: #9addcf;
   --danger: #ce5332;
   --danger-solid: #942b14;
   --danger-on-solid: #f5efe6;
@@ -51,6 +53,7 @@
   --success: #5e9246;
   --info: #4882ad;
   --accent-wash: rgba(199, 82, 47, 0.16);
+  --mineral-wash: rgba(154, 221, 207, 0.08);
   --danger-wash: rgba(206, 83, 50, 0.12);
   --warning-wash: rgba(194, 134, 34, 0.11);
   --success-wash: rgba(94, 146, 70, 0.12);
@@ -59,6 +62,8 @@
   --press: rgba(237, 232, 223, 0.088);
   --well-bg: #100d0b;
   --accent-on-solid: #120e0c;
+  --action-fill: #f5c9a5;
+  --action-fill-hover: #f3cfb1;
   --ink-fill: #ede8df;
   --ink-fill-fg: #120e0c;
   --ink-fill-hover: #d8d3cb;
@@ -88,6 +93,8 @@ html[data-phase="day"], html[data-ground="light"] {
   --stroke: #b6a58c;
   --stroke-control: #706250;
   --accent: #a84718;
+  --accent-ink: #673419;
+  --mineral: #125353;
   --danger: #b82c16;
   --danger-solid: #992210;
   --danger-on-solid: #fcf9f2;
@@ -95,6 +102,7 @@ html[data-phase="day"], html[data-ground="light"] {
   --success: #266832;
   --info: #18598a;
   --accent-wash: rgba(168, 71, 24, 0.14);
+  --mineral-wash: rgba(18, 83, 83, 0.07);
   --danger-wash: rgba(184, 44, 22, 0.09);
   --warning-wash: rgba(168, 98, 0, 0.1);
   --success-wash: rgba(38, 104, 50, 0.1);
@@ -103,6 +111,8 @@ html[data-phase="day"], html[data-ground="light"] {
   --press: rgba(27, 24, 21, 0.088);
   --well-bg: #dcd1bf;
   --accent-on-solid: #fcf9f2;
+  --action-fill: #673419;
+  --action-fill-hover: #582e18;
   --ink-fill: #1b1815;
   --ink-fill-fg: #fcf9f2;
   --ink-fill-hover: #3b3834;
@@ -132,6 +142,8 @@ html[data-phase="bluehour"] {
   --stroke: #345060;
   --stroke-control: #618598;
   --accent: #4c89b5;
+  --accent-ink: #b2dbf2;
+  --mineral: #f4c9b6;
   --danger: #ce5334;
   --danger-solid: #8f2812;
   --danger-on-solid: #edf3f1;
@@ -139,6 +151,7 @@ html[data-phase="bluehour"] {
   --success: #568d55;
   --info: #4f8eb9;
   --accent-wash: rgba(76, 137, 181, 0.16);
+  --mineral-wash: rgba(244, 201, 182, 0.08);
   --danger-wash: rgba(206, 83, 52, 0.12);
   --warning-wash: rgba(190, 134, 34, 0.11);
   --success-wash: rgba(86, 141, 85, 0.12);
@@ -147,6 +160,8 @@ html[data-phase="bluehour"] {
   --press: rgba(232, 238, 236, 0.088);
   --well-bg: #090e11;
   --accent-on-solid: #091014;
+  --action-fill: #b2dbf2;
+  --action-fill-hover: #bddff1;
   --ink-fill: #e8eeec;
   --ink-fill-fg: #091014;
   --ink-fill-hover: #d2d9d8;
