@@ -237,27 +237,28 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
 /* One scale, largest to smallest: the application, a record's title, a
    heading (a group in the list, a section in a record), a label (a column, a
    field). Body text is the grammar's 14px. */
-.dg-client {--dg-t-app:21px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
-/* Application identity: a ceramic logo mark beside the app name; on a
-   collapsed or narrow icon rail, the mark stands alone. */
-.dg-client .dg-rail-head {min-height:0;padding:4px 0 12px}
-.dg-client .dg-brand {display:inline-flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--radius-row);background:none}
+.dg-client {--dg-t-app:76px;--dg-t-title:18px;--dg-t-sub:13.5px;--dg-t-label:13px}
+/* Application identity: ceramic logo mark + display wordmark sized to the width
+   of the search bar below it; on a collapsed or icon rail, the mark stands alone. */
+.dg-client .dg-rail-head {min-height:0;padding:4px 0 14px}
+.dg-client .dg-brand {display:flex;align-items:center;gap:10px;width:100%;padding:0;border-radius:0;background:none}
 .dg-client .dg-brand:hover {background:none}
-.dg-client .dg-brand-mark {width:28px;height:28px}
+.dg-client .dg-brand-mark {width:44px;height:44px;border-radius:12px}
+.dg-client .dg-brand-mark::after {width:14px;height:14px}
 .dg-client .dg-brand-mark.is-custom::after {display:none}
 .dg-client .dg-brand-mark.is-custom svg {color:var(--accent)}
-.dg-client .dg-brand-name {font-family:var(--font-display);font-size:var(--dg-t-app);font-weight:500;line-height:1.15;letter-spacing:-.02em}
+.dg-client .dg-brand-name {display:inline-block;overflow:visible;font-family:var(--font-display);font-size:clamp(22px,var(--dg-fit,38px),var(--dg-t-app));font-weight:500;line-height:1;letter-spacing:-.035em}
 .dg-client .dg-rail.is-collapsed .dg-rail-head {justify-content:center}
-.dg-client .dg-rail.is-collapsed .dg-brand {padding:6px 0;justify-content:center}
+.dg-client .dg-rail.is-collapsed .dg-brand {width:auto;justify-content:center}
 .dg-client .dg-rail.is-collapsed .dg-brand-name {display:none}
 .dg-client .dg-rail-toggle {font-size:13px;color:var(--content-sec)}
 .dg-client .dg-rail-toggle:hover {color:var(--content)}
 @media (min-width:861px) and (max-width:1060px) {
   .dg-client .dg-rail-head {justify-content:center}
-  .dg-client .dg-brand {padding:6px 0;justify-content:center}
+  .dg-client .dg-brand {width:auto;justify-content:center}
   .dg-client .dg-brand-name {display:none}
 }
-@media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;padding:4px 6px} .dg-client .dg-brand-name {font-size:19px}}
+@media (max-width:860px) {.dg-client .dg-rail-head {padding:0} .dg-client .dg-brand {width:auto;gap:8px;padding:0 4px} .dg-client .dg-brand-mark {width:28px;height:28px;border-radius:9px} .dg-client .dg-brand-name {font-size:20px}}
 /* The agents: one square button holding the agent symbol, first in the strip. */
 .dg-controls .dg-tool-icon {width:36px;padding:0}
 .dg-client .dg-id-avatar,.dg-client .dg-stepper,.dg-client .dg-stepper-btn {border-radius:var(--radius-control)}
