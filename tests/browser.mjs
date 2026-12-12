@@ -300,20 +300,33 @@ try {
     return {...s,single,labels:first.cells.map(c=>c.text)};
   };
   const columnsNow=async()=>(await listShape()).head.cells.length;
-  // The lockup scales uniformly (mark + gap + wordmark) to match Search's width on a wide rail;
-  // only the centered 32px mark remains on an icon rail.
+  // The lockup scales uniformly (mark + gap + wordmark) so its painted ink aligns
+  // flush with Search's left and right edges on a wide rail; only the centered 32px mark remains on an icon rail.
   const brandGeometry=()=>get('.dg-rail').evaluate(async rail=>{
     await Promise.all(rail.getAnimations().map(a=>a.finished));
     const box=sel=>rail.querySelector(sel).getBoundingClientRect();
     const centre=r=>r.x+r.width/2;
-    const mark=box('.dg-brand-mark svg'), label=box('.dg-brand-name'), searchBox=box('.dg-rail-search');
+    const svg=rail.querySelector('.dg-brand-mark svg'), path=svg.querySelector('path'), labelEl=rail.querySelector('.dg-brand-name');
+    const mark=svg.getBoundingClientRect(), label=labelEl.getBoundingClientRect(), searchBox=box('.dg-rail-search');
+    const vbW=svg.viewBox?.baseVal?.width || 24;
+    const svgCs=getComputedStyle(svg);
+    const sw=svgCs.stroke && svgCs.stroke!=='none' ? (parseFloat(svgCs.strokeWidth) || 0) : 0;
+    const inkLeft=mark.left + Math.max(0, (path.getBBox().x - sw/2) * (mark.width / vbW));
+    const lblCs=getComputedStyle(labelEl);
+    const ls=parseFloat(lblCs.letterSpacing) || 0;
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.font=`${lblCs.fontWeight} ${lblCs.fontSize} ${lblCs.fontFamily}`;
+    const m=ctx.measureText((labelEl.textContent || '').trim().slice(-1));
+    const rightOver=Math.max(0, Math.max(0, (m.actualBoundingBoxRight || m.width) - m.width) - Math.min(0, ls));
+    const inkRight=label.right + rightOver;
     return {name:rail.querySelector('.dg-brand').getAttribute('aria-label'),
-      text:rail.querySelector('.dg-brand-name').textContent,
-      path:rail.querySelector('.dg-brand-mark path').getAttribute('d'),
-      font:parseFloat(getComputedStyle(rail.querySelector('.dg-brand-name')).fontSize),
+      text:labelEl.textContent,
+      path:path.getAttribute('d'),
+      font:parseFloat(lblCs.fontSize),
       rail:rail.offsetWidth,mark:mark.width,label:label.width,
-      leftDelta:Math.abs(mark.left-searchBox.left),rightDelta:Math.abs(label.right-searchBox.right),
-      span:label.right-mark.left,searchW:searchBox.width,
+      leftDelta:Math.abs(inkLeft-searchBox.left),rightDelta:Math.abs(inkRight-searchBox.right),
+      inkRight,searchRight:searchBox.right,
+      span:inkRight-inkLeft,searchW:searchBox.width,
       x:centre(mark),axis:centre(rail.getBoundingClientRect()),search:centre(box('.dg-rail-search svg')),
       inbox:centre(box('.dg-rail-nav svg')),space:searchBox.top-mark.bottom};
   });

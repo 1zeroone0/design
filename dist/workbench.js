@@ -318,18 +318,50 @@ export async function mountWorkbench(root, api, {name='Workspace', logo, storage
     <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
   // Scale the entire logo lockup (mark + gap + wordmark) uniformly in em so its
-  // width matches the Search bar below it on a wide rail with zero dead space.
+  // painted ink aligns flush with the Search bar's left and right edges on a wide rail.
+  const brandInk = () => {
+    const svg = $('.dg-brand-mark svg'), path = svg?.querySelector('path'), label = $('.dg-brand-name');
+    let leftInset = 0;
+    if (svg && path && typeof path.getBBox === 'function') {
+      const vb = svg.viewBox?.baseVal, w = vb?.width || 24, box = svg.getBoundingClientRect();
+      const cs = getComputedStyle(svg);
+      const sw = cs.stroke && cs.stroke !== 'none' ? (parseFloat(cs.strokeWidth) || 0) : 0;
+      const bb = path.getBBox();
+      leftInset = Math.max(0, (bb.x - sw / 2) * (box.width / w));
+    }
+    let rightOverhang = 0;
+    const text = (label?.textContent || '').trim();
+    if (label && text && typeof document !== 'undefined') {
+      const cs = getComputedStyle(label);
+      const ls = parseFloat(cs.letterSpacing) || 0;
+      const ctx = brandInk.ctx || (brandInk.ctx = document.createElement('canvas').getContext('2d'));
+      let glyphOver = 0;
+      if (ctx) {
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = ctx.measureText(text.slice(-1));
+        if (Number.isFinite(m.actualBoundingBoxRight)) glyphOver = Math.max(0, m.actualBoundingBoxRight - m.width);
+      }
+      rightOverhang = Math.max(0, glyphOver - Math.min(0, ls));
+    }
+    return {leftInset, rightOverhang};
+  };
   const fitBrand = () => {
     const rail = $('.dg-rail'), brand = $('.dg-brand'), mark = $('.dg-brand-mark'), label = $('.dg-brand-name');
     const searchW = $('.dg-rail-search').getBoundingClientRect().width;
     if (!searchW || !label.offsetWidth || rail.classList.contains('is-collapsed') || window.innerWidth<=1060) return;
     brand.style.removeProperty('--dg-brand-fit');
-    for (let pass=0; pass<3; pass++) {
+    brand.style.removeProperty('--dg-brand-shift');
+    for (let pass=0; pass<4; pass++) {
       const size = parseFloat(getComputedStyle(brand).fontSize);
-      const wide = label.getBoundingClientRect().right - mark.getBoundingClientRect().left;
-      if (!wide || Math.abs(wide - searchW) < 0.75) break;
+      const {leftInset, rightOverhang} = brandInk();
+      const wide = (label.getBoundingClientRect().right + rightOverhang) - (mark.getBoundingClientRect().left + leftInset);
+      if (!wide) break;
+      brand.style.setProperty('--dg-brand-shift', (-leftInset).toFixed(2) + 'px');
+      if (Math.abs(wide - searchW) < 0.5) break;
       brand.style.setProperty('--dg-brand-fit', (size * searchW / wide).toFixed(2) + 'px');
     }
+    const {leftInset} = brandInk();
+    brand.style.setProperty('--dg-brand-shift', (-leftInset).toFixed(2) + 'px');
   };
   fitBrand();
   document.fonts?.ready.then(fitBrand);
