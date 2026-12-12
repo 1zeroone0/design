@@ -243,7 +243,7 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
    the exact width of the Search bar beneath it; on a collapsed or icon rail,
    only the 32px logo mark stays centered. */
 .dg-client .dg-rail-head {flex:none;padding:2px 0 22px}
-.dg-client .dg-brand {width:100%;height:auto;padding:0;gap:.22em;font-size:clamp(22px,var(--dg-brand-fit,var(--dg-t-app)),68px)}
+.dg-client .dg-brand {width:100%;height:auto;padding:0;gap:.22em;font-size:clamp(22px,var(--dg-brand-fit,var(--dg-t-app)),76px)}
 .dg-client .dg-brand:hover {background:none}
 .dg-client .dg-brand-mark {width:1em;height:1em;margin-left:var(--dg-brand-shift,0px);background:none;box-shadow:none;color:var(--accent-ink)}
 .dg-client .dg-brand-mark::after {content:none}

@@ -332,7 +332,7 @@ try {
   });
   const iconRail=async(where,path)=>{
     const b=await brandGeometry();
-    assert.deepEqual([b.rail,b.name,b.path,b.mark,b.label],[64,'Relay',path,32,0],where+': only the same mark');
+    assert.deepEqual([b.rail,b.name,b.path,b.mark,b.label],[64,'GUI',path,32,0],where+': only the same mark');
     assert.deepEqual([b.x,b.search,b.inbox],[b.axis,b.axis,b.axis],where+': centred over Search and Inbox');
   };
   const checkBrand=async()=>{
@@ -345,7 +345,7 @@ try {
     assert.ok(path);
     for (const width of [1280,1440]) {
       const b=await at(width);
-      assert.deepEqual([b.name,b.text],['Relay','Relay'],width+': lockup identity');
+      assert.deepEqual([b.name,b.text],['GUI','GUI'],width+': lockup identity');
       assert.ok(Math.abs(b.mark-b.font)<=1,width+': mark ('+b.mark+') and wordmark ('+b.font+') scale 1:1');
       assert.ok(b.leftDelta<=1.5 && b.rightDelta<=2,width+': lockup spans Search width ('+b.span.toFixed(1)+' vs '+b.searchW.toFixed(1)+')');
       assert.ok(b.space>=16,width+': breathing room above Search ('+b.space+')');

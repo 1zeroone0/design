@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Inbox · Folio</title>
+<title>Inbox · GUI</title>
 <script>
 (function () {
   var d = document.documentElement;
@@ -3262,7 +3262,7 @@ html[data-density="compact"] .t-title small { display: none; }
       <button class="brand-btn" id="btn-phase" data-act="phase" aria-label="Cycle daylight phase">
         <span class="pupil-ring" aria-hidden="true"><span class="pupil-dot"></span></span>
         <span class="brand-copy">
-          <span class="brand-name disp">Folio</span>
+          <span class="brand-name disp">GUI</span>
           <span class="brand-phase-row">
             <span class="phase-dots" aria-hidden="true"><i data-p="dusk"></i><i data-p="day"></i><i data-p="bluehour"></i></span>
             <span class="brand-phase" id="phase-label">Dusk</span>
@@ -4456,7 +4456,7 @@ html[data-density="compact"] .t-title small { display: none; }
       ? 'Plug-in programs operating on the kernel syscall table.'
       : MODULES[state.view].lede;
 
-    document.title = title + ' · Folio';
+    document.title = title + ' · GUI';
     $('#view-title').textContent = title;
     $('#view-lede').textContent = lede;
     $('#btn-plug-agent').hidden = !isAgents;
