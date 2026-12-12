@@ -543,7 +543,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         <div class="dg-section-row"><span class="dg-cell-key">Phase</span>${choice('phase',phases,phase)}</div>
         <div class="dg-section-row"><span class="dg-cell-key">Density</span>${choice('density',['comfortable','compact'],density)}</div></div>
       <h3 class="dg-section-title">Keys</h3><div class="dg-section-body">${[['⌘K','Search everything'],['/','Filter this view'],['J K','Step through records'],
-        ['A','Act on the record'],...(chatSession?[['M','Open chat']]:[]),['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
+        ['A','Act on the record'],...(chatSession?[['M','Open chat']]:[]),['? / ⌘,','Settings and keys'],['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
     const workspace = $('.dg-workspace');
     const showingRecord = !!v.record;
     const showingChat = !!(chatSession && ui.chat);
@@ -855,7 +855,12 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       case 'more': return list(Number(value)+40);
       case 'menu': ui.menu=!ui.menu; return draw(v);
       case 'roster': ui.roster=!ui.roster; ui.account=ui.grouping=ui.colsOpen=false; return draw(v);
-      case 'account': ui.account=!ui.account; ui.roster=ui.grouping=ui.colsOpen=false; return draw(v);
+      case 'account': {
+        ui.account=!ui.account; ui.roster=ui.grouping=ui.colsOpen=false;
+        draw(v);
+        if (!ui.account) $('.dg-who')?.focus({preventScroll:true});
+        return;
+      }
       case 'rail': {
         const nextCollapsed = !isRailCollapsed();
         if (chatSession && ui.chat) {
@@ -1118,6 +1123,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       return;
     }
     if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k') {e.preventDefault();return palette();}
+    if ((e.ctrlKey||e.metaKey)&&e.key===',') {e.preventDefault();return dispatch('account');}
     if (e.key==='Escape') {
       e.preventDefault();
       const v=client.read();
@@ -1136,7 +1142,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       return;
     }
     if (!shortcuts || field || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
-    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next'],['a','act'],...(chatSession?[['m','compose']]:[])]).get(e.key);
+    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next'],['a','act'],['?','account'],...(chatSession?[['m','compose']]:[])]).get(e.key);
     // A core action's own key, the one shown on its button.
     const core = !cmd && client.read().actions.find(x=>x.key===e.key && !x.unavailable);
     if (core) { e.preventDefault(); return run(client.prepare(core.id,null)); }

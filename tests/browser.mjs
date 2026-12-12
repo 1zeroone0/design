@@ -1017,6 +1017,14 @@ try {
   await key('Escape');
   assert.equal(await sheet.isHidden(),true);
   assert.equal(await get('[data-cmd=phase]').count(),0,'a closed sheet has no controls');
+  await key('?');
+  await sheet.waitFor();
+  await key('?');
+  assert.equal(await sheet.isHidden(),true,'? toggles the settings and keys sheet');
+  await key('Control+,');
+  await sheet.waitFor();
+  await key('Escape');
+  assert.equal(await sheet.isHidden(),true,'Cmd/Ctrl+, opens the settings and keys sheet');
 
   await brandAt('relay','Relay');
   // The stepper is for when the list is out of view.
