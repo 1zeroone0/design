@@ -239,24 +239,25 @@ html[data-density] .dg-client .dg-pane-scroll {padding-top:0}
    heading (a group in the list, a section in a record), a label (a column, a
    field). Body text is the grammar's 14px. */
 .dg-client {--dg-t-app:32px;--dg-t-title:18px;--dg-t-sub:15px;--dg-t-label:13px}
-/* Centre the mark over the search glyph. The name takes its natural width;
-   grammar.css hides it on both the collapsed rail and the 861–1060px rail. */
-.dg-client .dg-rail-head {flex:none;padding:2px 4px 30px}
-.dg-client .dg-brand {width:100%;height:40px;padding:0;gap:8px;font-size:var(--dg-t-app)}
+/* Scale the full logo lockup (mark + gap + wordmark in em) uniformly to match
+   the exact width of the Search bar beneath it; on a collapsed or icon rail,
+   only the 32px logo mark stays centered. */
+.dg-client .dg-rail-head {flex:none;padding:2px 0 22px}
+.dg-client .dg-brand {width:100%;height:auto;padding:0;gap:.22em;font-size:clamp(22px,var(--dg-brand-fit,var(--dg-t-app)),68px)}
 .dg-client .dg-brand:hover {background:none}
 .dg-client .dg-brand-mark {width:1em;height:1em;background:none;box-shadow:none;color:var(--accent-ink)}
 .dg-client .dg-brand-mark::after {content:none}
 .dg-client .dg-brand-mark svg {width:100%;height:100%}
-.dg-client .dg-brand-name {font-size:inherit;font-weight:600;line-height:1.15;letter-spacing:-.045em}
-.dg-client .dg-rail.is-collapsed .dg-brand {justify-content:center}
+.dg-client .dg-brand-name {font-size:inherit;font-weight:600;line-height:1;letter-spacing:-.04em;overflow:visible}
+.dg-client .dg-rail.is-collapsed .dg-brand {height:40px;font-size:var(--dg-t-app);justify-content:center}
 .dg-client .dg-rail-toggle {font-size:13px;color:var(--content-sec)}
 .dg-client .dg-rail-toggle:hover {color:var(--content)}
 @media (min-width:861px) and (max-width:1060px) {
-  .dg-client .dg-brand {justify-content:center}
+  .dg-client .dg-brand {height:40px;font-size:var(--dg-t-app);justify-content:center}
 }
 @media (max-width:860px) {
   .dg-client .dg-rail-head {padding:0;min-width:0;max-width:100%}
-  .dg-client .dg-brand {--dg-t-app:24px;height:32px;gap:6px;padding:0 4px}
+  .dg-client .dg-brand {height:32px;gap:6px;padding:0 4px;font-size:24px}
 }
 /* The agents: one square button holding the agent symbol, first in the strip. */
 .dg-controls .dg-tool-icon {width:36px;padding:0}

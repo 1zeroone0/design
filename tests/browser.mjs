@@ -300,19 +300,22 @@ try {
     return {...s,single,labels:first.cells.map(c=>c.text)};
   };
   const columnsNow=async()=>(await listShape()).head.cells.length;
-  // The lockup shares an axis with Search. Only the name disappears on an icon rail.
+  // The lockup scales uniformly (mark + gap + wordmark) to match Search's width on a wide rail;
+  // only the centered 32px mark remains on an icon rail.
   const brandGeometry=()=>get('.dg-rail').evaluate(async rail=>{
     await Promise.all(rail.getAnimations().map(a=>a.finished));
     const box=sel=>rail.querySelector(sel).getBoundingClientRect();
     const centre=r=>r.x+r.width/2;
-    const mark=box('.dg-brand-mark svg'), label=box('.dg-brand-name');
+    const mark=box('.dg-brand-mark svg'), label=box('.dg-brand-name'), searchBox=box('.dg-rail-search');
     return {name:rail.querySelector('.dg-brand').getAttribute('aria-label'),
       text:rail.querySelector('.dg-brand-name').textContent,
       path:rail.querySelector('.dg-brand-mark path').getAttribute('d'),
       font:parseFloat(getComputedStyle(rail.querySelector('.dg-brand-name')).fontSize),
-      rail:rail.offsetWidth,mark:mark.width,label:label.width,gap:label.left-mark.right,
+      rail:rail.offsetWidth,mark:mark.width,label:label.width,
+      leftDelta:Math.abs(mark.left-searchBox.left),rightDelta:Math.abs(label.right-searchBox.right),
+      span:label.right-mark.left,searchW:searchBox.width,
       x:centre(mark),axis:centre(rail.getBoundingClientRect()),search:centre(box('.dg-rail-search svg')),
-      inbox:centre(box('.dg-rail-nav svg')),space:box('.dg-rail-search').top-mark.bottom};
+      inbox:centre(box('.dg-rail-nav svg')),space:searchBox.top-mark.bottom};
   });
   const iconRail=async(where,path)=>{
     const b=await brandGeometry();
@@ -322,15 +325,17 @@ try {
   const checkBrand=async()=>{
     const at=async width=>{
       await page.setViewportSize({width,height:820});
+      await settle();
       return brandGeometry();
     };
     const {path}=await at(1280);
     assert.ok(path);
     for (const width of [1280,1440]) {
       const b=await at(width);
-      assert.deepEqual([b.name,b.text,b.mark,b.font,b.gap],['Relay','Relay',32,32,8],width+': fixed lockup');
-      assert.equal(b.x,b.search,width+': mark above the Search glyph');
-      assert.ok(b.label>0 && b.label<100 && b.space>=20,width+': natural name width and space above Search');
+      assert.deepEqual([b.name,b.text],['Relay','Relay'],width+': lockup identity');
+      assert.ok(Math.abs(b.mark-b.font)<=1,width+': mark ('+b.mark+') and wordmark ('+b.font+') scale 1:1');
+      assert.ok(b.leftDelta<=1.5 && b.rightDelta<=2,width+': lockup spans Search width ('+b.span.toFixed(1)+' vs '+b.searchW.toFixed(1)+')');
+      assert.ok(b.space>=16,width+': breathing room above Search ('+b.space+')');
     }
     for (const width of [1060,980,861]) {
       await page.setViewportSize({width,height:820});
@@ -1256,7 +1261,7 @@ try {
   await page.waitForFunction(()=>document.body.dataset.ready==='1');
   const quotaBrand=await brandGeometry();
   assert.ok(quotaBrand.path && quotaBrand.path!==relayMark,'omitting logo supplies a distinct default mark');
-  assert.equal(quotaBrand.font,32,'the app name does not scale to fill the rail');
+  assert.ok(Math.abs(quotaBrand.mark-quotaBrand.font)<=1 && quotaBrand.leftDelta<=1.5 && quotaBrand.rightDelta<=2,'default lockup scales uniformly to span the rail');
   const quotaSection=get('.dg-inspector section.dg-section[data-type=quota]');
   await quotaSection.waitFor();
   assert.equal(await quotaSection.locator('h3.dg-section-title').textContent(),'Storage');

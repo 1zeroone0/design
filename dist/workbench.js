@@ -317,11 +317,30 @@ export async function mountWorkbench(root, api, {name='Workspace', logo, storage
     </main>
     <dialog class="dg-modal" aria-label="Search everything"></dialog></div>`;
   const dialog = $('dialog'), filter = $('.dg-filter-input'), scroll = $('.dg-pane-scroll');
+  // Scale the entire logo lockup (mark + gap + wordmark) uniformly in em so its
+  // width matches the Search bar below it on a wide rail with zero dead space.
+  const fitBrand = () => {
+    const rail = $('.dg-rail'), brand = $('.dg-brand'), mark = $('.dg-brand-mark'), label = $('.dg-brand-name');
+    const searchW = $('.dg-rail-search').getBoundingClientRect().width;
+    if (!searchW || !label.offsetWidth || rail.classList.contains('is-collapsed') || window.innerWidth<=1060) return;
+    brand.style.removeProperty('--dg-brand-fit');
+    for (let pass=0; pass<3; pass++) {
+      const size = parseFloat(getComputedStyle(brand).fontSize);
+      const wide = label.getBoundingClientRect().right - mark.getBoundingClientRect().left;
+      if (!wide || Math.abs(wide - searchW) < 0.75) break;
+      brand.style.setProperty('--dg-brand-fit', (size * searchW / wide).toFixed(2) + 'px');
+    }
+  };
+  fitBrand();
+  document.fonts?.ready.then(fitBrand);
   // The list keeps the columns that fit its width, so it is drawn again when that changes.
   let room = 0;
-  if (typeof ResizeObserver==='function') new ResizeObserver(()=>{
-    if (session && !drawing && $('.dg-records').clientWidth!==room) scheduleDraw(session.client.read());
-  }).observe($('.dg-records'));
+  if (typeof ResizeObserver==='function') {
+    new ResizeObserver(()=>{
+      if (session && !drawing && $('.dg-records').clientWidth!==room) scheduleDraw(session.client.read());
+    }).observe($('.dg-records'));
+    new ResizeObserver(fitBrand).observe($('.dg-rail-search'));
+  }
   const readTokens = () => {
     const s = getComputedStyle(document.documentElement);
     const val = k => s.getPropertyValue(k).trim();
@@ -351,7 +370,7 @@ export async function mountWorkbench(root, api, {name='Workspace', logo, storage
   let chatSession = null, chatView = null, chatSeqSeen = -1, chatEpochSeen = null, chatRev = 0, chatBootError = null;
   const notifiedReplies = new Set();
   const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
-  let previous, results = [], active = 0, session, timer, sending = false;
+  let previous, results = [], active = 0, session, timer, sending = false, wasRailCollapsed = false;
   let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '', chatPainted = '';
   let railKey = '', ledgerKey = '', actionsKey = '', listKey = '';
   const isRailCollapsed = () => ui.railOverride != null ? ui.railOverride : (ui.railPinned || !!(chatSession && ui.chat));
@@ -504,6 +523,8 @@ export async function mountWorkbench(root, api, {name='Workspace', logo, storage
     const railCollapsed = isRailCollapsed();
     const applyRailCollapse = railCollapsed && (typeof window==='undefined' || window.innerWidth>1060);
     rail.classList.toggle('is-collapsed', applyRailCollapse);
+    if (wasRailCollapsed && !applyRailCollapse) fitBrand();
+    wasRailCollapsed = applyRailCollapse;
     const railToggle = $('.dg-rail-toggle');
     if (railToggle) {
       railToggle.setAttribute('aria-label', railCollapsed ? 'Expand sidebar' : 'Collapse sidebar');
@@ -1051,6 +1072,7 @@ export async function mountWorkbench(root, api, {name='Workspace', logo, storage
   }
   const events = new AbortController();
   const on = (el,type,handler)=>el.addEventListener(type,handler,{signal:events.signal});
+  on($('.dg-rail'),'transitionend',e=>{ if (e.propertyName==='width' && !isRailCollapsed()) fitBrand(); });
   on(root,'click',e=>{
     const el=e.target.closest('button[data-cmd]');
     if (ui.menu && !e.target.closest('.dg-more-wrap')) { ui.menu=false; if (!el) draw(client.read()); }
