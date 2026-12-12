@@ -36,13 +36,11 @@
   } catch (e) {}
 })();
 </script>
+<link href="../dist/tokens.css" rel="stylesheet">
 <style>
   :root {
-    --font-display: 'Instrument Sans', system-ui, sans-serif;
-    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-mono: 'Commit Mono', 'SF Mono', ui-monospace, monospace;
-    --cols: 118;
-    --cell-size: 13px;
+    --cols: var(--layout-terminal-cols-wide);
+    --cell-size: var(--fs-terminal-cell);
     --row-h: 19px;
   }
   html[data-font="plex"]   { --font-mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace; }
@@ -52,71 +50,23 @@
   html[data-font="redhat"] { --font-mono: 'Red Hat Mono', 'SF Mono', ui-monospace, monospace; }
   html[data-font="jb"]     { --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace; }
 
-  /* Dusk */
-  html[data-phase="dusk"] {
-    color-scheme: dark;
-    --page-bg: #14100e;
-    --term-bg: #181310;
-    --surface-subtle: #1d1714;
-    --surface-raised: #231c18;
-    --content: #ede8df;
-    --content-sec: #b9afa2;
-    --meta: #988d7f;
-    --rule: #392e27;
-    --rule-subtle: #2a221d;
-    --pupil: #be4a28;
-    --term-fg: #ede8df;
-    --term-dim: #988d7f;
-    --ansi-1: #c44a2a;
-    --ansi-2: #55873e;
-    --ansi-3: #b87d1c;
-    --ansi-4: #3e76a0;
-  }
-
-  /* Day */
-  html[data-phase="day"] {
-    color-scheme: light;
-    --page-bg: #e9dcc7;
-    --term-bg: #f1e6d4;
-    --surface-subtle: #e2d3bc;
-    --surface-raised: #f7efe0;
-    --content: #1e1a16;
-    --content-sec: #50463c;
-    --meta: #63574a;
-    --rule: #c3b095;
-    --rule-subtle: #d7c7ae;
-    --pupil: #965f0b;
-    --term-fg: #1e1a16;
-    --term-dim: #63574a;
-    --ansi-1: #8f2812;
-    --ansi-2: #36541c;
-    --ansi-3: #915c0a;
-    --ansi-4: #1f4d6e;
-  }
-
-  /* Blue Hour */
-  html[data-phase="bluehour"] {
-    color-scheme: dark;
-    --page-bg: #0a1216;
-    --term-bg: #0e171c;
-    --surface-subtle: #132027;
-    --surface-raised: #192a33;
-    --content: #e8eeec;
-    --content-sec: #aac0c6;
-    --meta: #88a2aa;
-    --rule: #29404d;
-    --rule-subtle: #1d2f39;
-    --pupil: #3f77a1;
-    --term-fg: #e8eeec;
-    --term-dim: #88a2aa;
-    --ansi-1: #c44a2c;
-    --ansi-2: #4d804c;
-    --ansi-3: #b37d1b;
-    --ansi-4: #417ca6;
+  /* Phase palette comes from ../dist/tokens.css; local names are aliases. */
+  html {
+    --page-bg: var(--canvas);
+    --term-bg: var(--surface);
+    --rule: var(--stroke);
+    --rule-subtle: var(--stroke-subtle);
+    --pupil: var(--accent);
+    --term-fg: var(--content);
+    --term-dim: var(--meta);
+    --ansi-1: var(--danger);
+    --ansi-2: var(--success);
+    --ansi-3: var(--warning);
+    --ansi-4: var(--info);
   }
 
   html[data-width="narrow"] {
-    --cols: 54;
+    --cols: var(--layout-terminal-cols-narrow);
   }
 
   * {
@@ -228,9 +178,10 @@
     transform: scale(1.18);
   }
 
-  .phase-dot[data-set-phase="dusk"] { background: #be4a28; }
-  .phase-dot[data-set-phase="day"] { background: #b87d1c; }
-  .phase-dot[data-set-phase="bluehour"] { background: #3f77a1; }
+  /* Fixed cross-phase swatches (each dot shows its own phase identity regardless of the active phase). */
+  .phase-dot[data-set-phase="dusk"] { background: var(--dg-swatch-dusk, var(--accent)); }
+  .phase-dot[data-set-phase="day"] { background: var(--dg-swatch-day, var(--accent)); }
+  .phase-dot[data-set-phase="bluehour"] { background: var(--dg-swatch-bluehour, var(--accent)); }
 
   .harness-right {
     display: inline-flex;
@@ -859,6 +810,7 @@
         progress: 0.42,
         progressLabel: 'oom-killed (exit 137)',
         detail: 'cudamalloc failed: requested 24.1 gib, 22.4 gib l4 avail',
+        faultHeadline: 'stopped · out of GPU memory',
         faultCause: 'cudamalloc 24.1 gib > 22.4 gib l4 (exit 137)',
         faultImpact: 'sglang-router down · 0 t/s · $0.98/hr active',
         faultRemedy: 'restart with 18.4 gib cap or rollback image',
@@ -869,7 +821,6 @@
           ['14:15:09', 'warn', 'cuda    headroom=480mib  used=21.9/22.4gib'],
           ['14:15:14', 'err',  'cuda    oom  req=24.1gib  avail=22.4gib'],
           ['14:15:14', 'err',  'proc    pid=1842  signal=sigkill  exit=137'],
-          ['14:15:15', 'info', 'hint    press [R] restart safe-mem or [r] rollback']
         ]
       },
       {
@@ -1427,7 +1378,7 @@
       if (!errs.length) return '0 errored sandboxes · fleet healthy';
       var e0 = errs[0];
       return e0.id + ' (' + e0.runtime + ') exit=137 oom on ' + e0.instance +
-        ' · press [R] restart safe-mem (18.4 gib) or [r] rollback';
+        ' · press [R] restart safe-mem (18.4 gib) or [b] rollback';
     }
     if (/block|auth|sso|gate|4c18|approve|grant|token/.test(q)) {
       if (!blks.length && !blkAg.length) return '0 blocked gates · all tokens current';
@@ -1482,7 +1433,7 @@
         cmds.push({ id: 'suspend', label: 'sandbox: suspend', key: 'x', detail: sbx.id });
       }
       if (sbx.state === 'done' || sbx.state === 'error' || sbx.state === 'working') {
-        cmds.push({ id: 'rollback', label: 'deploy: rollback', key: 'r', detail: sbx.prevDigest.slice(0, 14) });
+        cmds.push({ id: 'rollback', label: 'deploy: rollback', key: 'b', detail: sbx.prevDigest.slice(0, 14) });
       }
       cmds.push({ id: 'destroy', label: 'sandbox: destroy', key: 'd', detail: 'confirm [y/n]' });
     } else if (entry && entry.kind === 'agent') {
@@ -2003,7 +1954,7 @@
       if (sbx.state === 'error') {
         acts.push({ key: '[R]', label: isNarrow ? 'restart' : 'restart safe-mem', cls: 'a1 b', act: 'cmd:restart' });
         if (!isNarrow || state.narrowView !== 'detail') {
-          acts.push({ key: '[r]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
+          acts.push({ key: '[b]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
         }
       } else if (sbx.state === 'blocked') {
         acts.push({ key: '[a]', label: 'approve', cls: 'a3 b', act: 'cmd:approve' });
@@ -2013,10 +1964,10 @@
       } else if (sbx.state === 'working') {
         acts.push({ key: '[x]', label: 'suspend', cls: 'a4', act: 'cmd:suspend' });
         if (!isNarrow || state.narrowView !== 'detail') {
-          acts.push({ key: '[r]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
+          acts.push({ key: '[b]', label: 'rollback', cls: 'd', act: 'cmd:rollback' });
         }
       } else if (sbx.state === 'done') {
-        acts.push({ key: '[r]', label: 'rollback', cls: 'a2', act: 'cmd:rollback' });
+        acts.push({ key: '[b]', label: 'rollback', cls: 'a2', act: 'cmd:rollback' });
         if (!isNarrow || state.narrowView !== 'detail') {
           acts.push({ key: '[d]', label: 'destroy', cls: 'd', act: 'cmd:destroy' });
         }
@@ -2227,7 +2178,7 @@
           grid.put(stX, y, SPINNER[state.spinnerFrame], 'a4');
           grid.put(stX + 2, y, 'working', isSel ? 'b' : 'a4');
         } else {
-          grid.put(stX, y, s.state, isSel ? statusAccent(s.state) + ' b' : (isQuiet ? 'd' : statusAccent(s.state)));
+          grid.put(stX, y, s.state, isSel ? 'b' : (isQuiet ? 'd' : ''));
         }
         var gpuRight = isNarrow ? 25 : 28;
         grid.putRight(gpuRight, y, s.gpu + '%', isSel ? 'b' : (isQuiet ? 'd' : ''));
@@ -2554,7 +2505,9 @@
       grid.putTrunc(stEnd, idStateY, subTitle, 'd', rightEdge - charLen(rightBadge) - stEnd - 2);
     }
     grid.putRight(rightEdge, idStateY, rightBadge, 'd');
-    grid.putTrunc(rx, idStateY + 1, item.detail.toLowerCase(), 'd', rw);
+    if (item.faultHeadline && item.state === 'error') {
+      grid.putTrunc(rx, idStateY + 1, item.runtime + ' ' + item.faultHeadline, 'b', rw);
+    } else grid.putTrunc(rx, idStateY + 1, item.detail.toLowerCase(), 'd', rw);
 
     // ── SLOT 3: Core Facts (2-column aligned key-value facts; — for zero burn) ──
     var factsY = isNarrow ? 5 : 7;
@@ -2638,9 +2591,9 @@
       grid.putTrunc(rx + 11, gy + 2, item.faultImpact || 'worker halted', 'd', rw - 11);
       grid.put(rx, gy + 3, '┆', 'a1 b');
       grid.put(rx + 2, gy + 3, 'remedy', 'd');
-      grid.putTrunc(rx + 11, gy + 3, item.faultRemedy || 'restart or rollback', 'd', rw - 11);
-      grid.putAct(rx + 2, gy + 4, '[R] restart safe-mem', 'a1 b', 'cmd:restart');
-      grid.putAct(rx + 25, gy + 4, '[r] rollback', 'd', 'cmd:rollback');
+      grid.putTrunc(rx + 11, gy + 3, item.faultRemedy || 'restart or rollback', '', rw - 11);
+      grid.put(rx + 2, gy + 4, 'previous', 'd');
+      grid.putTrunc(rx + 11, gy + 4, item.prevDigest || '—', '', rw - 11);
     } else if (!isAgent) {
       var barCls = item.state === 'working' ? 'a4' : (item.state === 'done' ? 'a2' : 'd');
       var barW = isNarrow ? 16 : Math.min(26, rw - 34);
@@ -2671,7 +2624,7 @@
         grid.putAct(ax, gy + 4, '[x] suspend', 'd', 'cmd:suspend'); ax += 14;
       }
       if (item.state === 'done' || item.state === 'working') {
-        grid.putAct(ax, gy + 4, '[r] rollback', 'd', 'cmd:rollback'); ax += 15;
+        grid.putAct(ax, gy + 4, '[b] rollback', 'd', 'cmd:rollback'); ax += 15;
       }
       grid.putAct(ax, gy + 4, '[d] destroy', 'a1', 'cmd:destroy');
     } else {
@@ -3068,7 +3021,7 @@
     var act = [
       ['a',             'approve auth / syscall gate'],
       ['u / p / x',     'wake or run / pause / suspend or revoke'],
-      ['R / r',         'restart safe-mem / rollback'],
+      ['R / b',         'restart safe-mem / rollback'],
       ['d',             'destroy sandbox (confirm [y/n])'],
       ['[ / ]',         'step prev / next inspector item'],
       ['o',             'toggle osc 7501/7577 wire bar'],
@@ -3910,7 +3863,7 @@
     if ((key === 'x' || key === 's') && (sbx.state === 'working' || sbx.state === 'done' || sbx.state === 'blocked')) { executeCommand('suspend'); return; }
     if (key === 'u' && sbx.state === 'idle') { executeCommand('wake'); return; }
     if (key === 'R' && sbx.state === 'error') { executeCommand('restart'); return; }
-    if (key === 'r' && (sbx.state === 'done' || sbx.state === 'error' || sbx.state === 'working')) { executeCommand('rollback'); return; }
+    if (key === 'b' && (sbx.state === 'done' || sbx.state === 'error' || sbx.state === 'working')) { executeCommand('rollback'); return; }
     if (key === 'd') { executeCommand('destroy'); return; }
   }
 

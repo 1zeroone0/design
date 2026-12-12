@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { loadTokens, generateOutputs } from './build-tokens.mjs';
+import { validateSchema } from './schema.mjs';
+import { loadTokens, generateOutputs, grammarAssets } from './build-tokens.mjs';
 import { auditFile } from './audit.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,6 +44,8 @@ const REQUIRED_COLORS = [
 ];
 
 function validateTokenSet(label, tokens) {
+  validateSchema(tokens, {label});
+  pass();
   const hexRe = /^#[0-9a-fA-F]{6}$/;
   const defaultPhase = tokens.brand?.defaultPhase?.$value;
   if (!defaultPhase || !tokens.phases?.[defaultPhase]) {
@@ -212,9 +215,7 @@ for (const rel of appSpecimens) {
 
 // 5. Verify structural grammar primitives, starter template, and dogfood audit.mjs
 const requiredAssets = [
-  'dist/grammar.css',
-  'dist/grammar.js',
-  'dist/grammar.d.ts',
+  ...grammarAssets.map(name => 'dist/' + name),
   'templates/web-starter.html',
   'spec/composition.md',
   'spec/tui-grammar.md',
@@ -229,7 +230,19 @@ for (const rel of requiredAssets) {
   }
 }
 
-for (const rel of ['dist/grammar.css', 'templates/web-starter.html']) {
+// With --out, verify the actual downstream bundle, not just our own dist/.
+if (outDir !== path.join(ROOT,'dist') && (args.includes('--with-grammar') ||
+    grammarAssets.some(name=>fs.existsSync(path.join(outDir,name))))) {
+  for (const name of grammarAssets) {
+    const dst=path.join(outDir,name);
+    if (!fs.existsSync(dst) || !fs.readFileSync(dst).equals(fs.readFileSync(path.join(ROOT,'dist',name))))
+      fail('Missing or stale grammar asset: ' + dst);
+    else pass();
+  }
+}
+
+for (const rel of [...grammarAssets.map(name => 'dist/'+name), ...appSpecimens,
+    'specimens/index.html', 'templates/web-starter.html']) {
   const full = path.join(ROOT, rel);
   if (!fs.existsSync(full)) continue;
   const findings = auditFile(full, ROOT);
@@ -242,6 +255,12 @@ for (const rel of ['dist/grammar.css', 'templates/web-starter.html']) {
 
 try {
   const grammarMod = await import(new URL('../dist/grammar.js', import.meta.url));
+  for (const id of states.order) {
+    const meta=grammarMod.STATE_META[id];
+    if (!meta || Object.entries(meta).some(([k,v])=>states.states[id][k]!==v))
+      fail('Runtime state drift: '+id);
+    else pass();
+  }
   const segs = grammarMod.computeLedgerSegments({ error: 1, blocked: 2, working: 1, done: 3, idle: 0 });
   if (segs.length !== 5 || segs[0].key !== 'all' || segs[0].count !== 7 || segs[1].key !== 'error') {
     fail('[dist/grammar.js] computeLedgerSegments invariant failed');
@@ -269,4 +288,4 @@ if (failures.length) {
 }
 
 const scope = brandPath ? `brand "${activeTokens.brand.name.$value}" -> ${outLabel}/` : `base + brand overrides -> ${outLabel}/`;
-console.log(`PASS (${checksPassed} deterministic checks passed [${scope}]: DTCG schema, WCAG 2.2 AA contrast, dist freshness, specimen hygiene & syntax)`);
+console.log(`PASS (${checksPassed} deterministic checks passed [${scope}]: semantic schema, WCAG contrast pairs, dist freshness, specimen hygiene & syntax)`);

@@ -1,6 +1,6 @@
 # TUI Visual Grammar — Terminal Specification
 
-This specification is the terminal counterpart to `dist/grammar.css` and `spec/composition.md`. While `dist/tokens.{swift,rs,go,lua}` supplies the closed 5-state ontology and ANSI-16 codes, **tokens alone do not produce the visual identity of `specimens/terminal.html`**. Every TUI built with this design system must implement the structural grammar below regardless of language or framework (Swift termios, Rust `ratatui`, Go `bubbletea`, Lua, Node).
+This specification is the terminal counterpart to `dist/grammar.css` and `spec/composition.md`. While the generated tokens supply the closed 5-state ontology, **tokens alone do not produce the visual identity of `specimens/terminal.html`**. Every TUI built with this design system must implement the structural grammar below regardless of language or framework (Swift termios, Rust `ratatui`, Go `bubbletea`, Lua, Node).
 
 ---
 
@@ -63,4 +63,6 @@ The signature quietness of `specimens/terminal.html` comes from three strict row
 
 ## 6. Cross-Language Tokens & Primitives
 
-Vendored token files (`dist/tokens.swift`, `dist/tokens.rs`, `dist/tokens.go`, `dist/tokens.lua`) provide the canonical 5-state ontology (`StatusSignal`, `DomainProjection`), Unicode stems (`tuiStem`), proportion bar glyphs (`tuiBar`), and host-respecting ANSI-16 SGR codes (`ansiForegroundSGR`, `ansiSelectedSGR`). In Swift (`dist/tokens.swift`), `TUIGrammar` also exports the structural SGR constants, hairline glyphs, breakpoints, and proportional ledger allocator (`TUIGrammar.ledgerSegments(counts:width:)`) so apps consume the grammar directly instead of re-inventing it.
+For Node, [`renderFrame(view, options)`](../dist/terminal.d.ts) consumes the [shared projection](client.md). Default output is plain; select `ansi` for an interactive terminal or `mono` for structural emphasis without color. The host owns terminal modes, keys, transport and cleanup. [Relay](../examples/relay/cli.mjs) demonstrates the three tiers. Use `1–9` for lenses, `j/k` to step, Enter for detail, `g` for layout, `m` for metrics, `f` for signals, `:` for search, `/` for filter and `x` for offered operations.
+
+Swift exports `TUIGrammar` in [tokens.swift](../dist/tokens.swift); run `npm run check:swift` for executable examples. Rust, Go and Lua receive generated token and state data, not a complete renderer. Use the row and viewport rules above when building native adapters.

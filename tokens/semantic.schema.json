@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Design Grammar Token Contract (W3C DTCG 2025.10)",
+  "title": "Design Grammar Source Token Contract",
   "type": "object",
   "required": ["brand", "typography", "radius", "layout", "phases"],
   "properties": {

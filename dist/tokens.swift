@@ -153,6 +153,186 @@ public enum TUIGrammar {
     public static let narrowBreakpoint = 60
     public static let wideBreakpoint = 96
 
+    // MARK: Output style (host-theme boundary, spec/tui-grammar.md section 1)
+
+    /// How much escape vocabulary a surface may emit.
+    /// - ansi16: host-respecting ANSI-16 foregrounds plus structural attributes (top / up).
+    /// - monochrome: NO_COLOR; structural attributes only (bold, dim, underline, reverse), never color.
+    /// - plain: zero escapes (ls --plain, non-TTY); stems, bar textures and spacing carry all meaning.
+    public enum Style: String, CaseIterable, Hashable, Sendable {
+        case ansi16
+        case monochrome
+        case plain
+
+        /// Non-TTY output drops to plain. NO_COLOR applies only when present and non-empty (no-color.org).
+        public static func resolve(noColor: String?, isTTY: Bool) -> Style {
+            guard isTTY else { return .plain }
+            if let value = noColor, !value.isEmpty { return .monochrome }
+            return .ansi16
+        }
+
+        public var allowsColor: Bool { self == .ansi16 }
+        public var allowsAttributes: Bool { self != .plain }
+    }
+
+    /// Wraps text in one SGR span chosen by style: colorSGR for ansi16, attributeSGR for monochrome,
+    /// nothing for plain. Empty text or a nil/empty SGR returns text untouched (no dangling resets).
+    public static func paint(_ text: String, ansi16 colorSGR: String?, monochrome attributeSGR: String? = nil, style: Style) -> String {
+        guard !text.isEmpty else { return text }
+        let open: String?
+        switch style {
+        case .ansi16: open = colorSGR
+        case .monochrome: open = attributeSGR
+        case .plain: open = nil
+        }
+        guard let sgr = open, !sgr.isEmpty else { return text }
+        return sgr + text + reset
+    }
+
+    // MARK: Stems & selection (spec/tui-grammar.md section 3)
+
+    /// Column-0 physical stem (always exactly 1 cell). error/blocked stems are bold so problems
+    /// surface; quiet states stay unweighted. Blocked subtypes share the blocked stem.
+    public static func stem(_ signal: StatusSignal, style: Style) -> String {
+        let loud = signal.severityRank <= 1
+        return paint(
+            String(signal.tuiStem),
+            ansi16: (loud ? bold : "") + signal.ansiForegroundSGR,
+            monochrome: loud ? bold : nil,
+            style: style
+        )
+    }
+
+    /// Stem plus 1 cell of breathing space (2 cells); append row content after it.
+    public static func stemLead(_ signal: StatusSignal, style: Style) -> String {
+        stem(signal, style: style) + " "
+    }
+
+    /// Narrow-viewport right-edge drill/focus indicator in the item's status color (1 cell).
+    public static func focusIndicator(_ signal: StatusSignal, style: Style) -> String {
+        paint(String(drillIndicator), ansi16: signal.ansiForegroundSGR, style: style)
+    }
+
+    /// Tight selection: SGR 7 reverse on the focal label only (state-colored on ansi16, bare reverse
+    /// on monochrome, untouched on plain). Leading/trailing spaces stay outside the reverse span so
+    /// the tag never pads into a slab; maxCells truncates (cell-aware) before wrapping.
+    public static func tightSelection(_ text: String, signal: StatusSignal, style: Style, maxCells: Int? = nil) -> String {
+        let body = maxCells.map { truncate(text, toCells: $0) } ?? text
+        let chars = Array(body)
+        var lo = 0
+        var hi = chars.count
+        while lo < hi && chars[lo] == " " { lo += 1 }
+        while hi > lo && chars[hi - 1] == " " { hi -= 1 }
+        let lead = String(chars[0..<lo])
+        let core = String(chars[lo..<hi])
+        let trail = String(chars[hi...])
+        return lead + paint(core, ansi16: signal.ansiSelectedSGR, monochrome: reverse, style: style) + trail
+    }
+
+    // MARK: Cell geometry (wide + combining aware; measure plain text before adding SGR)
+
+    /// Terminal cell width of one grapheme cluster: 0 for controls / pure zero-width clusters,
+    /// 2 for East Asian Wide/Fullwidth, emoji presentation (VS16), ZWJ emoji and flag pairs,
+    /// otherwise 1. Combining marks ride on their base character. Pragmatic wcwidth approximation.
+    public static func cellWidth(of character: Character) -> Int {
+        var primary: UInt32? = nil
+        var vs16 = false
+        var vs15 = false
+        var regional = 0
+        for scalar in character.unicodeScalars {
+            let v = scalar.value
+            if v == 0xFE0F { vs16 = true } else if v == 0xFE0E { vs15 = true }
+            if v >= 0x1F1E6 && v <= 0x1F1FF { regional += 1 }
+            if primary == nil && !isZeroWidth(v) { primary = v }
+        }
+        guard let base = primary else { return 0 }
+        if base < 0x20 || (base >= 0x7F && base < 0xA0) { return 0 }
+        if regional >= 2 { return 2 }
+        let emojiBlock = base >= 0x1F000 || (base >= 0x2300 && base <= 0x2BFF)
+        if vs15 && emojiBlock { return 1 }
+        if vs16 { return 2 }
+        return isWide(base) ? 2 : 1
+    }
+
+    /// Total terminal cell width of plain text (no escape sequences; expand tabs first).
+    public static func cellWidth(_ text: String) -> Int {
+        text.reduce(0) { $0 + cellWidth(of: $1) }
+    }
+
+    /// Truncates plain text to at most maxCells terminal cells, never splitting a grapheme cluster
+    /// (combining marks, ZWJ emoji, flags) and never letting a wide glyph straddle the edge.
+    /// Trailing spaces before the ellipsis are trimmed; an ellipsis wider than maxCells is dropped.
+    public static func truncate(_ text: String, toCells maxCells: Int, ellipsis: String = "…") -> String {
+        guard maxCells > 0 else { return "" }
+        if cellWidth(text) <= maxCells { return text }
+        let mark = cellWidth(ellipsis) <= maxCells ? ellipsis : ""
+        let budget = maxCells - cellWidth(mark)
+        var out = ""
+        var used = 0
+        for ch in text {
+            let w = cellWidth(of: ch)
+            if used + w > budget { break }
+            out.append(ch)
+            used += w
+        }
+        while let last = out.last, last == " " { out.removeLast() }
+        return out + mark
+    }
+
+    /// Truncates then right-pads with spaces to exactly cells terminal cells (column fitting).
+    public static func fit(_ text: String, toCells cells: Int, ellipsis: String = "…") -> String {
+        guard cells > 0 else { return "" }
+        let cut = truncate(text, toCells: cells, ellipsis: ellipsis)
+        let w = cellWidth(cut)
+        return w < cells ? cut + String(repeating: " ", count: cells - w) : cut
+    }
+
+    /// Sorted, non-overlapping zero-width scalar ranges (combining marks, joiners, variation selectors, tags).
+    static let zeroWidthRanges: [ClosedRange<UInt32>] = [
+        0x0300...0x036F, 0x0483...0x0489, 0x0591...0x05BD, 0x05BF...0x05BF, 0x05C1...0x05C2,
+        0x05C4...0x05C5, 0x05C7...0x05C7, 0x0610...0x061A, 0x064B...0x065F, 0x0670...0x0670,
+        0x06D6...0x06DC, 0x06DF...0x06E4, 0x06E7...0x06E8, 0x06EA...0x06ED, 0x0900...0x0902,
+        0x093A...0x093A, 0x093C...0x093C, 0x0941...0x0948, 0x094D...0x094D, 0x0951...0x0957,
+        0x0962...0x0963, 0x0E31...0x0E31, 0x0E34...0x0E3A, 0x0E47...0x0E4E, 0x1160...0x11FF,
+        0x1AB0...0x1AFF, 0x1DC0...0x1DFF, 0x200B...0x200F, 0x202A...0x202E, 0x2060...0x2064,
+        0x20D0...0x20FF, 0xFE00...0xFE0F, 0xFE20...0xFE2F, 0xFEFF...0xFEFF, 0xE0000...0xE0FFF,
+    ]
+
+    /// Sorted, non-overlapping double-width scalar ranges (East Asian Wide/Fullwidth + emoji presentation).
+    static let wideRanges: [ClosedRange<UInt32>] = [
+        0x1100...0x115F, 0x231A...0x231B, 0x2329...0x232A, 0x23E9...0x23EC, 0x23F0...0x23F0,
+        0x23F3...0x23F3, 0x25FD...0x25FE, 0x2614...0x2615, 0x2648...0x2653, 0x267F...0x267F,
+        0x2693...0x2693, 0x26A1...0x26A1, 0x26AA...0x26AB, 0x26BD...0x26BE, 0x26C4...0x26C5,
+        0x26CE...0x26CE, 0x26D4...0x26D4, 0x26EA...0x26EA, 0x26F2...0x26F3, 0x26F5...0x26F5,
+        0x26FA...0x26FA, 0x26FD...0x26FD, 0x2705...0x2705, 0x270A...0x270B, 0x2728...0x2728,
+        0x274C...0x274C, 0x274E...0x274E, 0x2753...0x2755, 0x2757...0x2757, 0x2795...0x2797,
+        0x27B0...0x27B0, 0x27BF...0x27BF, 0x2B1B...0x2B1C, 0x2B50...0x2B50, 0x2B55...0x2B55,
+        0x2E80...0x303E, 0x3041...0x33FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xA000...0xA4CF,
+        0xA960...0xA97F, 0xAC00...0xD7A3, 0xF900...0xFAFF, 0xFE10...0xFE19, 0xFE30...0xFE6F,
+        0xFF00...0xFF60, 0xFFE0...0xFFE6, 0x16FE0...0x16FE4, 0x17000...0x18CFF, 0x1B000...0x1B2FF,
+        0x1F004...0x1F004, 0x1F0CF...0x1F0CF, 0x1F18E...0x1F18E, 0x1F191...0x1F19A, 0x1F200...0x1F202,
+        0x1F210...0x1F23B, 0x1F240...0x1F248, 0x1F250...0x1F251, 0x1F260...0x1F265, 0x1F300...0x1F64F,
+        0x1F680...0x1F6FF, 0x1F7E0...0x1F7EB, 0x1F7F0...0x1F7F0, 0x1F90C...0x1F9FF, 0x1FA70...0x1FAFF,
+        0x20000...0x2FFFD, 0x30000...0x3FFFD,
+    ]
+
+    static func isZeroWidth(_ v: UInt32) -> Bool { rangeTable(zeroWidthRanges, contains: v) }
+    static func isWide(_ v: UInt32) -> Bool { rangeTable(wideRanges, contains: v) }
+
+    /// Binary search over a sorted, non-overlapping range table.
+    private static func rangeTable(_ table: [ClosedRange<UInt32>], contains v: UInt32) -> Bool {
+        var lo = 0
+        var hi = table.count - 1
+        while lo <= hi {
+            let mid = (lo + hi) / 2
+            let r = table[mid]
+            if v < r.lowerBound { hi = mid - 1 } else if v > r.upperBound { lo = mid + 1 } else { return true }
+        }
+        return false
+    }
+
+    // MARK: Proportional status ledger (spec/tui-grammar.md section 2, row 2)
+
     public struct LedgerSegment: Hashable, Sendable {
         public let signal: StatusSignal
         public let count: Int
@@ -165,39 +345,131 @@ public enum TUIGrammar {
         }
     }
 
-    /// Deterministic proportional bar allocator (error -> blocked -> working -> done -> idle)
-    /// with 1-cell gaps between active state buckets, matching specimens/terminal.html.
-    public static func ledgerSegments(counts: [StatusSignal: Int], width: Int) -> [LedgerSegment] {
-        guard width > 0 else { return [] }
-        let active = StatusSignal.canonicalOrder.compactMap { sig -> (StatusSignal, Int)? in
-            let c = counts[sig] ?? 0
-            return c > 0 ? (sig, c) : nil
+    /// Why a ledger layout departs from the canonical 1-cell-gap geometry.
+    public enum LedgerFallback: String, Hashable, Sendable {
+        /// Canonical: every active bucket gets >= 1 cell, separated by 1-cell gaps.
+        case canonical
+        /// Too narrow for gaps (width < 2n - 1): buckets keep >= 1 cell and abut; textures still differ.
+        case contiguous
+        /// Fewer cells than active buckets (width < n): the most severe buckets win 1 cell each in
+        /// canonical order; the rest are reported in droppedSignals.
+        case truncated
+    }
+
+    public struct LedgerLayout: Hashable, Sendable {
+        public let segments: [LedgerSegment]
+        public let gapWidth: Int
+        public let fallback: LedgerFallback
+        public let droppedSignals: [StatusSignal]
+
+        public init(segments: [LedgerSegment], gapWidth: Int, fallback: LedgerFallback, droppedSignals: [StatusSignal]) {
+            self.segments = segments
+            self.gapWidth = gapWidth
+            self.fallback = fallback
+            self.droppedSignals = droppedSignals
         }
-        guard !active.isEmpty else { return [] }
-        let total = active.reduce(0) { $0 + $1.1 }
-        guard total > 0 else { return [] }
-        let gaps = max(0, active.count - 1)
-        let barW = max(active.count, width - gaps)
-        var alloc = active.map { max(1, Int(Double($0.1) / Double(total) * Double(barW))) }
+
+        /// Cells occupied by bars plus gaps; never exceeds the requested width.
+        public var totalWidth: Int {
+            segments.reduce(0) { $0 + $1.width } + gapWidth * max(0, segments.count - 1)
+        }
+    }
+
+    /// Aggregates counts into canonical buckets (error -> blocked -> working -> done -> idle).
+    /// Every blocked subtype (.blocked(.permission/.auth/.question) and .blocked(nil)) folds into a
+    /// single .blocked(nil) bucket so no blocked work is lost. Non-positive counts are ignored and
+    /// sums saturate at Int.max.
+    public static func ledgerBuckets(counts: [StatusSignal: Int]) -> [(signal: StatusSignal, count: Int)] {
+        var totals = [Int](repeating: 0, count: StatusSignal.canonicalOrder.count)
+        for (signal, count) in counts where count > 0 {
+            let (sum, overflow) = totals[signal.severityRank].addingReportingOverflow(count)
+            totals[signal.severityRank] = overflow ? Int.max : sum
+        }
+        return StatusSignal.canonicalOrder.enumerated().compactMap { pair -> (signal: StatusSignal, count: Int)? in
+            totals[pair.offset] > 0 ? (signal: pair.element, count: totals[pair.offset]) : nil
+        }
+    }
+
+    /// Gap width between active buckets: 1 only when n buckets can each keep >= 1 cell after
+    /// n - 1 one-cell gaps (width >= 2n - 1); otherwise 0 (see LedgerFallback).
+    public static func ledgerGapWidth(activeBuckets n: Int, width: Int) -> Int {
+        guard n > 1 else { return 0 }
+        return width >= 2 * n - 1 ? 1 : 0
+    }
+
+    /// Deterministic proportional ledger layout. Bars + gaps never exceed width; when
+    /// width >= active buckets they fill it exactly. Allocation matches specimens/terminal.html
+    /// (floor share, min 1, round-robin remainder from error, shrink from idle).
+    public static func ledgerLayout(counts: [StatusSignal: Int], width: Int) -> LedgerLayout {
+        let buckets = ledgerBuckets(counts: counts)
+        guard !buckets.isEmpty else {
+            return LedgerLayout(segments: [], gapWidth: 0, fallback: .canonical, droppedSignals: [])
+        }
+        let cells = max(0, width)
+        if cells < buckets.count {
+            let kept = buckets.prefix(cells).map { LedgerSegment(signal: $0.signal, count: $0.count, width: 1) }
+            let dropped = buckets.dropFirst(cells).map { $0.signal }
+            return LedgerLayout(segments: kept, gapWidth: 0, fallback: .truncated, droppedSignals: dropped)
+        }
+        let gap = ledgerGapWidth(activeBuckets: buckets.count, width: cells)
+        let barWidth = cells - gap * (buckets.count - 1)
+        let widths = proportionalWidths(buckets.map { $0.count }, barWidth: barWidth)
+        let segments = zip(buckets, widths).map { LedgerSegment(signal: $0.0.signal, count: $0.0.count, width: $0.1) }
+        let fallback: LedgerFallback = (buckets.count > 1 && gap == 0) ? .contiguous : .canonical
+        return LedgerLayout(segments: segments, gapWidth: gap, fallback: fallback, droppedSignals: [])
+    }
+
+    /// Segments only (see ledgerLayout for gap width and fallback reporting).
+    public static func ledgerSegments(counts: [StatusSignal: Int], width: Int) -> [LedgerSegment] {
+        ledgerLayout(counts: counts, width: width).segments
+    }
+
+    /// Renders the textured proportion bar (row 2). Monochrome / plain rely on texture alone.
+    public static func ledgerBar(_ layout: LedgerLayout, style: Style) -> String {
+        var out = ""
+        for (i, segment) in layout.segments.enumerated() {
+            if i > 0 && layout.gapWidth > 0 { out += String(repeating: " ", count: layout.gapWidth) }
+            let run = String(repeating: segment.signal.tuiBar, count: segment.width)
+            out += paint(run, ansi16: segment.signal.ansiForegroundSGR, style: style)
+        }
+        return out
+    }
+
+    /// Requires barWidth >= counts.count; returns widths >= 1 summing exactly to barWidth.
+    static func proportionalWidths(_ counts: [Int], barWidth: Int) -> [Int] {
+        guard !counts.isEmpty else { return [] }
+        guard barWidth >= counts.count else { return [Int](repeating: 1, count: counts.count) }
+        var total = 0
+        for c in counts {
+            let (sum, overflow) = total.addingReportingOverflow(max(0, c))
+            total = overflow ? Int.max : sum
+        }
+        guard total > 0 else {
+            var even = [Int](repeating: 1, count: counts.count)
+            even[0] += barWidth - counts.count
+            return even
+        }
+        var alloc = counts.map { c -> Int in
+            let share = Double(max(0, c)) / Double(total) * Double(barWidth)
+            return max(1, min(barWidth, Int(share)))
+        }
         var used = alloc.reduce(0, +)
         var idx = 0
-        while used < barW {
+        while used < barWidth {
             alloc[idx] += 1
             used += 1
             idx = (idx + 1) % alloc.count
         }
-        while used > barW {
+        while used > barWidth {
             var shrunk = false
-            for k in stride(from: alloc.count - 1, through: 0, by: -1) where used > barW {
-                if alloc[k] > 1 {
-                    alloc[k] -= 1
-                    used -= 1
-                    shrunk = true
-                }
+            for k in stride(from: alloc.count - 1, through: 0, by: -1) where used > barWidth && alloc[k] > 1 {
+                alloc[k] -= 1
+                used -= 1
+                shrunk = true
             }
             if !shrunk { break }
         }
-        return zip(active, alloc).map { LedgerSegment(signal: $0.0.0, count: $0.0.1, width: $0.1) }
+        return alloc
     }
 }
 

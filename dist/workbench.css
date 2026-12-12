@@ -1,0 +1,114 @@
+/* Optional API client recipe. Let the collection's width, not the viewport,
+   decide how much chrome and metadata each row can afford. */
+.dg-client {height:100dvh}
+.dg-client svg {flex:none}
+.dg-client .dg-title {font-weight:550;overflow-wrap:anywhere}
+.dg-client .dg-main-pane {container-type:inline-size}
+.dg-client .dg-header {align-items:center;gap:10px}
+.dg-client .dg-stats {gap:12px}
+.dg-client .dg-stat {padding:4px 8px;margin:0;border:0;border-radius:var(--radius-control)}
+.dg-client .dg-stat:hover,.dg-client .dg-stat[aria-pressed=true] {background:var(--surface-raised)}
+.dg-client .dg-stat[aria-pressed=true] {box-shadow:inset 0 -2px var(--accent)}
+.dg-client .dg-stat-val {font-size:21px}
+.dg-client .dg-rail-search {gap:10px}
+.dg-client .dg-id-btn {color:var(--content-sec);font-size:13px}
+.dg-client .dg-nav-count,.dg-client .dg-ledger-n {color:var(--content-sec)}
+.dg-client .dg-nav-item {flex-shrink:0}
+.dg-client .dg-row {grid-template-columns:10px minmax(0,1fr) auto;gap:2px 12px}
+.dg-client .dg-row > .dg-stem,.dg-client .dg-row .dg-row-main {grid-row:1/3}
+.dg-client .dg-row .dg-row-main {grid-column:2}
+.dg-client .dg-row .dg-row-val {grid-row:1;grid-column:3}
+.dg-client .dg-row .dg-row-meta {grid-column:3;grid-row:2;justify-self:end}
+.dg-client .dg-row-title {white-space:normal;line-height:1.32;overflow-wrap:anywhere}
+.dg-client .dg-row-val {text-align:right;overflow-wrap:anywhere;max-width:12em}
+.dg-client .dg-table-shell {--dg-tcols:10px minmax(0,1fr) 84px minmax(65px,16%)}
+.dg-client .dg-table-head span:last-child {text-align:right}
+.dg-client .is-selected {background:var(--surface-raised);box-shadow:var(--shadow-card),inset 0 0 0 1px var(--stroke-control)}
+.dg-client button:focus-visible {outline:2px solid var(--content);outline-offset:-3px}
+.dg-client .dg-detail-title:focus {outline:0}
+.dg-client .dg-inspector {overflow-wrap:anywhere}
+.dg-client .dg-inspector [data-slot=gate] {margin:20px 0}
+.dg-client .dg-btn.is-primary {flex:1}
+.dg-client .dg-empty .dg-tool {margin:10px}
+.dg-query,.dg-kicker,.dg-client small {font-size:12.5px;color:var(--content-sec);overflow-wrap:anywhere}
+.dg-query {margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+.dg-evidence {margin:21px 0}
+.dg-evidence h3 {font-size:14px;margin:0 0 9px;font-weight:600}
+.dg-evidence p {color:var(--content-sec);font-size:13.5px;margin:0 0 12px;line-height:1.52}
+.dg-pair,.dg-link {display:flex;align-items:baseline;justify-content:space-between;gap:14px;font-size:13px;padding:6px 0;color:var(--content-sec)}
+.dg-pair span:last-child {color:var(--content);text-align:right}
+.dg-pair:last-child:not(:first-of-type) {border-top:1px solid var(--stroke-subtle);margin-top:4px;padding-top:10px}
+.dg-link {width:100%;text-decoration:underline;text-underline-offset:3px}
+.dg-span {height:6px;flex:1;background:var(--surface-raised);border-radius:3px;align-self:center}
+.dg-span i {display:block;height:100%;background:var(--info);border-radius:3px}
+.dg-modal {padding:0;border:0;background:transparent;color:var(--content);margin:12vh auto auto;width:min(560px,94vw);max-width:none;overflow:visible}
+.dg-modal:not([open]) {display:none}
+.dg-modal::backdrop {background:var(--scrim)}
+.dg-modal .dg-palette-list button {flex-shrink:0;overflow-wrap:anywhere}
+.dg-modal small {text-align:right}
+.dg-modal .dg-confirm {margin:auto;overflow-wrap:anywhere}
+.dg-client .dg-toast {max-width:90vw;overflow-wrap:anywhere}
+@container (min-width:565px) {
+  .dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] .dg-ledger-lbl {display:inline}
+  .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:85px;padding:0 7px}
+}
+@container (max-width:650px) {
+  .dg-client .dg-title {font-size:32px}
+  html[data-density] .dg-client .dg-pane-scroll {padding:20px 16px}
+  .dg-client .dg-row {column-gap:8px;padding-inline:8px}
+  .dg-client .dg-row-val {max-width:8em}
+}
+@container (max-width:564px) {
+  .dg-client .dg-table-shell {--dg-tcols:8px minmax(0,1fr) 67px}
+  .dg-client .dg-table-row,.dg-client .dg-table-head {gap:6px;padding-inline:7px}
+  .dg-client .dg-table-row .dg-row-val,.dg-client .dg-table-head span:last-child {display:none}
+  .dg-client .dg-ledger-cell[data-state] .dg-ledger-lbl {display:none}
+  .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:40px;padding:0 6px}
+  .dg-client .dg-ledger-cell.is-all {min-width:50px;flex-basis:55px;padding:0 6px}
+  .dg-client .dg-filter-wrap {flex:1;min-width:110px}
+  .dg-client .dg-seg-opt {padding-inline:8px}
+}
+@media(max-width:860px) {
+  .dg-client .dg-expand,.dg-client .dg-rail-kbd {display:none}
+  .dg-client .dg-rail-foot .dg-nav-label {display:none}
+  .dg-client .dg-rail-foot .dg-id-btn {padding:6px;width:auto}
+  .dg-client .dg-rail-search {padding:0 10px;width:auto}
+  .dg-client .dg-rail-nav {width:0}
+  .dg-client .dg-inspector-scroll {padding:18px}
+  .dg-client .dg-inspector [data-slot=facts] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+.dg-client .dg-table-row .dg-row-val {justify-self:end}
+.dg-client .dg-table-row .dg-row-meta {color:var(--content-sec)}
+.dg-client .dg-ledger-cell[aria-pressed="true"] {box-shadow:inset 0 0 0 1px var(--stroke-control)}
+.dg-client .dg-ledger-cell[data-state]::after {opacity:1}
+.dg-client .dg-ledger-cell[data-state] {background:var(--surface-subtle)}
+.dg-client .dg-ledger-cell[data-state]:hover {background:var(--surface-raised)}
+.dg-client .dg-slab-head {font-weight:550}
+.dg-client .dg-nav-item {font-size:13.5px}
+.dg-client .dg-brand {letter-spacing:-.03em}
+.dg-client .dg-stat[aria-pressed=true] .dg-stat-lbl {color:var(--content)}
+.dg-client .dg-ledger:has(:nth-child(3):last-child) .dg-ledger-cell .dg-ledger-lbl {display:inline}
+.dg-client .dg-agent-ref {margin-left:8px}
+.dg-client .dg-filter-input:focus-visible {outline:2px solid var(--stroke-control)}
+@container(max-width:500px) {
+  .dg-client .dg-agent-ref {display:none}
+  .dg-client .dg-row-val {max-width:6em}
+}
+@container (max-width:340px) {
+  .dg-client .dg-ledger {gap:2px;padding-inline:2px}
+  .dg-client .dg-ledger-cell.is-all {min-width:48px;flex-basis:48px}
+  .dg-client .dg-ledger-cell[data-state],.dg-client .dg-workspace.has-detail .dg-ledger-cell[data-state] {min-width:39px;padding-inline:4px;gap:2px}
+  .dg-client .dg-title {font-size:28px}
+}
+.dg-client .dg-column {display:none;color:var(--content-sec);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (min-width:850px) {
+  .dg-client .dg-table-shell {--dg-tcols:10px 86px minmax(0,1.6fr) minmax(0,1fr) 90px 72px minmax(78px,12%)}
+  .dg-client .dg-column {display:block}
+  .dg-client .dg-table-row .dg-row-sub {display:none}
+  .dg-client .dg-table-row .dg-row-title {white-space:nowrap}
+}
+.dg-client .dg-rail {background:none}
+.dg-client {background:radial-gradient(ellipse 34% 50% at 0 0,var(--accent-wash),transparent),var(--canvas)}
+.dg-client .dg-workspace.has-detail .dg-stat {align-items:flex-end}

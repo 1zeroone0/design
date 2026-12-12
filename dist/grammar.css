@@ -461,8 +461,10 @@ html[data-density="compact"] [data-state="working"] > .dg-stem::before {
   height: 100%;
   overflow: hidden;
 }
+@media(min-width:861px) {
 .dg-workspace.has-detail:not(.detail-expanded) {
   grid-template-columns: minmax(0, 1fr) var(--dg-detail-w);
+}
 }
 .dg-workspace.detail-expanded .dg-main-pane {
   display: none;
@@ -582,7 +584,7 @@ html[data-density="compact"] .dg-pane-scroll {
   align-items: stretch;
   flex-wrap: nowrap;
   gap: 4px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .dg-ledger-cell {

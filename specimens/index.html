@@ -7,22 +7,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="../dist/tokens.css" rel="stylesheet">
 <style>
-  :root { --bg:#14100e; --bar:#181310; --ink:#ede8df; --meta:#988d7f; --rule:#2a221d; --active:#be4a28; }
-  html[data-phase="day"] { --bg:#e9dcc7; --bar:#f1e6d4; --ink:#1e1a16; --meta:#63574a; --rule:#d7c7ae; --active:#965f0b; }
-  html[data-phase="bluehour"] { --bg:#0a1216; --bar:#0e171c; --ink:#e8eeec; --meta:#88a2aa; --rule:#1d2f39; --active:#3f77a1; }
+  /* Phase palette comes from ../dist/tokens.css; local names are aliases. */
+  html { --bg:var(--canvas); --bar:var(--surface); --ink:var(--content); --rule:var(--stroke-subtle); --active:var(--accent); }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html, body { height:100%; background:var(--bg); color:var(--ink); font-family:'Inter', -apple-system, sans-serif; overflow:hidden; }
+  html, body { height:100%; background:var(--bg); color:var(--ink); font-family:var(--font-ui); overflow:hidden; }
   .wrap { display:flex; flex-direction:column; height:100%; }
   .bar {
     display:flex; align-items:center; gap:14px; padding:8px 16px;
     background:var(--bar); border-bottom:1px solid var(--rule); flex:none; overflow-x:auto;
   }
-  .brand { font-family:'Instrument Sans', sans-serif; font-weight:500; font-size:14px; margin-right:6px; white-space:nowrap; }
+  .brand { font-family:var(--font-display); font-weight:500; font-size:14px; margin-right:6px; white-space:nowrap; }
   .tabs { display:flex; align-items:center; gap:6px; }
   .tab {
     background:transparent; border:0; color:var(--meta); cursor:pointer;
-    font:500 13px/1 'Inter', sans-serif; padding:7px 10px; position:relative; white-space:nowrap;
+    font:500 13px/1 var(--font-ui); padding:7px 10px; position:relative; white-space:nowrap;
   }
   .tab:hover { color:var(--ink); }
   .tab[aria-pressed="true"] { color:var(--ink); }
@@ -32,7 +32,7 @@
   .right { margin-left:auto; display:flex; align-items:center; gap:8px; }
   .ph {
     background:transparent; border:0; color:var(--meta); cursor:pointer;
-    font:500 12px/1 'Inter', sans-serif; padding:6px; white-space:nowrap;
+    font:500 12px/1 var(--font-ui); padding:6px; white-space:nowrap;
   }
   .ph[aria-pressed="true"] { color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--active); }
   .frame { flex:1; width:100%; border:0; background:var(--bg); }

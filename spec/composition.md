@@ -4,13 +4,15 @@ This repository is reusable UI infrastructure: pull the calibrated tokens, struc
 
 ---
 
+For an API-backed shell, start with [the client contract](client.md). Use `mountWorkbench` for the full interaction model, or `createClient` when the domain calls for a different layout. Do not bind a second set of global keys over the mounted workbench.
+
 ## 1. The Polish Floor (Non-Negotiable Invariants)
 
 Keep these fixed across every app and every brand swap:
 
 1. **Ceramic tonal stepping over box soup:** Separate surfaces with matte luminance steps (`--canvas` -> `--surface` -> `--surface-subtle` -> `--surface-raised`), never stacked 1px card borders, pure `#000000`/`#ffffff`, or `backdrop-filter`.
 2. **WCAG 2.2 AA contrast:** Every brand override must pass `4.5:1` text and `3.0:1` UI/stem contrast via `npm run check:brand`.
-3. **Closed 5-state signal (`error` -> `blocked` -> `working` -> `done` -> `idle`):** Project any domain-specific status enum 1-to-1 onto these 5 signals using `projectState()` (Web/TS) or `DomainProjection` (Rust). Render state through physical `[data-state]` stems — never generic colored pills or vague words (`Pending`, `In review`, `In progress`, `Waiting`, `Open`, `Approved`, `Resolved`).
+3. **Closed 5-state signal (`error` -> `blocked` -> `working` -> `done` -> `idle`):** Project any domain-specific status enum onto these 5 signals using `projectState()` (Web/TS) or `DomainProjection` (Rust). Render state through physical `[data-state]` stems — never generic colored pills or vague words (`Pending`, `In review`, `In progress`, `Waiting`, `Open`, `Approved`, `Resolved`).
 4. **Typography discipline:** Use `--font-display` for titles/metrics, `--font-ui` with `tabular-nums` for body/tables, and `--font-mono` for IDs, code, and terminals. Never hardcode ad-hoc font stacks.
 5. **Non-locking inspection:** Selecting an item opens its inspector beside the workspace (`Side by side` <-> `Expand`), never behind a blocking modal dialog. Reserve modals for outer search (`⌘K`) and destructive Tier-2 confirmation.
 6. **Two-ring keyboard ergonomics:** Outer ring (`⌘K` / `:`) for global search & dispatch; inner ring (`/`) for inline filtering; `Esc` unwinds sheets -> inspector -> filter. Wire via `bindGrammarKeys()`.

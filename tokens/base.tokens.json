@@ -1,6 +1,6 @@
 {
   "$schema": "./semantic.schema.json",
-  "$description": "Canonical app- and brand-agnostic design tokens (W3C DTCG 2025.10 compatible). Default 3-phase mineral seed: dusk, day, bluehour.",
+  "$description": "Canonical app- and brand-agnostic design tokens (project source format; export with scripts/schema.mjs). Default 3-phase mineral seed: dusk, day, bluehour.",
   "brand": {
     "name": { "$type": "string", "$value": "Studio Mineral" },
     "defaultPhase": { "$type": "string", "$value": "dusk" },
