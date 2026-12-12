@@ -297,24 +297,6 @@ test('the drawer highlight follows its item across a refresh that reorders resul
   assert.match(highlighted(t.frame(118,24)),/^› Decline/);
 });
 
-test(': search lists other participants as message <id> and picking one opens the message prompt',async()=>{
-  const t=await boot();
-  await t.press(':');
-  await type(t,'echo');
-  const frame=t.frame(118,24);
-  const rows=frame.split('\n').filter(l=>/^[› ] \S/.test(l) && !l.includes('│'));
-  const echoRow=rows.find(l=>l.includes('message echo'));
-  assert.ok(echoRow,rows.join('\n'));
-  assert.match(echoRow,/^  ╵ message echo +Replaying the write log$/);
-  assert.ok(!rows.some(l=>l.includes('message Operator')),'never lists yourself');
-  await t.press('down','enter');
-  assert.match(t.frame(118,24).split('\n').at(-1),/^› message +↵ message   esc cancel$/);
-  await type(t,'Status check');
-  await t.press('enter');
-  const chat=t.core.snapshot().participants.find(p=>p.id==='echo').chat;
-  assert.deepEqual(chat.map(({by,text,about})=>({by,text,about})),[{by:'Operator',text:'Status check',about:'RUN-184'}]);
-});
-
 test('live filter narrows as you type; esc restores the previous filter',async()=>{
   const t=await boot();
   await t.press('/');
@@ -360,7 +342,7 @@ test('help fits the cell budget, wraps the five-state legend in canonical order,
   const order=Object.keys(STATE_META);
   assert.deepEqual(order,['error','blocked','working','done','idle']);
   const wide=t.frame(118,24);
-  for (const k of ['1–9','j k','/',':','m','g','esc']) assert.ok(wide.includes(k),k);
+  for (const k of ['1–9','j k','/',':','g','esc']) assert.ok(wide.includes(k),k);
   for (const width of [24,30,40,54,80,118]) {
     const lines=t.frame(width,24).split('\n');
     assert.equal(lines.length,24);
@@ -812,7 +794,7 @@ test('the explorer head is the stem, the id in bold and the title, and nothing e
   assert.ok(ansi.includes('\x1b[1mRUN-184\x1b[0m  Verify index replay'),JSON.stringify(ansi));
 });
 
-test('Details lists every field through fieldText, with chrome in lower case and owner chat separate',()=>{
+test('Details lists every field through fieldText, with chrome in lower case and no chat mailbox',()=>{
   const snapshot=relayCore({clock:()=>T0}).snapshot();
   const agents=new Set(snapshot.participants.filter(p=>p.kind==='agent').map(p=>p.id));
   for (const id of ['RUN-184','RUN-197','RUN-191']) {
@@ -823,10 +805,7 @@ test('Details lists every field through fieldText, with chrome in lower case and
     assert.ok(at>0,id+'\n'+body.join('\n'));
     const heading=body.find(l=>/^activity\b/i.test(l));
     assert.ok(!body.includes('Details') && heading==='activity','chrome is lower case: '+heading);
-    const owner=v.participants.find(p=>p.id===v.record.owner && !p.you);
-    const expectedChat=owner ? 'chat with '+(owner.kind==='agent'?'◇ ':'')+owner.id+'  [m] message' : null;
-    assert.equal(body.some(l=>l.startsWith('chat with ')),!!expectedChat,id);
-    if (expectedChat) assert.ok(body.includes(expectedChat),body.join('\n'));
+    assert.equal(body.some(l=>l.startsWith('chat with ')),false,'TUI stays pure operational view (no duplicate chat box)');
     const fields=fieldsOf(v.record), kw=Math.max(...fields.map(f=>f.label.length));
     assert.deepEqual(body.slice(at+1,at+1+fields.length),
       fields.map(f=>f.label.padEnd(kw)+'  '+(f.type==='participant' && agents.has(f.value)?'◇ ':'')+fieldText(f,T0)),id);
@@ -838,9 +817,8 @@ test('Details lists every field through fieldText, with chrome in lower case and
   assert.deepEqual(body.slice(at+1,at+7),['Status    mismatch','Age       35m','Owner     ◇ echo','Service   Sessions','Region    us-east','Duration  112 ms']);
 });
 
-test('narrow 24-cell detail frames keep activity and chat rows within width',()=>{
+test('narrow 24-cell detail frames keep activity rows within width',()=>{
   const core=relayCore({clock:()=>T0});
-  core.invoke({id:'say',target:null,input:{to:'atlas',text:'Verify the last posting offset cleanly',about:'RUN-184'}});
   const c=createClient(core.snapshot());
   const v=c.dispatch('inspect','RUN-184');
   for (const mode of ['plain','mono','ansi']) {

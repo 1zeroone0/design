@@ -110,7 +110,7 @@ export type DefaultColumns = readonly [
 export type ColumnSpec = ColumnKey | Column;
 
 // ---------------------------------------------------------------------------
-// Participants, activity and chat
+// Participants and activity
 // ---------------------------------------------------------------------------
 
 export type ParticipantKind = 'human' | 'agent' | (string & {});
@@ -122,7 +122,7 @@ export interface Principal {
   readonly kind?: ParticipantKind;
 }
 
-/** A normalized activity or chat entry. `at` is epoch milliseconds. */
+/** A normalized activity entry. `at` is epoch milliseconds. */
 export interface ActivityEvent {
   readonly by?: string;
   readonly text?: string;
@@ -133,12 +133,6 @@ export interface ActivityEvent {
 
 export type ActivityEntry = readonly [by: string, text: string] | ActivityEvent;
 
-/** Something said between the reader and a participant. Not a record transition. */
-export interface ChatEvent extends ActivityEvent {
-  readonly about?: string;
-}
-export type ChatEntry = readonly [by: string, text: string] | ChatEvent;
-
 /** Whoever is connected: person, agent, or script. Presence is derived, not registered. */
 export interface Participant {
   readonly id: string;
@@ -147,8 +141,6 @@ export interface Participant {
   readonly on?: string;
   readonly note?: string;
   readonly you?: boolean;
-  /** Conversation between this participant and the reader, oldest first. */
-  readonly chat?: readonly ChatEntry[];
 }
 
 /** How another participant joins, rendered as copyable rows in the roster popover. */
@@ -220,8 +212,6 @@ export type ActionKey =
 export interface WorkspaceAction extends RecordAction {
   /** Free single-letter shortcut shown on the control strip button. */
   readonly key?: ActionKey;
-  /** Marks the workspace chat operation (`say {to, text, about?}`). */
-  readonly thread?: boolean;
   /** Marks the self-reported state operation (`report {state, on?, note?}`). */
   readonly presence?: boolean;
 }
@@ -391,20 +381,7 @@ export interface JoinedDelta {
   readonly own: false;
 }
 
-export interface SaidDelta {
-  readonly id: string;
-  readonly type: 'said';
-  readonly signal: StatusSignal | undefined;
-  readonly by: string | undefined;
-  readonly kind: string | undefined;
-  readonly text: string | undefined;
-  readonly about: string | undefined;
-  readonly at: number | undefined;
-  readonly mine: boolean;
-  readonly own: boolean;
-}
-
-export type Change = RecordDelta | JoinedDelta | SaidDelta;
+export type Change = RecordDelta | JoinedDelta;
 
 export interface RecordTransition {
   readonly id: string;
@@ -417,18 +394,8 @@ export interface RecordTransition {
   readonly rev: number;
 }
 
-export interface SaidNotice {
-  readonly said: true;
-  readonly by: string | undefined;
-  readonly kind: string | undefined;
-  readonly text: string | undefined;
-  readonly at: number | undefined;
-  readonly rev: number;
-  readonly about?: string;
-}
-
 /** Returned by `Client.since(after)`, sorted by `rev` ascending. */
-export type RecordChange = RecordTransition | SaidNotice;
+export type RecordChange = RecordTransition;
 
 export interface Grouping {
   readonly key: 'signal' | ColumnKey;
@@ -449,8 +416,6 @@ export interface ClientView<R extends SourceRecord = SourceRecord> extends Clien
   readonly grouping: readonly Grouping[];
   readonly columns: readonly Column[];
   readonly participants: readonly Participant[];
-  /** Offered workspace `thread` operation (`say`), or null. */
-  readonly say: WorkspaceAction | null;
   readonly connect: ConnectInfo | null;
   readonly record: ProjectedRecord<R> | null;
   readonly position: number;
@@ -573,7 +538,7 @@ export interface ComposedRecord {
 export type LintRule =
   | 'field' | 'label' | 'column'
   | 'headline' | 'detail' | 'lead' | 'figure' | 'facts' | 'blocks' | 'since' | 'action' | 'activity' | 'case'
-  | 'signal' | 'key' | 'lens' | 'thread' | 'participant' | 'chat';
+  | 'signal' | 'key' | 'lens' | 'participant';
 
 export interface LintFinding {
   readonly id: string;
@@ -654,7 +619,7 @@ export declare function projectRecord<R extends SourceRecord>(
   ontology?: Ontology
 ): ProjectedRecord<R>;
 
-export declare function toEvent(entry: ActivityEntry | ChatEntry): ChatEvent;
+export declare function toEvent(entry: ActivityEntry): ActivityEvent;
 export declare function formatAge(from: number | undefined, now: number | null | undefined): string;
 export declare function toField(fact: FactEntry): Field;
 export declare function fieldsOf(record: SourceRecord): Field[];

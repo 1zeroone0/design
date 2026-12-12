@@ -709,61 +709,41 @@ describe('composeRecord', () => {
 });
 
 describe('participants', () => {
-  const sayAction = { id: 'say', label: 'Message', thread: true, input: [
-    { name: 'to', label: 'To', type: 'choice', options: [{ value: 'atlas', label: 'atlas' }] },
-    { name: 'text', label: 'Message', type: 'text' }] };
   const reportAction = { id: 'report', label: 'Report state', presence: true, input: [
     { name: 'state', label: 'State', type: 'choice', options: [{ value: 'idle', label: 'idle' }] }] };
   const connectBlock = { title: 'Plug in', rows: [['MCP', 'node mcp.mjs']] };
   const roster = [
-    { id: 'Operator', kind: 'human', state: 'idle', you: true, chat: [] },
-    { id: 'atlas', kind: 'agent', state: 'working', on: 'a1', note: 'Checking replay', chat: [] }
+    { id: 'Operator', kind: 'human', state: 'idle', you: true },
+    { id: 'atlas', kind: 'agent', state: 'working', on: 'a1', note: 'Checking replay' }
   ];
 
-  test('view exposes participants, say, connect, and lookup by id', () => {
+  test('view exposes participants, connect, and lookup by id', () => {
     const client = createClient({ ...fixture(1), participants: roster, connect: connectBlock,
-      actions: [sayAction, reportAction, { id: 'start', label: 'Start batch' }] });
+      actions: [reportAction, { id: 'start', label: 'Start batch' }] });
     const view = client.read();
     assert.deepEqual(view.participants, roster);
     assert.deepEqual(client.participant('atlas'), roster[1]);
     assert.equal(client.participant('nobody'), null);
-    assert.deepEqual(view.say, sayAction);
     assert.deepEqual(view.connect, connectBlock);
     assert.deepEqual(client.search('atlas'), [
       { type: 'participant', id: 'atlas', label: 'Checking replay', signal: 'working' }
     ]);
-    assert.equal(client.search('operator').some(e => e.type === 'participant'), false, 'you are not listed to message');
-    assert.equal(client.search('message').some(e => e.type === 'action'), false, 'thread action is excluded from search');
+    assert.equal(client.search('operator').some(e => e.type === 'participant'), false, 'you are not listed');
     assert.equal(client.search('report').some(e => e.type === 'action'), false, 'presence action is excluded from search');
 
-    client.accept({ ...fixture(2), participants: roster, actions: [{ ...sayAction, unavailable: 'Nobody else' }] });
-    assert.equal(client.read().say, null);
+    client.accept({ ...fixture(2), participants: roster, actions: [] });
     assert.equal(client.read().connect, null);
   });
 
-  test('changes reports joined participants and chat messages', () => {
+  test('changes reports joined participants', () => {
     const client = createClient({ ...fixture(1), participants: roster });
-    const incoming = { at: 200, by: 'atlas', kind: 'agent', text: 'Ready to run', about: 'a1', rev: 2 };
     client.accept({ ...fixture(2), participants: [
       roster[0],
-      { ...roster[1], chat: [incoming] },
-      { id: 'echo', kind: 'agent', state: 'idle', chat: [] }
+      roster[1],
+      { id: 'echo', kind: 'agent', state: 'idle' }
     ] });
     assert.deepEqual(client.read().changes, [
-      { id: 'atlas', type: 'said', signal: 'working', by: 'atlas', kind: 'agent', text: 'Ready to run',
-        about: 'a1', at: 200, mine: false, own: false },
       { id: 'echo', type: 'joined', kind: 'agent', signal: 'idle', own: false }
-    ]);
-
-    const outgoing = { at: 300, by: 'Operator', kind: 'human', text: 'Go ahead', rev: 3 };
-    client.accept({ ...fixture(3), participants: [
-      roster[0],
-      { ...roster[1], chat: [incoming, outgoing] },
-      { id: 'echo', kind: 'agent', state: 'idle', chat: [] }
-    ] }, true);
-    assert.deepEqual(client.read().changes, [
-      { id: 'atlas', type: 'said', signal: 'working', by: 'Operator', kind: 'human', text: 'Go ahead',
-        about: undefined, at: 300, mine: true, own: true }
     ]);
   });
 });
@@ -898,33 +878,12 @@ describe('lintSnapshot', () => {
     });
   });
 
-  describe('participants and thread', () => {
-    const threadAction = (extra = {}) => ({
-      id: 'say', label: 'Message', thread: true,
-      input: [
-        { name: 'to', label: 'To', type: 'choice', options: [] },
-        { name: 'text', label: 'Message', type: 'text' }
-      ],
-      ...extra
-    });
+  describe('participants', () => {
     const check = extra => lintSnapshot({ revision: 1, records: [], ...extra }).map(f => [f.id, f.rule]);
-
-    test('thread: one workspace action taking choice to, text, and no confirm', () => {
-      assert.deepEqual(check({ actions: [threadAction()] }), []);
-      assert.deepEqual(check({ actions: [threadAction(), threadAction({ id: 'say2' })] }), [['workspace', 'thread']]);
-      assert.deepEqual(check({ actions: [threadAction({ confirm: 'Send?' })] }), [['say', 'thread']]);
-      assert.deepEqual(check({ actions: [threadAction({ input: [{ name: 'to', label: 'To', type: 'text' }, { name: 'text', label: 'Message', type: 'text' }] })] }), [['say', 'thread']]);
-      assert.deepEqual(check({ actions: [threadAction({ input: [{ name: 'to', label: 'To', type: 'choice', options: [] }] })] }), [['say', 'thread']]);
-    });
 
     test('participant: state must be one of the canonical five', () => {
       assert.deepEqual(check({ participants: [{ id: 'atlas', state: 'working' }, { id: 'echo' }] }), []);
       assert.deepEqual(check({ participants: [{ id: 'atlas', state: 'Pending' }] }), [['atlas', 'participant']]);
-    });
-
-    test('chat: every message in a participant chat requires an author', () => {
-      assert.deepEqual(check({ participants: [{ id: 'atlas', state: 'idle', chat: [{ by: 'atlas', text: 'Hi' }, ['Operator', 'Hello']] }] }), []);
-      assert.deepEqual(check({ participants: [{ id: 'atlas', state: 'idle', chat: [{ text: 'No author' }] }] }), [['atlas', 'chat']]);
     });
   });
 
@@ -1670,27 +1629,6 @@ describe('since', () => {
     assert.deepEqual(client.since(4), []);
     assert.deepEqual(client.since(0).map(c => c.id), ['c3', 'a1', 'd4'], 'fixture entries count after 0, in rev order');
     assert.deepEqual(client.since(-1).map(c => c.id), ['c3', 'a1', 'd4'], 'entries without rev are never reported');
-  });
-
-  test('includes incoming participant chat after the revision, sorted by rev', () => {
-    const client = createClient({
-      ...snapshot(5),
-      participants: [
-        { id: 'kim', kind: 'human', state: 'idle', you: true, chat: [] },
-        { id: 'atlas', kind: 'agent', state: 'working', chat: [
-          { by: 'atlas', kind: 'agent', text: 'Old note', at: 1000, rev: 1 },
-          { by: 'kim', kind: 'human', text: 'Outgoing reply', at: 2500, rev: 3 },
-          { by: 'atlas', kind: 'agent', text: 'Check a1', about: 'a1', at: 3000, rev: 3 },
-          { by: 'atlas', kind: 'agent', text: 'All set', at: 5000, rev: 5 }
-        ] }
-      ]
-    });
-    assert.deepEqual(client.since(1), [
-      { id: 'a1', title: 'Item a1', signal: 'error', by: 'echo', kind: 'agent', text: 'Broke', at: 2000, rev: 2 },
-      { said: true, by: 'atlas', kind: 'agent', text: 'Check a1', about: 'a1', at: 3000, rev: 3 },
-      { id: 'd4', title: 'Item d4', signal: 'done', by: 'kim', kind: 'human', text: 'Closed', at: 4000, rev: 4 },
-      { said: true, by: 'atlas', kind: 'agent', text: 'All set', at: 5000, rev: 5 }
-    ]);
   });
 
   test('needs no baseline: a fresh client answers for any earlier revision', () => {

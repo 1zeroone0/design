@@ -42,7 +42,8 @@
         name: 'Workspace',
         storagePrefix: 'workspace'
         // blocks: { quota: b => [...] },
-        // stages
+        // stages,
+        // chat: myChatApi // optional decoupled ChatApi (see dist/chat.d.ts)
       });
     } catch (e) {
       root.textContent = e.message;

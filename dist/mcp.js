@@ -14,9 +14,9 @@ export async function serveMcp(api,{name='app',input=process.stdin,output=proces
       inputSchema:object({query:{type:'string'}})},
     {name:name+'_inspect',description:'Read one record: evidence, activity (what happened to it), owner, version, offered actions with their input, and the reason for any withheld action.',
       inputSchema:object({id:{type:'string'}})},
-    {name:name+'_participants',description:'Who is connected, what each reports doing, and what was said between each of them and you.',
+    {name:name+'_participants',description:'Who is connected and what each reports doing.',
       inputSchema:object({})},
-    {name:name+'_wait',description:'Wait for the next change after a revision (up to 25 s). Returns the new revision, who changed what since then, and what was said to you (entries marked said).',
+    {name:name+'_wait',description:'Wait for the next change after a revision (up to 25 s). Returns the new revision and who changed what since then.',
       inputSchema:object({after:{type:'integer'}})}
   ];
   // One tool per operation, typed from the same schema the GUI renders as a form.

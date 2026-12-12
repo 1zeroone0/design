@@ -12,7 +12,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const ROOT=fileURLToPath(new URL('..',import.meta.url));
 // One application, Relay, served several times so each part's writes touch nothing else:
 // `server` for lists, the record and the CLI/MCP; `strip` for the control strip;
-// `team` for participants joining, reporting, owning and speaking; `talk` for the chat.
+// `team` for participants joining, reporting and owning; `talk` for decoupled ChatApi.
 const server=relayServer(), strip=relayServer(), team=relayServer(), talk=relayServer();
 for (const s of [server,strip,team,talk]) await new Promise((ok,fail)=>{s.once('error',fail);s.listen(0,'127.0.0.1',()=>{s.off('error',fail);ok();});});
 const {port}=server.address();
@@ -79,11 +79,55 @@ try {
       <body class="dg-body"><div id="app"></div><script type="module">
         import {mountWorkbench} from '/dist/workbench.js';
         const snapshot={revision:1,principal:{id:'Kim',label:'Kim',kind:'human'},records:[{id:'T-1',title:'One',status:'error',signal:'error',attention:true}],
-          participants:[{id:'Kim',kind:'human',state:'idle',you:true,chat:[]}],
+          participants:[{id:'Kim',kind:'human',state:'idle',you:true}],
           connect:{title:'Plug in an agent',text:'Connect under any name.',rows:[['API','/<name>/api']]},
-          actions:[{id:'say',label:'Message',thread:true,input:[{name:'to',label:'To',type:'choice',options:[]},{name:'text',label:'Message',type:'text'}]},
-            {id:'report',label:'Report state',presence:true},{id:'task.make',label:'New task'}]};
+          actions:[{id:'report',label:'Report state',presence:true},{id:'task.make',label:'New task'}]};
         await mountWorkbench(document.querySelector('#app'),{snapshot:()=>snapshot,invoke:()=>{throw Error('read only');}},{name:'Join'});
+        document.body.dataset.ready='1';
+      </script></body></html>`});
+    // Zero-participant pure domain kernel + solo embedded copilot ChatApi (streaming, step, thought, ask, stop).
+    if (name==='copilot.html') return route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="en"><head><meta charset="utf-8">
+      <link rel="stylesheet" href="/dist/tokens.css"><link rel="stylesheet" href="/dist/grammar.css"><link rel="stylesheet" href="/dist/workbench.css"></head>
+      <body class="dg-body"><div id="app"></div><script type="module">
+        import {mountWorkbench} from '/dist/workbench.js';
+        const snap={revision:1,principal:{id:'Kim',label:'Kim',kind:'human'},records:[{id:'INV-42',version:1,title:'Unallocated invoice',status:'blocked',signal:'blocked',attention:true,
+          lead:{headline:'Invoice exceeds allocation cap.'},actions:[{id:'inv.approve',label:'Approve'}]}]};
+        let seq=1, emit=()=>{};
+        const turns=[];
+        const chat={
+          snapshot:()=>({seq,turns:structuredClone(turns)}),
+          subscribe:(_after,fn)=>{emit=fn;return ()=>{emit=()=>{};};},
+          send({id,text,about}){
+            const t={id,by:'Kim',text,about,at:Date.now(),state:'working',items:[]};
+            turns.push(t);
+            emit({seq:++seq,turn:{...t,items:undefined}});
+            const step={id:id+':s',kind:'step',label:'Query MCP',state:'working',text:'Reading '+about};
+            t.items.push(step);
+            emit({seq:++seq,on:id,item:{...step}});
+            const ask={id:id+':a',kind:'ask',label:'Confirm scope',state:'blocked',text:'Include archived invoices?',
+              input:[{name:'scope',label:'Scope',type:'choice',options:[{value:'active',label:'Active only'},{value:'all',label:'All invoices'}]}]};
+            t.items.push(ask);
+            emit({seq:++seq,on:id,item:{...ask}});
+          },
+          stop(turnId){
+            const t=turns.find(x=>x.id===turnId);
+            if(!t) return;
+            t.state='idle'; t.note='Stopped.';
+            emit({seq:++seq,turn:{...t,items:undefined}});
+          },
+          answer(itemId,input){
+            const t=turns.find(x=>x.items.some(i=>i.id===itemId));
+            const it=t.items.find(i=>i.id===itemId);
+            it.state='done'; it.text='Scope: '+input.scope;
+            emit({seq:++seq,on:t.id,item:{...it}});
+            const txt={id:t.id+':txt',kind:'text',state:'done',text:'Found 1 matching invoice ('+input.scope+').'};
+            t.items.push(txt);
+            emit({seq:++seq,on:t.id,item:{...txt}});
+            t.state='done';
+            emit({seq:++seq,turn:{...t,items:undefined}});
+          }
+        };
+        await mountWorkbench(document.querySelector('#app'),{snapshot:()=>snap,invoke:()=>snap},{name:'Finance',chat});
         document.body.dataset.ready='1';
       </script></body></html>`});
     // Linked records: one whose title only repeats its id (in another case), one with its own title.
@@ -792,7 +836,7 @@ try {
   // Four reads plus one tool per operation in Atlas's catalog.
   assert.deepEqual(replies[1].result.tools.map(t=>t.name),['relay_search','relay_inspect','relay_participants','relay_wait',
     'relay_run_retry','relay_run_pause','relay_run_resume','relay_run_ask','relay_replay_start',
-    'relay_say','relay_report','relay_run_take','relay_run_give','relay_run_release']);
+    'relay_report','relay_run_take','relay_run_give','relay_run_release']);
   const mcpPeople=JSON.parse(replies[2].result.content[0].text);
   assert.deepEqual(mcpPeople.map(p=>p.id),['Operator','atlas','echo']);
   assert.equal(mcpPeople.find(p=>p.id==='atlas').you,true);
@@ -1208,52 +1252,52 @@ try {
   // A linked record opens in place.
   await quotaSection.locator('[data-cmd=link]').click();
   await showing('Q-2');
-  // ---- Chat with participants: apart from Activity, with a record and standalone ----------------
+  // ---- Decoupled ChatApi primitive: apart from domain kernel & Activity, with record and standalone ----
   await page.setViewportSize({width:1280,height:820});
   await page.goto(talkBase+'/');
   await cmd('inspect','RUN-184').first().waitFor();
   await explore('RUN-184');
-  // atlas says something about RUN-184: strip notice, unread mark on roster and owner chat button, Activity untouched.
-  await postAs(talkBase,'atlas',{id:'say',target:null,confirmed:false,input:{to:'Operator',text:'Checking last posting.',about:'RUN-184'}});
-  await get('.dg-controls-status button[data-cmd=chat][data-value=atlas]').filter({hasText:'Checking last posting.'}).waitFor();
-  assert.deepEqual(await rosterMark(),[true,'1']);
-  assert.equal(await header.locator('[data-cmd=chat][data-value=atlas]').evaluate(b=>b.classList.contains('has-unread')),true);
-  assert.equal(await explorer.locator('[data-type=activity] .dg-section-row').count(),1,'chat never enters Activity');
-  // A message never invalidates an armed decision on the open record.
-  await cmd('invoke','run.ask').click();
-  await get('[data-slot=gate] .dg-arm').waitFor();
-  await postAs(talkBase,'atlas',{id:'say',target:null,confirmed:false,input:{to:'Operator',text:'Still checking.',about:'RUN-184'}});
-  await page.waitForFunction(()=>document.querySelector('.dg-controls-agents > [data-cmd=roster]')?.getAttribute('aria-label')?.endsWith(', 2 new'));
-  assert.equal(await get('[data-slot=gate] .dg-arm').count(),1,'armed form survives incoming chat');
-  await cmd('cancel').click();
-  // `m` opens chat with the record's owner, focuses textarea, clears unread, shows turns and `about` link.
+  // `m` opens chat with the record's owner, focuses textarea, sends with `about: RUN-184`, renders step + streamed reply.
   await key('m');
   await chatOpen('talk RUN-184 m');
-  assert.deepEqual(await rosterMark(),[false,null],'opening clears unread');
   assert.equal(await header.locator('[data-cmd=chat][data-value=atlas]').getAttribute('aria-pressed'),'true');
-  assert.deepEqual(await explorer.locator('.dg-chat .dg-turn').evaluateAll(els=>els.map(el=>[
-    el.classList.contains('is-theirs')?'theirs':'mine',
-    el.querySelector('.dg-turn-who [data-cmd=link]')?.dataset.value ?? null,
-    el.querySelector('.dg-turn-text').textContent
-  ])),[['theirs','RUN-184','Checking last posting.'],['theirs',null,'Still checking.']]);
-  // New message arriving while chat is open stays read (no phantom unread dot on roster).
-  await postAs(talkBase,'atlas',{id:'say',target:null,confirmed:false,input:{to:'Operator',text:'Found the offset.',about:'RUN-184'}});
-  await explorer.locator('.dg-chat .dg-turn-text').filter({hasText:'Found the offset.'}).waitFor();
-  assert.deepEqual(await rosterMark(),[false,null],'incoming turn while chat is open never leaves phantom unread');
-  // Shift+Enter breaks line; Enter sends with `about: RUN-184`, keeps focus and clears draft.
   const pen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
   await pen.type('Line one');
   await key('Shift+Enter');
   await pen.type('Line two');
   await key('Enter');
   await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Line one'}).waitFor();
+  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'RUN-184'}).waitFor();
+  assert.equal(await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-who [data-cmd=link]').first().getAttribute('data-value'),'RUN-184');
+  assert.equal(await explorer.locator('.dg-chat .dg-chat-step').count(),1,'step item renders');
   assert.equal(await pen.inputValue(),'');
   assert.ok(await pen.evaluate(el=>el===document.activeElement),'focus stays in compose after send');
+  // Chat never touches domain Activity or invalidates an armed decision on the open record.
+  await cmd('invoke','run.ask').click();
+  await get('[data-slot=gate] .dg-arm').waitFor();
+  await pen.fill('Check again');
+  await key('Enter');
+  await explorer.locator('.dg-chat .dg-turn.is-mine .dg-turn-text').filter({hasText:'Check again'}).waitFor();
+  assert.equal(await get('[data-slot=gate] .dg-arm').count(),1,'armed form survives chat turns');
+  await cmd('cancel').click();
   // Expanded mode shows record sections and chat side by side.
   await header.locator('[data-cmd=expand]').click();
   assert.ok(await explorer.locator('[data-type=fields]').isVisible(),'expanded shows record sections beside chat');
   assert.ok(await explorer.locator('.dg-chat').isVisible());
+  assert.equal(await explorer.locator('[data-type=activity] .dg-section-row').count(),1,'chat never enters Activity');
   await header.locator('[data-cmd=expand]').click();
+  // Unread marks: a reply landing while chat is closed marks the roster button; opening clears it with no phantom unread.
+  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').nth(1).waitFor();
+  assert.deepEqual(await rosterMark(),[false,null],'no phantom unread while chat is open');
+  await pen.fill('Background reply check');
+  await key('Enter');
+  await page.evaluate(()=>document.querySelector('[data-slot=header] [data-cmd=chat][data-value=atlas]')?.click());
+  assert.equal(await explorer.locator('.dg-chat').count(),0,'chat closed while reply is in flight');
+  await page.waitForFunction(()=>document.querySelector('.dg-controls-agents [data-cmd=roster]')?.classList.contains('has-unread'));
+  assert.deepEqual(await rosterMark(),[true,'1'],'closed chat shows 1 unread on roster button');
+  await header.locator('[data-cmd=chat][data-value=atlas]').click();
+  await chatOpen('reopen clears unread');
+  assert.deepEqual(await rosterMark(),[false,null],'opening chat clears unread mark');
   // Escape unwind order: textarea -> title, Escape -> closes chat (record stays), Escape -> closes record.
   await pen.focus();
   await key('Escape');
@@ -1271,8 +1315,8 @@ try {
   await checkBar('standalone chat',{owner:false,chat:false});
   const soloPen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
   await soloPen.type('Drafting');
-  await postAs(talkBase,'atlas',{id:'say',target:null,confirmed:false,input:{to:'Operator',text:'Ping from atlas'}});
-  await page.waitForFunction(()=>document.querySelector('.dg-controls-agents > [data-cmd=roster]')?.classList.contains('has-unread'));
+  await postAs(talkBase,'atlas',{id:'report',target:null,confirmed:false,input:{state:'working',on:'RUN-184',note:'Checking'}});
+  await page.waitForTimeout(120);
   assert.equal(await soloPen.inputValue(),'Drafting','draft survives live repaint');
   assert.ok(await soloPen.evaluate(el=>el===document.activeElement),'standalone chat keeps caret on live repaint');
   // Stepper steps between connected participants (echo -> atlas).
@@ -1289,6 +1333,27 @@ try {
   await chatOpen('palette participant');
   await key('Escape');
   await key('Escape');
+  // Omitting `chat` hides all chat UI while preserving participants & ownership.
+  await page.goto(talkBase+'/?chat=off');
+  await cmd('inspect','RUN-184').first().waitFor();
+  await explore('RUN-184');
+  assert.equal(await header.locator('[data-cmd=chat]').count(),0,'no chat icon when ChatApi is omitted');
+  // Solo embedded copilot over a zero-participant pure domain kernel: step + interactive ask + answer + stop.
+  await page.goto(base+'/__test/copilot.html');
+  await page.waitForFunction(()=>document.body.dataset.ready==='1');
+  await explore('INV-42');
+  assert.equal(await header.locator('[data-cmd=chat][data-value=""]').count(),1,'solo copilot attaches to open record');
+  await key('m');
+  await chatOpen('solo copilot');
+  const copilotPen=explorer.locator('.dg-chat .dg-compose textarea[name=text]');
+  await copilotPen.fill('Find unallocated invoices');
+  await key('Enter');
+  await explorer.locator('.dg-chat .dg-chat-ask').waitFor();
+  assert.equal(await explorer.locator('.dg-chat [data-cmd=stop]').count(),1,'Stop button shown while turn is working');
+  await explorer.locator('.dg-chat .dg-chat-ask [data-cmd=ask-choose][data-value=active]').click();
+  await explorer.locator('.dg-chat .dg-chat-ask [data-cmd=answer]').click();
+  await explorer.locator('.dg-chat .dg-turn.is-theirs .dg-turn-text').filter({hasText:'Found 1 matching invoice (active).'}).waitFor();
+  assert.equal(await explorer.locator('.dg-chat [data-cmd=stop]').count(),0,'Stop disappears once turn settles');
   // Linked records: one whose title repeats its id shows the id alone; a different title is drawn.
   await page.goto(base+'/__test/titles.html');
   await page.waitForFunction(()=>document.body.dataset.ready==='1');

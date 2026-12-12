@@ -45,7 +45,7 @@ export function createKernel({clock = Date.now, ontology, records, ops, kind, de
   // Presence is derived, not registered: a participant is whoever has connected.
   // Nothing is created or approved first, and nobody is told apart by type; `kind`
   // only says how to draw them.
-  const people = new Map(), said = [];
+  const people = new Map();
   const join = (id, kind = id === 'Operator' ? 'human' : 'agent') => {
     if (people.has(id)) return people.get(id);
     people.set(id, {id, kind, state:'idle'});
@@ -60,22 +60,11 @@ export function createKernel({clock = Date.now, ontology, records, ops, kind, de
     publish();
     return who;
   }
-  const others = who => [...people.values()].filter(p => p.id !== who.id);
   const choice = list => list.map(p => ({value:p.id, label:p.id, hint:p.note || p.state, state:p.state}));
 
-  // What every application gets without declaring it. Speaking and reporting are
-  // how participants work together; neither changes a record.
+  // Presence reporting and optional ownership arbitration. Neither turns the
+  // kernel into a chat mailbox: conversation belongs to an agent runtime via ChatApi.
   const shared = {
-    // Chat is with a participant. A record may be named as what it is about.
-    'say': {label:'Message', on:null, thread:true, about:'Say something to another participant, optionally about a record. They read it with wait, or in their chat.',
-      when:(_, who) => others(who).length > 0,
-      input:(_, who) => [{name:'to',label:'To',type:'choice',options:choice(who ? others(who) : [])},
-        {name:'text',label:'Message',type:'text',multiline:true},
-        {name:'about',label:'About',type:'text',required:false,placeholder:'A record id'}],
-      apply:(_, {to,text,about}, who, entry) => {
-        if (about && !records().some(r => r.id === about)) fail('invalid_input','About names no record.');
-        said.push({...entry, text, to, ...(about ? {about} : {})});
-      }},
     // What a participant is doing, in the five states, said by the participant itself.
     'report': {label:'Report state', on:null, presence:true, about:'Say what you are doing: one of the five states, and optionally the record it concerns and a short note.',
       input:() => [{name:'state',label:'State',type:'choice',options:STATUS_ORDER.map(s => ({value:s,label:s}))},
@@ -111,7 +100,6 @@ export function createKernel({clock = Date.now, ontology, records, ops, kind, de
       const offer = {id, label:label(op,r)};
       if (op.tone) offer.tone = op.tone;
       if (op.key) offer.key = op.key;
-      if (op.thread) offer.thread = true;
       if (op.presence) offer.presence = true;
       if (op.owns) offer.owns = op.owns;
       if (op.confirm) offer.confirm = op.confirm(r);
@@ -126,10 +114,9 @@ export function createKernel({clock = Date.now, ontology, records, ops, kind, de
   function snapshot(principal = 'Operator') {
     const who = touch(principal);
     return structuredClone({revision, ...(epoch != null ? {epoch} : {}), now:clock(), principal:identity(who), ontology,
-      // Who is connected, what each says it is doing, and what was said between them and the reader.
+      // Who is connected and what each reports doing.
       participants:[...people.values()].map(p => ({id:p.id, kind:p.kind, state:p.state,
-        ...(p.on ? {on:p.on} : {}), ...(p.note ? {note:p.note} : {}), ...(p.id === who.id ? {you:true} : {}),
-        chat:said.filter(m => (m.by === who.id && m.to === p.id) || (m.by === p.id && m.to === who.id)).map(({to, ...m}) => m)})),
+        ...(p.on ? {on:p.on} : {}), ...(p.note ? {note:p.note} : {}), ...(p.id === who.id ? {you:true} : {})})),
       records:records().map(r => ({...describe(r), actions:permitted(r,who)})),
       actions:permitted(null,who), ...view()});
   }
@@ -149,7 +136,7 @@ export function createKernel({clock = Date.now, ontology, records, ops, kind, de
     const entry = {at:clock(),by:who.id,kind:who.kind,text,rev:revision+1};
     const subject = op.apply(r,args,who.id,entry) || r;
     revision++;
-    // A transition is recorded on the record it changed. Speaking and reporting change none.
+    // A transition is recorded on the record it changed. Reporting changes none.
     if (subject) { subject.version = (subject.version || 0)+1; subject.history.unshift(entry); }
     publish();
     return snapshot(principal);

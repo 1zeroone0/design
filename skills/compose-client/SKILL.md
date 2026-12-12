@@ -15,7 +15,7 @@ node /path/to/design/scripts/vendor.mjs install \
   --targets web,terminal,theme
 ```
 
-- `web`: `tokens.css`, `tokens.ts`, `states.json`, `grammar.css`, `grammar.js`, `client.js`, `workbench.js`, `workbench.css`, `http.js` (+ `.d.ts`).
+- `web`: `tokens.css`, `tokens.ts`, `states.json`, `grammar.css`, `grammar.js`, `client.js`, `chat.js`, `workbench.js`, `workbench.css`, `http.js` (+ `.d.ts`).
 - `terminal`: `states.json`, `tokens.ts`, `terminal.js`, `terminal-host.js`, `cli.js`, `mcp.js`, `http.js`, `client.js`, `grammar.js` (+ `.d.ts`).
 - `rust` / `swift` / `go` / `lua`: native language tokens (`tokens.rs` and `tokens.swift` include host-respecting ANSI-16 TUI helpers).
 - `theme`: `theme.rex.json`, `theme.ghostty`.
@@ -44,7 +44,8 @@ Your core exposes whatever callable API or syscall table fits its domain. Adapt 
 
 ## 4. Compose Inherited Primitives for the App's POV
 
-- **Web GUI:** Start from `templates/web-starter.html` and mount `mountWorkbench(root, api, {name, storagePrefix, blocks, stages})`, or compose `.dg-*` primitives directly over `createClient()` / `connect()` (`spec/composition.md`).
+- **Web GUI:** Start from `templates/web-starter.html` and mount `mountWorkbench(root, api, {name, storagePrefix, blocks, stages, chat})`, or compose `.dg-*` primitives directly over `createClient()` / `connect()` (`spec/composition.md`).
+- **Embedded Agent / Copilot Chat (`vendor/design/chat.d.ts`):** When a Web GUI needs a side-by-side agent/copilot surface, pass an optional `chat` (`ChatApi`) adapter to `mountWorkbench` pointing at your agent runtime/sidecar (`snapshot`, `subscribe`, `send`, optional `stop`, optional `answer`). Never store chat in your domain kernel's `Snapshot` — the agent runtime owns the transcript and calls your domain API through MCP/API. Omit `chat` for zero chat UI.
 - **TUI / CLI & MCP (Node 18+, `"type": "module"`):**
   - Pass `open => api` to `main(open, {blocks})` from `vendor/design/cli.js` for the 3-tier `top` / `up` / `ls` ladder and scriptable `do` / `ops` / `lint`.
   - Pass your `ClientApi` (with `help()` and `after()`) to `serveMcp(api, {name})` from `vendor/design/mcp.js`.

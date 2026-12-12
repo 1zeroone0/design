@@ -1267,7 +1267,7 @@ export function generateOutputs(tokens, states) {
   };
 }
 
-export const grammarAssets = ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts', 'terminal.js', 'terminal.d.ts',
+export const grammarAssets = ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'chat.js', 'chat.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts', 'terminal.js', 'terminal.d.ts',
   'terminal-host.js', 'terminal-host.d.ts', 'http.js', 'http.d.ts', 'cli.js', 'cli.d.ts', 'mcp.js', 'mcp.d.ts'];
 
 // CLI execution

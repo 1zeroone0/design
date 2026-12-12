@@ -242,17 +242,8 @@ export function lintSnapshot(snapshot) {
     const wider = own.length && places.find(p => p.id !== lens.id && p.ids.size > own.length && own.every(id => p.ids.has(id)));
     if (wider) say(lens.id, 'lens', '"' + lens.label + '" only narrows ' + wider.label + '. A condition is a filter or a signal, not a lens. Make it findable with the filter (a status or a tag).');
   }
-  // Speaking is one workspace operation: to whom, the words, and optionally the record it is about.
-  const threads = (snapshot.actions || []).filter(x => x.thread);
-  if (threads.length > 1) say('workspace', 'thread', 'There is one way to speak. Offer a single thread operation, not ' + threads.length + '.');
-  for (const t of threads) {
-    const fields = Object.fromEntries((t.input || []).map(f => [f.name, f.type]));
-    if (t.confirm || fields.to !== 'choice' || fields.text !== 'text')
-      say(t.id, 'thread', '"' + t.label + '" is the thread operation: it takes `to` (a choice of participants) and `text`, and no confirmation.');
-  }
   for (const p of snapshot.participants || []) {
     if (!isCanonicalState(p.state ?? 'idle')) say(p.id, 'participant', '"' + p.state + '" is not one of the five states a participant can report.');
-    if ((p.chat || []).some(m => !toEvent(m).by)) say(p.id, 'chat', 'Something said in a chat has no author (by).');
   }
   // The five signals keep their order, stems and colours. An application may give
   // each its own word, but not one of the vague ones the grammar bans.
@@ -344,13 +335,9 @@ export function createClient(initial) {
         else if (old.status !== r.status || old.signal !== r.signal) note(r, 'changed', false);
       }
       for (const old of records.values()) if (!next.has(old.id)) note(old, 'removed', false);
-      // Who joined, and what a participant said to this one. Neither is a change to a record.
+      // Who joined. Neither presence nor reporting changes a record.
       for (const p of snapshot.participants || []) {
-        const old = people.get(p.id), last = toEvent(p.chat?.at(-1) || {});
-        if (!old) delta.push({id:p.id, type:'joined', kind:p.kind, signal:p.state, own:false});
-        if ((p.chat?.length || 0) > (old?.chat?.length || 0))
-          delta.push({id:p.id, type:'said', signal:p.state, by:last.by, kind:last.kind, text:last.text, about:last.about, at:last.at,
-            mine:last.by !== p.id, own});
+        if (!people.has(p.id)) delta.push({id:p.id, type:'joined', kind:p.kind, signal:p.state, own:false});
       }
     }
     people = new Map((snapshot.participants || []).map(p => [p.id, p]));
@@ -434,9 +421,8 @@ export function createClient(initial) {
       // Every column this lens shows after the id, in priority order.
       // A field the list is grouped by is already its heading, so it is not also a column.
       columns:all.filter(c => state.layout === 'table' || c.key !== by),
-      // Who is connected: every participant, what each says it is doing, and what was
-      // said between it and this one. The way to speak is one workspace operation.
-      participants:[...people.values()], say:workspace.find(a => a.thread && !a.unavailable) || null,
+      // Who is connected: every participant and what each reports doing.
+      participants:[...people.values()],
       // How anything joins, in the application's words, as a block of rows. Presence follows from connecting.
       connect:joining,
       record, position:record ? position.get(record.id) ?? -1 : -1, detached:!!record && !position.has(record.id),
@@ -455,10 +441,10 @@ export function createClient(initial) {
     const entries = [...lenses.values()].filter(hit).map(l => ({type:'lens', id:l.id, label:l.label}));
     const local = localActions.filter(hit).map(a => ({...a, type:'local'}));
     for (const a of workspace) {
-      if (!a.unavailable && !a.thread && !a.presence && hit(a)) entries.push({type:'action', id:a.id, label:a.label, target:null});
+      if (!a.unavailable && !a.presence && hit(a)) entries.push({type:'action', id:a.id, label:a.label, target:null});
     }
     for (const p of people.values()) {
-      if (!p.you && hit({id:p.id, label:'chat '+(p.note || '')})) entries.push({type:'participant', id:p.id, label:p.note || '', signal:p.state});
+      if (!p.you && hit({id:p.id, label:p.note || p.state || ''})) entries.push({type:'participant', id:p.id, label:p.note || '', signal:p.state});
     }
     for (const r of sorted) {
       if (matches(lookup.get(r.id), terms)) entries.push({type:'record', id:r.id, label:r.title, signal:r.signal});
@@ -518,12 +504,9 @@ export function createClient(initial) {
   // Who changed what after a revision, from this snapshot alone. Needs activity
   // entries that carry `rev`; a caller that never saw that revision can still ask.
   function since(after) {
-    const moved = sorted.map(r => [r, toEvent(r.history?.[0] || {})]).filter(([, e]) => e.rev > after)
-      .map(([r, e]) => ({id:r.id, title:r.title, signal:r.signal, by:e.by, kind:e.kind, text:e.text, at:e.at, rev:e.rev}));
-    // What others said to this participant is reported beside the transitions, marked as said.
-    const heard = [...people.values()].flatMap(p => (p.chat || []).map(toEvent).filter(m => m.by === p.id && m.rev > after)
-      .map(m => ({said:true, by:m.by, kind:m.kind, text:m.text, at:m.at, rev:m.rev, ...(m.about ? {about:m.about} : {})})));
-    return [...moved, ...heard].sort((a, b) => a.rev - b.rev);
+    return sorted.map(r => [r, toEvent(r.history?.[0] || {})]).filter(([, e]) => e.rev > after)
+      .map(([r, e]) => ({id:r.id, title:r.title, signal:r.signal, by:e.by, kind:e.kind, text:e.text, at:e.at, rev:e.rev}))
+      .sort((a, b) => a.rev - b.rev);
   }
   accept(initial);
   return {read, accept, search, dispatch, prepare, since, record:id => records.get(id) || null,

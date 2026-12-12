@@ -131,9 +131,9 @@ test('realtime WebSocket: dual-client live mirror, RPC catalog, and burst coales
     assert.ok(operations.some(o => o.id === 'run.retry'));
     assert.ok(!operations.some(o => o.id === 'run.allow'));
 
-    // 2. Real-time dual-client mirror (phone <-> desktop simulation).
-    await atlas.invoke({id: 'say', target: null}, {input: {to: 'Operator', text: 'Live over WS', about: 'RUN-184'}});
-    await waitFor(() => opView?.participants.find(p => p.id === 'atlas')?.chat.some(m => m.text === 'Live over WS'));
+    // 2. Real-time dual-client mirror (phone <-> desktop simulation): Atlas reports state, Operator mirrors immediately.
+    await atlas.invoke({id: 'report', target: null}, {input: {state: 'working', on: 'RUN-184', note: 'Live over WS'}});
+    await waitFor(() => opView?.participants.find(p => p.id === 'atlas')?.note === 'Live over WS');
 
     // 3. Operator acts; Atlas hears immediately via WS push invalidation.
     await op.invoke({id: 'run.retry', target: 'RUN-184', version: 1});
@@ -146,13 +146,13 @@ test('realtime WebSocket: dual-client live mirror, RPC catalog, and burst coales
       e => e.code === 'forbidden'
     );
 
-    // 5. Burst coalescing: 10 rapid messages converge cleanly to the final revision without dropping turns.
+    // 5. Burst coalescing: 10 rapid presence updates converge cleanly to the final revision without dropping final state.
     const beforePaints = opPaints;
     for (let i = 0; i < 10; i++) {
-      await wsAtlas.invoke({id: 'say', target: null, confirmed: false, input: {to: 'Operator', text: 'burst-' + i}});
+      await wsAtlas.invoke({id: 'report', target: null, confirmed: false, input: {state: 'working', on: 'RUN-184', note: 'burst-' + i}});
     }
-    await waitFor(() => opView?.participants.find(p => p.id === 'atlas')?.chat.some(m => m.text === 'burst-9'));
-    assert.equal(opView.participants.find(p => p.id === 'atlas').chat.filter(m => m.text.startsWith('burst-')).length, 10);
+    await waitFor(() => opView?.participants.find(p => p.id === 'atlas')?.note === 'burst-9');
+    assert.equal(opView.participants.find(p => p.id === 'atlas').note, 'burst-9');
     assert.ok(opPaints - beforePaints <= 11);
   } finally {
     op.close();

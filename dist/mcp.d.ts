@@ -27,10 +27,10 @@ export interface NodeLikeReadable {
  *
  * - `{name}_search {query}` — record and action search entries.
  * - `{name}_inspect {id}` — one projected record.
- * - `{name}_participants {}` — who is connected, reported states, and chats.
+ * - `{name}_participants {}` — who is connected and their reported states.
  * - `{name}_wait {after}` — `{revision, changes}` after the next change, where
- *   `changes` is `Client.since(after)` on that snapshot: transitions and incoming
- *   chat (`said: true`), correct even in a fresh session.
+ *   `changes` is `Client.since(after)` on that snapshot: record transitions,
+ *   correct even in a fresh session.
  * - one `{name}_{operation id with non-word characters as _}` per catalog
  *   operation, taking `{target, version}` when it applies to a record, plus its
  *   declared input. It returns the record, or `{revision}` for a workspace

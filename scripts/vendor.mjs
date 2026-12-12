@@ -18,7 +18,7 @@ export const LOCK_VERSION = 1;
 export const TARGETS = {
   web: {
     generated: ['tokens.css', 'tokens.ts', 'states.json'],
-    dist: ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts',
+    dist: ['grammar.css', 'grammar.js', 'grammar.d.ts', 'client.js', 'client.d.ts', 'chat.js', 'chat.d.ts', 'workbench.js', 'workbench.css', 'workbench.d.ts',
       'http.js', 'http.d.ts']
   },
   // Node: the frame renderer and state machine, its TTY host, the CLI ladder, the MCP server and the wire client.

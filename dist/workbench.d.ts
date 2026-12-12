@@ -1,4 +1,5 @@
 import type { Client, ClientApi, ClientAction, ClientView, EvidenceKinds, OwnsActionKind, SourceRecord } from './client.js';
+import type { ChatApi } from './chat.js';
 import type { StatusSignal } from './tokens.js';
 
 /** Resolved live CSS custom properties for the active phase and density (for SVG/Canvas stages). */
@@ -67,6 +68,8 @@ export interface WorkbenchOptions<R extends SourceRecord = SourceRecord> {
   blocks?: EvidenceKinds;
   /** Custom collection renderers by lens id. The layout switch is hidden on that lens. */
   stages?: Readonly<Record<string, StageRenderer<R>>>;
+  /** Optional decoupled agent/copilot chat runtime (`ChatApi`). Omit for zero chat UI. */
+  chat?: ChatApi;
 }
 
 export type Density = 'comfortable' | 'compact';
@@ -77,7 +80,7 @@ export type WorkbenchCommand =
   | 'phase' | 'density' | 'roster' | 'account' | 'expand' | 'fold'
   | 'link' | 'palette' | 'results' | 'pick' | 'more' | 'invoke' | 'menu'
   | 'choose' | 'confirm' | 'cancel'
-  | 'chat' | 'earlier' | 'later' | 'joining' | 'owner' | 'own' | 'say' | 'copy';
+  | 'chat' | 'earlier' | 'later' | 'joining' | 'owner' | 'own' | 'say' | 'stop' | 'ask-choose' | 'answer' | 'copy';
 
 export interface Workbench<R extends SourceRecord> {
   client: Client<R>;
@@ -98,14 +101,15 @@ export interface Workbench<R extends SourceRecord> {
  *
  * - Rail: `Inbox`, separator, application lenses, and account/settings sheet.
  * - Control strip: roster popover (`[data-cmd=roster]`, other connected
- *   participants + `snapshot.connect` copy rows), then workspace actions
- *   (excluding `thread` and `presence`), then live transition/chat notices.
+ *   participants + `snapshot.connect` copy rows) or solo copilot toggle when
+ *   `{ chat }` is mounted alone, then workspace actions (excluding `presence`),
+ *   then live transition/chat notices.
  * - Lists: Table (one table) or Groups (one table per group, press Groups again
  *   for the group-by popover). Columns drop from the right to fit the measured width.
  * - Explorer: edge-to-edge bar (`close`, `expand`, `.dg-stepper`, `.dg-owner-wrap`
- *   take/give/release menu, chat with owner, copy id). Displays a record, a
- *   participant chat, or both (side-by-side when expanded). Activity (`history`)
- *   and participant chat (`say`) are never mixed.
+ *   take/give/release menu, optional chat toggle when `{ chat }` is mounted, copy id).
+ *   Displays a record, an optional `ChatApi` chat, or both (side-by-side when expanded).
+ *   Activity (`history`) and `ChatApi` chat live on separate servers and are never mixed.
  */
 export function mountWorkbench<R extends SourceRecord>(
   root: HTMLElement,

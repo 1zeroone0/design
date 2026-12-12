@@ -133,10 +133,6 @@ function details(view,w,paint,{now,note,blocks,resolve}) {
   for (const a of gate.unavailable) why.set(a.unavailable,[...(why.get(a.unavailable) || []),a.label.toLowerCase()]);
   for (const [reason,labels] of why) out.push(...wrap(reason.toLowerCase()+': '+labels.join(', '),w).map(l=>paint(l,'2')));
   for (const section of rest) out.push('',...draw(section));
-  // The chat with whoever owns this record, apart from the record's activity: what was said between you, oldest first.
-  const owner=people.get(record.owner);
-  if (owner && !owner.you) out.push('',paint(clip('chat with '+mark(owner.id)+clean(owner.id),Math.max(8,w-14)),'2')+(view.say && w>=28?'  '+paint('[m]','35;1')+' '+paint('message','2'):''),
-    ...draw({rows:owner.chat || []}));
   return out;
 }
 
@@ -180,7 +176,7 @@ function listing(view,w,body,paint,now) {
 
 const keymap=[['1–9','lenses'],['j k','select'],['↵','inspect'],['↑ ↓','scroll detail'],['a','act on record'],
   ['o','open a linked record'],['/','filter this view'],[':','search everything'],['f','cycle signal'],
-  ['m','message the owner, or anyone'],['g','table, or group by'],['esc','back'],['q','quit']];
+  ['g','table, or group by'],['esc','back'],['q','quit']];
 
 export function renderFrame(view,{width=118,height=32,mode='plain',detail=false,
   footer='',offset=0,help=false,choices=[],cursor=0,drawer='',prompt=null,toast=null,note='',
@@ -290,9 +286,9 @@ export function createTerminal(session,{mode='plain',blocks={}}={}) {
     const v=c.read();
     if (!prompt) return [];
     if (prompt.kind==='search') return [{label:'search all records',hint:'↵',item:{type:'search'}},
-      ...c.search(prompt.text).filter(x=>x.type!=='local').map(x=>x.type==='record' ? {label:x.label,hint:x.id,state:x.signal,item:x}
+      ...c.search(prompt.text).filter(x=>x.type!=='local' && x.type!=='participant').map(x=>x.type==='record' ? {label:x.label,hint:x.id,state:x.signal,item:x}
         : x.type==='action' ? {label:(x.target?'↳ ':'')+x.label,hint:x.target?'action':'workspace',item:x}
-        : x.type==='participant' ? {label:'message '+x.id,hint:x.label,state:x.signal,item:x} : {label:x.label,hint:'lens',item:x})];
+        : {label:x.label,hint:'lens',item:x})];
     // One list for how the records are laid out: a table, or grouped by a state or a column.
     if (prompt.kind==='layout') return [{label:'table',hint:v.layout==='table'?'current':'',item:{type:'layout',id:'table'}},
       ...v.grouping.map(g=>({label:'group by '+g.label.toLowerCase(),hint:v.layout==='groups' && v.groupBy===g.key?'current':'',item:{type:'group',id:g.key}}))];
@@ -335,14 +331,6 @@ export function createTerminal(session,{mode='plain',blocks={}}={}) {
     else return send();
   }
   function begin(plan,values={}) { flow={plan,values}; return step(); }
-  // Speaking is the one workspace operation that needs no drawer: to whom is known, and the open record is what it is about.
-  function speak(to) {
-    const v=c.read();
-    if (!v.say) return say('nobody to message','idle');
-    const values={about:v.record?.id ?? ''};
-    if (to) values.to=to;
-    return begin(c.prepare(v.say.id,null),values);
-  }
   function pick(o) {
     const q=prompt.text, kind=prompt.kind, item=o?.item;
     if (!item) return o?.off ? say(o.hint,'idle') : (prompt=null);
@@ -354,7 +342,6 @@ export function createTerminal(session,{mode='plain',blocks={}}={}) {
     detail=false;
     if (item.type==='search') c.dispatch('search',q);
     else if (item.type==='lens') c.dispatch('lens',item.id);
-    else if (item.type==='participant') return speak(item.id);
     else if (item.target===null) return begin(c.prepare(item.id,null));
     else {
       c.dispatch('search',q);
@@ -412,12 +399,6 @@ export function createTerminal(session,{mode='plain',blocks={}}={}) {
     else if (name==='enter') { if (!v.record) c.dispatch('next'); detail=!detail; offset=0; }
     else if (name==='up'||name==='down') offset=Math.max(0,offset+(name==='up'?-1:1));
     else if (s==='g') prompt={kind:'layout',cursor:v.layout==='table'?0:1+Math.max(0,v.grouping.findIndex(g=>g.key===v.groupBy))};
-    else if (s==='m') {
-      if (!v.record) return speak();
-      // To the owner of the open record when they are connected; otherwise it asks whom.
-      const owner=v.participants.find(p=>p.id===v.record.owner && !p.you);
-      return speak(owner?.id);
-    }
     else if (s==='f') {
       const ids=v.ledger.slice(1).map(x=>x.state);
       c.dispatch('signal',ids[ids.indexOf(v.signal)+1]||null);
@@ -445,13 +426,11 @@ export function createTerminal(session,{mode='plain',blocks={}}={}) {
       say(target+'  changed, review it again',held?.signal ?? 'idle',true);
     } else if (others.length && !busy) {
       const x=others[0];
-      // A transition reads "what, by whom". Something said reads as its speaker's words.
       const who=x.by && (x.kind==='agent'?'◇ ':'')+x.by;
-      const head=x.type==='said' && x.by===x.id && who ? who : x.id;
-      say([head,x.type==='said' ? (x.by!==x.id && who?who+': ':'')+x.text : [x.text,who && 'by '+who].filter(Boolean).join(', ')].filter(Boolean).join('  ')+
+      say([x.id,[x.text,who && 'by '+who].filter(Boolean).join(', ')].filter(Boolean).join('  ')+
         (others.length>1?', and '+(others.length-1)+' more':''),x.signal);
     }
-    const mine=others.find(x=>x.id===v.selected && x.type!=='said');
+    const mine=others.find(x=>x.id===v.selected);
     if (mine) note=[mine.text,mine.by && 'by '+(mine.kind==='agent'?'◇ ':'')+mine.by].filter(Boolean).join(', ');
   }
   function frame({width:cols=118,height=32,now}={}) {

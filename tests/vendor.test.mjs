@@ -159,7 +159,7 @@ test('update switching targets removes unmodified files no longer needed', (t) =
   install({ out, src, targets: 'web' });
   const r = update({ out, src, targets: 'terminal' });
   const removed = r.changes.filter((c) => c.action === 'remove').map((c) => c.file).sort();
-  assert.deepEqual(removed, ['grammar.css', 'tokens.css', 'workbench.css', 'workbench.d.ts', 'workbench.js']);
+  assert.deepEqual(removed, ['chat.d.ts', 'chat.js', 'grammar.css', 'tokens.css', 'workbench.css', 'workbench.d.ts', 'workbench.js']);
   assert.deepEqual(fs.readdirSync(out).sort(), [...TARGETS.terminal.dist, ...TARGETS.terminal.generated, LOCK].sort());
   assert.deepEqual(lockOf(out).targets, ['terminal']);
 });

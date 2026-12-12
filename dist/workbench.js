@@ -1,4 +1,5 @@
 import { connect, composeRecord, checkInput, formatAge, cell, fieldText, groupKey } from './client.js';
+import { connectChat } from './chat.js';
 import { STATE_META, initPreferences, setPhase, setDensity, formatStepper } from './grammar.js';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -100,25 +101,63 @@ function line(x, ctx) {
     `<span class="dg-track"><i style="left:${t.from}%;width:${Math.max(0,t.to-t.from)}%"></i>${t.next==null?'':
       `<b style="left:${Math.min(t.to,t.next)}%;width:${Math.abs(t.next-t.to)}%"></b>`}</span>`:''}<span class="dg-cell-value">${x.field?show(x.field,ctx):esc(x.value)}</span></div>`;
 }
-// A chat is a conversation with a participant: only what was said, in order,
-// the reader's own turns on the right, the newest at the bottom above the field
-// that adds to it. A turn may name the record it is about. What happened to a
-// record through the API is that record's Activity, and is never mixed in here.
+// Decoupled GUI chat/copilot surface over ChatApi (completely independent of ClientApi).
+// Renders user turns on the right, agent items (text, thought, step, ask) on the left,
+// optional record `about` link chips, Stop when `canStop`, and inline typed `ask` answers.
+const SOLO = '\0solo';
+const isSolo = t => t === SOLO;
+const chatLabel = t => isSolo(t) ? 'Assistant' : t;
+const chatQuery = t => isSolo(t) ? null : t;
+const chatAttr = t => isSolo(t) ? '' : t;
 const lines = text => Math.min(6,Math.max(1,String(text).split('\n').length));
-const compose = ({say:t,with:p,about,draft,pending}) => `<div class="dg-compose"><textarea name="text" rows="${lines(draft)}" aria-label="${esc(t.label)}"
-  placeholder="${esc('Write to '+p.id+(about?' about '+about:''))}"${pending?' disabled':''}>${esc(draft)}</textarea>${
-  button('say',p.id,'Send','dg-btn'+(pending?' is-pending':''),pending?' disabled':'')}</div>`;
-function chat(p, ctx) {
-  let last, topic;
-  const turns = (p.chat || []).map(x=>{
-    const mine = x.by!==p.id, head = last!==x.by || topic!==x.about;
-    last = x.by; topic = x.about;
-    return `<div class="dg-turn ${mine?'is-mine':'is-theirs'}">${head?`<div class="dg-turn-who">${mine?'':person(x.by,x.kind==='agent')}<span>${esc(formatAge(x.at,ctx.now))}</span>${
-      x.about?button('link',x.about,esc(x.about),'dg-id',ctx.resolve(x.about)?'':'disabled'):''}</div>`:''}<div class="dg-turn-text">${esc(x.text)}</div></div>`;
+const compose = ({target,about,draft,pending,activeTurn,canStop}) => `<div class="dg-compose"><textarea name="text" rows="${lines(draft)}" aria-label="Message"
+  placeholder="${esc('Write to '+chatLabel(target)+(about?' about '+about:''))}"${pending?' disabled':''}>${esc(draft)}</textarea>${
+  activeTurn && canStop ? button('stop',activeTurn.id,'Stop','dg-btn') : ''}${
+  button('say',chatAttr(target),'Send','dg-btn'+(pending?' is-pending':''),pending?' disabled':'')}</div>`;
+function renderField(f, value, {chooseCmd, itemId}={}) {
+  const extra = itemId ? ` data-item="${esc(itemId)}"` : '';
+  if (f.type==='choice') return `<div class="dg-field"><label>${esc(f.label)}</label><div class="dg-choice" role="radiogroup" aria-label="${esc(f.label)}">${
+    (f.options || []).map(o=>button(chooseCmd,o.value,`<span>${esc(o.label)}</span><small>${esc(o.hint)}</small>`,
+      'dg-choice-opt',`role="radio"${extra} data-name="${esc(f.name)}" aria-checked="${o.value===value}"`)).join('')}</div></div>`;
+  const common = `${itemId?`data-ask-item="${esc(itemId)}" `:''}name="${esc(f.name)}" aria-label="${esc(f.label)}" placeholder="${esc(f.placeholder)}"`;
+  return `<div class="dg-field"><label>${esc(f.label)}</label>${f.type==='number'
+    ? `<input ${common} type="number" inputmode="decimal" min="${esc(f.min)}" max="${esc(f.max)}" value="${esc(value)}">`
+    : f.multiline ? `<textarea ${common} rows="2">${esc(value)}</textarea>`
+    : `<input ${common} type="text" autocomplete="off" value="${esc(value)}">`}</div>`;
+}
+function askForm(it, ui) {
+  const vals = ui.asks[it.id] || {};
+  return `<div class="dg-arm" data-ask-id="${esc(it.id)}">${(it.input || []).map(f=>renderField(f,vals[f.name] ?? f.value ?? '',{chooseCmd:'ask-choose',itemId:it.id})).join('')}
+    <div class="dg-btn-row">${button('answer',it.id,'Submit','dg-btn is-primary')}</div></div>`;
+}
+function chatItem(it, ctx, ui) {
+  if (it.kind==='thought') return `<details class="dg-chat-thought" data-thought-id="${esc(it.id)}"${ui.thoughts.has(it.id)?' open':''}><summary>${esc(it.label || 'Thought')}</summary><div class="dg-turn-text">${esc(it.text)}</div></details>`;
+  if (it.kind==='step') return `<div class="dg-chat-step">${mini(it.state)}<span class="dg-cell-key">${esc(it.label || 'Step')}</span><span class="dg-cell-mid">${esc(it.text)}</span></div>`;
+  if (it.kind==='ask') {
+    const interactive = it.state==='blocked' && ctx.canAnswer && it.input?.length;
+    return `<div class="dg-chat-ask" data-state="${it.state}"><div class="dg-chat-step">${mini(it.state)}<span class="dg-cell-key">${esc(it.label || 'Question')}</span></div>${
+      it.text?`<div class="dg-turn-text">${esc(it.text)}</div>`:''}${interactive?askForm(it,ui):''}</div>`;
+  }
+  return `<div class="dg-turn-text">${esc(it.text)}</div>`;
+}
+function chatPanel(target, p, ctx, ui) {
+  const label = chatLabel(target);
+  const list = ctx.chatView ? ctx.chatView.turnsFor(chatQuery(target)) : [];
+  const activeTurn = ctx.chatView ? ctx.chatView.active(chatQuery(target)) : null;
+  const turns = list.map(t=>{
+    const mineHead = `<div class="dg-turn-who">${t.at!=null?`<span>${esc(formatAge(t.at,ctx.now))}</span>`:''}${
+      t.about?button('link',t.about,esc(t.about),'dg-id',ctx.resolve(t.about)?'':'disabled'):''}</div>`;
+    const userBlock = t.text ? `<div class="dg-turn is-mine">${mineHead}<div class="dg-turn-text">${esc(t.text)}</div></div>` : '';
+    const agentItems = (t.items || []).map(it=>chatItem(it,ctx,ui)).join('');
+    const agentBlock = agentItems || t.note || t.state==='working' ? `<div class="dg-turn is-theirs">
+      <div class="dg-turn-who">${person(t.to || label, p?.kind!=='human')}${t.state==='working'?mini('working'):''}</div>
+      ${agentItems}${t.note?`<div class="dg-chat-note">${esc(t.note)}</div>`:''}</div>` : '';
+    return userBlock + agentBlock;
   }).join('');
-  return `<section class="dg-chat" data-slot="chat" aria-label="${esc('Chat with '+p.id)}">${
-    ctx.header?`<div class="dg-chat-head">${mini(p.state)}<span class="dg-id">${esc(p.id)}</span><span class="dg-cell-key">${esc(p.note || '')}</span></div>`:''}
-    <div class="dg-chat-log" role="log">${turns || '<p class="dg-chat-empty">Nothing said yet.</p>'}</div>${ctx.say?compose({...ctx,with:p}):''}</section>`;
+  return `<section class="dg-chat" data-slot="chat" aria-label="${esc('Chat with '+label)}">${
+    ctx.header?`<div class="dg-chat-head">${mini(p?.state || ctx.chatView?.state || 'idle')}<span class="dg-id">${esc(label)}</span><span class="dg-cell-key">${esc(p?.note || '')}</span></div>`:''}
+    <div class="dg-chat-log" role="log">${turns || '<p class="dg-chat-empty">Ask anything about this workspace.</p>'}</div>${
+    compose({target,about:ctx.about,draft:ctx.draft,pending:ctx.chatPending,activeTurn,canStop:ctx.canStop})}</section>`;
 }
 const section = (s,ctx) => `<section class="dg-section" data-type="${esc(s.type)}">${
   s.title?`<h3 class="dg-section-title">${esc(s.title)}</h3>`:''}<div class="dg-section-body">${s.rows.map(x=>line(x,ctx)).join('')}</div></section>`;
@@ -142,19 +181,8 @@ function offers(gate, header, menu, pending) {
 // Confirmation and typed input, in the action bar. The record stays in view above.
 function form(armed) {
   const p = armed.plan;
-  const field = f => {
-    const value = armed.values[f.name] ?? f.value ?? '';
-    if (f.type==='choice') return `<div class="dg-field"><label>${esc(f.label)}</label><div class="dg-choice" role="radiogroup" aria-label="${esc(f.label)}">${
-      f.options.map(o=>button('choose',o.value,`<span>${esc(o.label)}</span><small>${esc(o.hint)}</small>`,
-        'dg-choice-opt',`role="radio" data-name="${esc(f.name)}" aria-checked="${o.value===value}"`)).join('')}</div></div>`;
-    const common = `name="${esc(f.name)}" aria-label="${esc(f.label)}" placeholder="${esc(f.placeholder)}"`;
-    return `<div class="dg-field"><label>${esc(f.label)}</label>${f.type==='number'
-      ? `<input ${common} type="number" inputmode="decimal" min="${esc(f.min)}" max="${esc(f.max)}" value="${esc(value)}">`
-      : f.multiline ? `<textarea ${common} rows="2">${esc(value)}</textarea>`
-      : `<input ${common} type="text" autocomplete="off" value="${esc(value)}">`}</div>`;
-  };
   return `<div class="dg-arm" role="group" aria-label="${esc(p.label)}"><strong>${armed.modal&&p.target?esc(p.target)+' ':''}${esc(p.label)}</strong>
-    ${p.confirm?`<p>${esc(p.confirm)}</p>`:''}${(p.input || []).map(field).join('')}
+    ${p.confirm?`<p>${esc(p.confirm)}</p>`:''}${(p.input || []).map(f=>renderField(f,armed.values[f.name] ?? f.value ?? '',{chooseCmd:'choose'})).join('')}
     ${armed.error?`<p class="dg-arm-error" role="alert">${esc(armed.error)}</p>`:''}
     <div class="dg-btn-row">${button('confirm','',esc(p.label),'dg-btn is-primary'+(p.tone==='danger'?' is-danger':''))}${button('cancel','','Cancel','dg-btn')}</div></div>`;
 }
@@ -165,21 +193,22 @@ function form(armed) {
 // over is always at the bottom.
 function inspector(v, ui, ctx) {
   const rec = v.record ? composeRecord(v.record,ctx.blocks) : null, header = rec?.header;
-  const others = v.participants.filter(p=>!p.you), p = ui.chat ? ctx.people.get(ui.chat) : null;
-  const chatting = !!p;
-  ctx = {...ctx, header, say:v.say, about:header?.id, draft:ui.drafts[ui.chat] || '', pending:ui.pending==='say'};
-  if (p) ui.read[p.id] = (p.chat || []).length;
-  // The record's owner is who a chat from the record is with, when they are connected.
+  const others = v.participants.filter(p=>!p.you), p = ui.chat && !isSolo(ui.chat) ? ctx.people.get(ui.chat) : null;
+  const chatting = !!(ctx.chatView && ui.chat);
+  const target = ui.chat || SOLO;
+  ctx = {...ctx, header, about:header?.id, draft:ui.drafts[target] || '', chatPending:ui.chatPending};
+  // The record's owner is who a chat from the record targets when connected; otherwise the solo copilot.
   const owner = v.record?.owner && others.find(x=>x.id===v.record.owner);
+  const chatTarget = owner?.id || (ctx.chatView && !others.length ? SOLO : null);
   const armed = ui.armed && !ui.armed.modal ? ui.armed : null;
   const [first,...rest] = rec?.sections || [];
   // Stepping goes through the rows while a record is open, and through who is connected while only a chat is.
-  const i = rec ? v.position : others.indexOf(p), n = rec ? v.rows.length : others.length, step = rec ? ['previous','next'] : ['earlier','later'];
+  const i = rec ? v.position : (p ? others.indexOf(p) : 0), n = rec ? v.rows.length : Math.max(others.length, chatting ? 1 : 0), step = rec ? ['previous','next'] : ['earlier','later'];
   // The bar, edge to edge with no gap. Leaving is on the left, nearest the list
   // the hand came from. Stepping takes all the room between: its left half goes
   // back, its right half forward. On the right, what is the same for anything
   // open: who owns it (take it, give it to anyone connected, release it), a chat
-  // with that owner, and its id to copy.
+  // toggle (when ChatApi is mounted), and its id to copy.
   return `<div data-slot="header">${button('close','',icon('close',14),'dg-tool dg-tool-close',hint('Close'))}
     ${button('expand','',icon(ui.expanded?'collapse':'expand',14),'dg-tool dg-tool-close dg-expand',hint(ui.expanded?'Show the list':'Expand'))}
     <div class="dg-stepper">${button(step[0],'','‹','dg-stepper-btn',hint('Previous')+(i>0?'':' disabled'))}
@@ -192,9 +221,9 @@ function inspector(v, ui, ctx) {
         (rec.owning.give?.input?.[0]?.options || []).map(o=>button('own','give',`${mini(o.state || 'idle')}<span class="dg-id">${esc(o.value)}</span>`,
           'dg-section-row',`data-to="${esc(o.value)}" ${hint('Give to '+o.value)}`)).join('')}${
         rec.owning.release?button('own','release','<span class="dg-name">Release</span>','dg-section-row'):''}</div></div>`:''}</div>`:''}
-    ${rec && owner?button('chat',owner.id,icon('message',14),'dg-tool dg-tool-close'+(ctx.unread(owner)?' has-unread':''),
-      hint('Chat with '+owner.id+(ctx.unread(owner)?', '+ctx.unread(owner)+' new':''))+' '+pressed(ui.chat===owner.id)):''}
-    ${button('copy',header?.id ?? p.id,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id'))}</div>
+    ${rec && ctx.chatView && chatTarget?button('chat',chatAttr(chatTarget),icon('message',14),'dg-tool dg-tool-close'+(ctx.unread(chatTarget)?' has-unread':''),
+      hint('Chat with '+chatLabel(chatTarget)+(ctx.unread(chatTarget)?', '+ctx.unread(chatTarget)+' new':''))+' '+pressed(ui.chat===chatTarget)):''}
+    ${header || !isSolo(target)?button('copy',header?.id ?? target,icon('copy',14),'dg-tool dg-tool-close',hint('Copy the id')):''}</div>
     <div class="dg-inspector-scroll${chatting?' is-chat':''}"><div class="dg-inspector-inner"><div class="dg-detail-main">
       ${rec?`<section data-slot="identity" class="dg-section-body dg-record">
         <div class="dg-row" data-state="${rec.identity.signal}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(header.id)}</span>${
@@ -204,18 +233,18 @@ function inspector(v, ui, ctx) {
         ${armed||rec.gate.actions.length||rec.gate.unavailable.length?`<div data-slot="gate" class="dg-section-row is-text dg-actions">${
           armed?form(armed):offers(rec.gate,header,ui.menu,ui.pending)}</div>`:''}
       </section>`:`<section data-slot="identity" class="dg-section-body dg-record">
-        <div class="dg-row" data-state="${p.state}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(p.id)}</span></h2></div>
-        ${p.note||p.on?`<div class="dg-section-row"><span class="dg-cell-mid">${esc(p.note || say(STATE_META[p.state].label))}</span>${
+        <div class="dg-row" data-state="${p?.state || ctx.chatView?.state || 'idle'}">${stem}<h2 tabindex="-1" class="dg-detail-title"><span class="dg-id">${esc(chatLabel(target))}</span></h2></div>
+        ${p?.note||p?.on?`<div class="dg-section-row"><span class="dg-cell-mid">${esc(p.note || say(STATE_META[p.state || 'idle'].label))}</span>${
           p.on?button('link',p.on,esc(p.on),'dg-id',ctx.resolve(p.on)?'':'disabled'):''}</div>`:''}
         ${ui.note?`<div class="dg-section-row is-text" role="status"><span class="dg-status">${esc(ui.note)}</span></div>`:''}
       </section>`}
       ${first && (!chatting || ui.expanded)?section(first,ctx):''}${chatting && ui.expanded?rest.map(x=>section(x,ctx)).join(''):''}
-    </div>${chatting?`<div class="dg-detail-side">${chat(p,ctx)}</div>`
+    </div>${chatting?`<div class="dg-detail-side">${chatPanel(target,p,ctx,ui)}</div>`
       :`<div class="dg-detail-side" data-slot="sections">${rest.map(x=>section(x,ctx)).join('')}</div>`}</div></div>`;
 }
 
 export async function mountWorkbench(root, api, {name='Workspace',storagePrefix='dg', shortcuts=true, lensIcons={},
-  blocks:custom={}, stages={}}={}) {
+  blocks:custom={}, stages={}, chat:chatApi=null}={}) {
   const $ = sel => root.querySelector(sel);
   const css = getComputedStyle(document.documentElement);
   const phases = (css.getPropertyValue('--dg-phases').trim() || 'dusk day bluehour').split(/\s+/);
@@ -275,8 +304,10 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   };
   const folded = new Set();
   // Presentation only. Nothing here survives a reload or reaches the application.
-  const ui = {expanded:false, armed:null, menu:false, banner:null, note:null, pending:null, roster:false, account:false, grouping:false, owner:false, drafts:{}, chat:null, read:{}, follow:false, joining:false, link:'connected'};
-  let drawing = false, rafId = 0, queuedView = null, activeStage = null, stageEl = null;
+  const ui = {expanded:false, armed:null, menu:false, banner:null, note:null, pending:null, chatPending:false, roster:false, account:false, grouping:false, owner:false, drafts:{}, asks:{}, thoughts:new Set(), chat:null, read:{}, follow:false, joining:false, link:'connected'};
+  let drawing = false, destroyed = false, rafId = 0, queuedView = null, activeStage = null, stageEl = null;
+  let chatSession = null, chatView = null, chatSeqSeen = -1, chatEpochSeen = null, chatRev = 0, chatBootError = null;
+  const notifiedReplies = new Set();
   const h = {esc,mini,stem,button,say,age:from=>formatAge(from,clock()),tokens:readTokens};
   let previous, results = [], active = 0, session, timer, sending = false;
   let seen = -1, synced = Date.now(), base = null, fresh = new Set(), painted = '';
@@ -285,6 +316,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   // Coalesce rapid remote bursts to one DOM paint per animation frame (~16 ms),
   // while keeping direct user interactions immediate (0 ms).
   const scheduleDraw = v => {
+    if (destroyed) return;
     queuedView = v;
     if (rafId || typeof requestAnimationFrame !== 'function') {
       if (typeof requestAnimationFrame !== 'function') draw(v);
@@ -294,7 +326,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       rafId = 0;
       const next = queuedView;
       queuedView = null;
-      if (next) draw(next);
+      if (next && !destroyed) draw(next);
     });
   };
   const unmountStage = () => {
@@ -305,8 +337,10 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   };
   // What just happened is said on the control strip, beside the controls, with
   // the record's new state. It opens the record. Nothing is tucked in a corner.
-  function notice(message, state, id, cmd='link') {
+  function notice(message, state, id, cmd='link', label=id) {
+    if (destroyed) return;
     const el = $('.dg-controls-status');
+    if (!el) return;
     clearTimeout(timer);
     // Where the strip is out of view (a record filling a narrow screen), the
     // record card says it instead. A message is never shown where nobody is looking.
@@ -314,10 +348,11 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       el.replaceChildren();
       ui.note = message;
       if (!drawing) draw(session.client.read());
-    } else el.innerHTML = id ? button(cmd,id,(state?mini(state):'')+`<span class="dg-id">${esc(id)}</span><span>${esc(message)}</span>`,'dg-status') : `<span class="dg-status">${esc(message)}</span>`;
-    timer = setTimeout(()=>{ el.replaceChildren(); if (ui.note) { ui.note=null; draw(session.client.read()); } },7000);
+    } else el.innerHTML = label ? button(cmd,id ?? '',(state?mini(state):'')+`<span class="dg-id">${esc(label)}</span><span>${esc(message)}</span>`,'dg-status') : `<span class="dg-status">${esc(message)}</span>`;
+    timer = setTimeout(()=>{ if (destroyed) return; el.replaceChildren(); if (ui.note) { ui.note=null; draw(session.client.read()); } },7000);
   }
   function draw(v) {
+    if (destroyed) return;
     if (rafId && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(rafId); rafId = 0; queuedView = null; }
     drawing = true;
     try { paintAll(v); } finally { drawing = false; }
@@ -325,8 +360,11 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   function paintAll(v) {
     const focused = document.activeElement;
     const focus = root.contains(focused) && focused.closest('button');
-    // Someone writing a message keeps their place when the record repaints under them.
+    // Someone writing a message or filling an inline form keeps their place when the explorer repaints under them.
     const writing = focused?.matches?.('.dg-compose textarea') ? [focused.selectionStart,focused.selectionEnd] : null;
+    const armInput = focused?.closest?.('.dg-arm') && focused.matches?.('input,textarea')
+      ? {ask:focused.dataset.askItem || '', name:focused.name, sel:focused.type==='number'?null:[focused.selectionStart,focused.selectionEnd]}
+      : null;
     const wasInside = $('.dg-inspector').contains(focused);
     const y = $('.dg-inspector-scroll')?.scrollTop || 0;
     // A new revision: say who changed what, once, and never close what is being read.
@@ -335,14 +373,12 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       const moved = seen<0 ? [] : v.changes.filter(c=>!c.own), others = moved.filter(c=>c.text);
       synced = Date.now(); base = v.now;
       fresh = new Set(seen<0 ? [] : v.changes.filter(c=>c.type!=='removed').map(c=>c.id));
-      const here = others.find(c=>c.id===v.selected && c.type!=='said'), gone = v.changes.find(c=>c.type==='removed' && c.id===previous?.selected);
-      // What a participant said is told on the strip unless that chat is open; pressing it opens the chat.
-      const said = moved.find(c=>c.type==='said' && !c.mine && c.id!==ui.chat), joined = moved.find(c=>c.type==='joined');
+      const here = others.find(c=>c.id===v.selected), gone = v.changes.find(c=>c.type==='removed' && c.id===previous?.selected);
+      const joined = moved.find(c=>c.type==='joined');
       if (here) ui.banner = here;
       if (gone) notice(gone.id+' is no longer available');
-      else if (said && !sending) notice(said.text,said.signal,said.id,'chat');
-      else if (joined && !sending) notice('Connected',joined.signal,joined.id,'chat');
-      else if (!here && others[0] && others[0].type!=='said' && !sending) notice([others[0].text,'by '+others[0].by].filter(Boolean).join(', ')+
+      else if (joined && !sending) notice('Connected',joined.signal,joined.id,chatSession?'chat':'roster');
+      else if (!here && others[0] && !sending) notice([others[0].text,'by '+others[0].by].filter(Boolean).join(', ')+
         (others.length>1?', and '+(others.length-1)+' more':''),others[0].signal,others[0].id);
       seen = v.revision;
     } else if (previous?.rows!==v.rows) fresh = new Set();
@@ -358,16 +394,35 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       }
     }
     if (previous?.lens!==v.lens || previous?.search!==v.search) scroll.scrollTop=0;
-    // A chat is with someone connected. It closes if they are gone.
     const people = new Map(v.participants.map(p=>[p.id,p])), others = v.participants.filter(p=>!p.you);
-    if (ui.chat && !people.has(ui.chat)) ui.chat = null;
-    if (ui.chat) ui.read[ui.chat] = (people.get(ui.chat).chat || []).length;
+    const pState = p => p.state || 'idle';
+    const sigText = s => v.signals[s] || say(s);
+    if (!chatSession) ui.chat = null;
+    else if (ui.chat && !isSolo(ui.chat) && !people.has(ui.chat)) ui.chat = null;
+    const replyCounts = new Map();
+    if (chatView) {
+      for (const t of chatView.turns) {
+        let n = 0;
+        for (const it of t.items) if (it.kind==='text' && it.text) n++;
+        if (n) {
+          const k = t.to || SOLO;
+          replyCounts.set(k, (replyCounts.get(k) || 0) + n);
+        }
+      }
+    }
+    const replyCount = id => replyCounts.get(id) || 0;
+    if (ui.chat && chatView) ui.read[ui.chat] = replyCount(ui.chat);
     if (!v.record) ui.menu = ui.owner = false;
     if (!v.record && !ui.chat) ui.expanded = false;
-    // What a participant said that has not been read yet. Nothing is unread on arrival.
-    const unread = p => { if (ui.read[p.id]==null) ui.read[p.id] = (p.chat || []).length;
-      return Math.max(0,(p.chat || []).slice(ui.read[p.id]).filter(m=>m.by===p.id).length); };
-    const ctx = {now:clock(), fresh, blocks:custom, h, resolve:id=>session?.client.record(id), people, unread};
+    // Unread assistant replies per chat target. Nothing is unread on initial load.
+    const unread = id => {
+      if (!chatView) return 0;
+      const count = replyCount(id);
+      if (ui.read[id]==null) ui.read[id] = count;
+      return Math.max(0, count - ui.read[id]);
+    };
+    const ctx = {now:clock(), fresh, blocks:custom, h, resolve:id=>session?.client.record(id), people, unread,
+      chatView, canStop:!!chatSession?.canStop, canAnswer:!!chatSession?.canAnswer};
     const unfold = v.record && !v.detached && folded.delete(groupKey(v.record,v.groupBy));
     const step = previous && previous.rows===v.rows && previous.layout===v.layout &&
       previous.selected!==v.selected && !unfold && !folded.size && !arrived;
@@ -398,33 +453,43 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         <div class="dg-section-row"><span class="dg-cell-key">Phase</span>${choice('phase',phases,phase)}</div>
         <div class="dg-section-row"><span class="dg-cell-key">Density</span>${choice('density',['comfortable','compact'],density)}</div></div>
       <h3 class="dg-section-title">Keys</h3><div class="dg-section-body">${[['⌘K','Search everything'],['/','Filter this view'],['J K','Step through records'],
-        ['A','Act on the record'],['M','Chat with the owner'],['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
+        ['A','Act on the record'],...(chatSession?[['M','Open chat']]:[]),['Esc','Back'],...v.actions.filter(x=>x.key).map(x=>[x.key.toUpperCase(),x.label])].map(([k,l])=>keyRow(k,l)).join('')}</div>` : '';
     const workspace = $('.dg-workspace');
     workspace.classList.toggle('has-detail',!!v.record || !!ui.chat);
     workspace.classList.toggle('detail-expanded',ui.expanded);
-    // The control strip, the same on every lens: the agents, always first and
-    // always in the same place, then what this application lets you start, each
-    // with its key.
-    // Speaking and reporting are how participants work together, not buttons.
-    const visibleActions = v.actions.filter(x=>!x.unavailable && !x.thread && !x.presence);
+    // The control strip, the same on every lens: the agents/copilot button first,
+    // then what this application lets you start, each with its key.
+    const visibleActions = v.actions.filter(x=>!x.unavailable && !x.presence);
     const nextActionsKey = JSON.stringify(visibleActions.map(x=>[x.id,x.label,x.key,!!x.input?.length]));
     if (nextActionsKey !== actionsKey) {
       actionsKey = nextActionsKey;
       $('.dg-controls-actions').innerHTML = visibleActions.map(x=>button('invoke',x.id,
         face(x)+(x.key?`<kbd>${esc(x.key.toUpperCase())}</kbd>`:''),'dg-tool','data-target=""')).join('');
     }
-    // Who is connected is always one press away: each a state mark (what they
-    // say they are doing) and an id. Pressing one opens a chat with them. What
-    // they said that is not yet read is counted beside them and marks the button.
-    // The last row says how anything else joins; nothing is registered first.
-    const news = others.reduce((n,p)=>n+unread(p),0);
+    const hasSolo = !!(chatSession && (!others.length || chatView?.turnsFor(null).length));
+    const news = others.reduce((n,p)=>n+unread(p.id),0) + (hasSolo ? unread(SOLO) : 0);
     const tally = {};
-    for (const p of others) tally[p.state] = (tally[p.state] || 0)+1;
-    $('.dg-controls-agents').innerHTML = others.length || v.connect ? button('roster','',icon('agents',20),'dg-tool dg-tool-icon'+(news?' has-unread':''),
-        hint(['Connected',...Object.entries(tally).map(([state,n])=>n+' '+v.signals[state].toLowerCase()),...(news?[news+' new']:[])].join(', '))+` aria-expanded="${ui.roster}"`)+
-      (ui.roster?`<div class="dg-popover dg-roster"><div class="dg-section-body">${others.map(p=>button('chat',p.id,
-        `${mini(p.state)}<span class="dg-id">${esc(p.id)}</span>${unread(p)?`<span class="dg-cell-value dg-unread">${unread(p)}</span>`:''}`,
-        'dg-section-row',hint('Chat with '+p.id+', '+v.signals[p.state].toLowerCase()+(unread(p)?', '+unread(p)+' new':'')))).join('')}${
+    for (const p of others) { const st = pState(p); tally[st] = (tally[st] || 0)+1; }
+    const soloChat = chatSession && !others.length && !v.connect;
+    $('.dg-controls-agents').innerHTML = soloChat
+      ? button('chat','',icon('agents',20),'dg-tool dg-tool-icon'+(news?' has-unread':''),
+          hint('Chat'+(news?', '+news+' new':''))+' '+pressed(ui.chat===SOLO))
+      : others.length || v.connect ? button('roster','',icon('agents',20),'dg-tool dg-tool-icon'+(news?' has-unread':''),
+        hint(['Connected',...Object.entries(tally).map(([state,n])=>n+' '+sigText(state).toLowerCase()),...(news?[news+' new']:[])].join(', '))+` aria-expanded="${ui.roster}"`)+
+      (ui.roster?`<div class="dg-popover dg-roster"><div class="dg-section-body">${
+        hasSolo
+          ? button('chat','',`${mini(chatView?.state || 'idle')}<span class="dg-id">Assistant</span>${unread(SOLO)?`<span class="dg-cell-value dg-unread">${unread(SOLO)}</span>`:''}`,
+              'dg-section-row',hint('Chat with Assistant'+(unread(SOLO)?', '+unread(SOLO)+' new':'')))
+          : ''}${others.map(p=>{
+        const st = pState(p), stLabel = sigText(st);
+        return chatSession
+          ? button('chat',p.id,`${mini(st)}<span class="dg-id">${esc(p.id)}</span>${unread(p.id)?`<span class="dg-cell-value dg-unread">${unread(p.id)}</span>`:''}`,
+              'dg-section-row',hint('Chat with '+p.id+', '+stLabel.toLowerCase()+(unread(p.id)?', '+unread(p.id)+' new':'')))
+          : p.on && ctx.resolve(p.on)
+            ? button('link',p.on,`${mini(st)}<span class="dg-id">${esc(p.id)}</span><span class="dg-cell-value">${esc(p.on)}</span>`,
+                'dg-section-row',hint(p.id+', '+stLabel.toLowerCase()))
+            : `<div class="dg-section-row">${mini(st)}<span class="dg-id">${esc(p.id)}</span><span class="dg-cell-value">${esc(p.note || say(stLabel))}</span></div>`;
+      }).join('')}${
         v.connect?button('joining','',`<span class="dg-name">${esc(v.connect.title)}…</span>`,'dg-section-row dg-add',`aria-expanded="${ui.joining}"`)+
           (ui.joining?`${v.connect.text?`<div class="dg-section-row is-text"><span class="dg-cell-key">${esc(v.connect.text)}</span></div>`:''}${
             (v.connect.rows || []).map(([label,value])=>button('copy',value,`<span class="dg-cell-key">${esc(label)}</span><span class="dg-cell-value">${esc(value)}</span>`,
@@ -481,13 +546,15 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       }
     }
     const detail = $('.dg-inspector');
-    const showing = v.record || people.get(ui.chat);
+    const showing = !!(v.record || (chatSession && ui.chat));
     detail.hidden = !showing;
     // Repaint the explorer only when what it shows changed, so a live refresh
     // elsewhere never disturbs typing, focus or scroll here.
     const owner = v.record?.owner ? people.get(v.record.owner) : null;
-    const ownerState = ui.owner ? others : (owner ? [owner.kind, unread(owner)] : null);
-    const paint = showing ? JSON.stringify([v.record,people.get(ui.chat),ownerState,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
+    const ownerState = ui.owner ? others : (owner ? [owner.kind, unread(owner.id)] : (chatSession && !others.length ? unread(SOLO) : null));
+    const chatPerson = ui.chat && !isSolo(ui.chat) ? people.get(ui.chat) : null;
+    const chatKey = ui.chat && chatView ? [chatRev, ui.asks, ui.chat, ui.chatPending, chatPerson?.state, chatPerson?.note, chatPerson?.on] : null;
+    const paint = showing ? JSON.stringify([v.record,chatKey,ownerState,v.position,v.rows.length,ui.expanded,ui.chat,ui.menu,ui.owner,ui.banner,ui.note,ui.pending,
       ui.armed && !ui.armed.modal && [ui.armed.plan.id,ui.armed.error,ui.armed.picked],ui.armed?0:Math.floor(ctx.now/60000)]) : '';
     if (paint!==painted) {
       // A chat stays at its newest turn unless the reader has scrolled back.
@@ -501,6 +568,16 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     }
     const pen = writing && showing && $('.dg-compose textarea');
     if (pen && document.activeElement!==pen) { pen.focus({preventScroll:true}); pen.setSelectionRange(...writing); }
+    else if (armInput && showing) {
+      const sel = armInput.ask
+        ? `.dg-arm[data-ask-id="${CSS.escape(armInput.ask)}"] [name="${CSS.escape(armInput.name)}"]`
+        : `.dg-arm:not([data-ask-id]) [name="${CSS.escape(armInput.name)}"]`;
+      const el = $(sel);
+      if (el && document.activeElement!==el) {
+        el.focus({preventScroll:true});
+        if (armInput.sel) el.setSelectionRange(...armInput.sel);
+      }
+    }
     if (focused?.matches?.('.dg-detail-title') && wasInside && showing) {
       $('.dg-detail-title').focus({preventScroll:true});
     } else if (focus && !focus.isConnected) {
@@ -518,11 +595,49 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
     else if (state === 'offline') notice('Offline','error');
     else if (state === 'connected') $('.dg-controls-status')?.replaceChildren();
   });
+  if (chatApi) {
+    try {
+      chatSession = await connectChat(chatApi, cv => {
+        if (destroyed) return;
+        const epochChanged = chatSeqSeen >= 0 && cv.epoch !== chatEpochSeen;
+        if (epochChanged) {
+          ui.read = {};
+          ui.asks = {};
+          ui.thoughts.clear();
+          notifiedReplies.clear();
+        }
+        const isInit = chatSeqSeen < 0 || epochChanged;
+        chatView = cv;
+        chatEpochSeen = cv.epoch;
+        chatRev++;
+        let latest = null;
+        for (const t of cv.turns) {
+          const target = t.to || SOLO;
+          for (const it of t.items) {
+            if (it.kind!=='text' || !it.text) continue;
+            if (it.state==='working' || t.state==='working') continue;
+            const key = `${t.id}\0${it.id}`;
+            if (notifiedReplies.has(key)) continue;
+            notifiedReplies.add(key);
+            if (!isInit && ui.chat !== target) latest = {text:it.text, state:t.state, target};
+          }
+        }
+        if (latest) notice(latest.text, latest.state, chatAttr(latest.target), 'chat', chatLabel(latest.target));
+        chatSeqSeen = cv.seq;
+        if (session) scheduleDraw(session.client.read());
+      }, e => notice(e.message));
+    } catch (e) {
+      // Optional decoupled ChatApi: a chat runtime outage degrades gracefully instead of taking down the domain workbench.
+      chatSession = null;
+      chatBootError = e?.message || 'Chat unavailable';
+    }
+  }
   const client = session.client;
   // The first paint ran before the connection existed; names resolve from here on.
   previous = undefined;
   draw(client.read());
-  const tick = setInterval(()=>scheduleDraw(client.read()),30000);
+  if (chatBootError) notice(chatBootError, 'error');
+  const tick = setInterval(()=>{ if (!destroyed) scheduleDraw(client.read()); },30000);
 
   // Search keeps the caret in the field. Arrows move a highlight, Enter opens it.
   function mark(next) {
@@ -541,7 +656,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   }
   function list(limit=40) {
     const q = $('.dg-palette-input').value;
-    if (limit===40) results = [...client.search(q), ...settingItems(q)];
+    if (limit===40) results = [...client.search(q).filter(x=>chatSession || x.type!=='participant'), ...settingItems(q)];
     $('.dg-palette-list').innerHTML =
       button('results',q,'<span>Search all records'+(q?' for “'+esc(q)+'”':'')+'</span><small>↵</small>','dg-palette-item')+
       results.slice(0,limit).map((x,i)=>button('pick',i,x.type==='action' && x.target
@@ -574,26 +689,22 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   async function send(a, options) {
     if (sending) return;
     sending=true;
-    ui.pending = a.thread ? 'say' : a.target===null ? null : a.id;
+    ui.pending = a.target===null ? null : a.id;
     draw(client.read());
     try {
       const before = client.read().selected;
-      if (a.thread) ui.follow = true;
       await session.invoke(a,options);
       // What a workspace action made is the record its notice names and opens.
       const made = a.target===null && client.read().selected!==before ? client.read().selected : null, id = a.target ?? made;
-      if (a.thread) delete ui.drafts[options?.input?.to ?? ui.chat]; else notice(a.label,client.record(id)?.signal,id);
+      notice(a.label,client.record(id)?.signal,id);
     } catch (e) { notice(e.message); }
-    finally {
+      finally {
       sending=false;
       ui.pending=null;
-      // Saying something is not acting on the record: a decision being confirmed stays armed.
-      if (!a.thread) {
-        if (ui.armed?.modal) dialog.close();
-        ui.armed=null;
-      }
+      if (destroyed) return;
+      if (ui.armed?.modal) dialog.close();
+      ui.armed=null;
       draw(client.read());
-      if (a.thread && !dialog.open) $('.dg-compose textarea')?.focus({preventScroll:true});
     }
   }
   function run(a) {
@@ -619,16 +730,19 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       // Groups selects the layout; pressed again it asks what to group by.
       case 'groups': if (v.layout!=='groups') break; ui.grouping=!ui.grouping; ui.roster=ui.account=false; return draw(v);
       case 'group': ui.grouping=false; folded.clear(); break;
-      // A chat is with a participant. Pressing the same one again shuts it; `open` only ever opens.
+      // Chat over decoupled ChatApi. Pressing the same target again shuts it; `open` only ever opens.
       case 'chat': {
+        if (!chatSession) return;
         ui.roster = ui.joining = false;
-        ui.chat = data.open || ui.chat!==value ? value : null;
+        const nextTarget = value ? value : SOLO;
+        ui.chat = data.open || ui.chat!==nextTarget ? nextTarget : null;
         ui.follow = true;
         draw(v);
         return ui.chat ? $('.dg-compose textarea')?.focus({preventScroll:true}) : $('.dg-detail-title')?.focus({preventScroll:true});
       }
       // Through who is connected, while only a chat is open.
       case 'earlier': case 'later': {
+        if (!chatSession) return;
         const all = v.participants.filter(p=>!p.you), to = all[all.findIndex(p=>p.id===ui.chat)+(cmd==='later'?1:-1)];
         return to ? dispatch('chat',to.id,{open:true}) : undefined;
       }
@@ -645,9 +759,37 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         return navigator.clipboard?.writeText ? navigator.clipboard.writeText(value).then(()=>done(true),()=>done(false)) : done(false);
       }
       case 'say': {
-        const text = (ui.drafts[ui.chat] || '').trim();
-        if (!v.say || !ui.chat || !text) return $('.dg-compose textarea')?.focus();
-        return send(client.prepare(v.say.id,null),{input:{to:ui.chat,text,...(v.selected?{about:v.selected}:{})}});
+        const target = ui.chat || (value ? value : SOLO);
+        const text = (ui.drafts[target] || '').trim();
+        if (!chatSession || ui.chatPending || !text) return $('.dg-compose textarea')?.focus();
+        ui.chatPending = true;
+        ui.follow = true;
+        draw(v);
+        return chatSession.send({to:isSolo(target)?undefined:target, text, ...(v.selected?{about:v.selected}:{})})
+          .then(()=>{ delete ui.drafts[target]; })
+          .catch(e=>notice(e.message))
+          .finally(()=>{ ui.chatPending=false; if (destroyed) return; draw(client.read()); if (!dialog.open) $('.dg-compose textarea')?.focus({preventScroll:true}); });
+      }
+      case 'stop': {
+        if (!chatSession?.canStop || !value) return;
+        return chatSession.stop(value).catch(e=>notice(e.message));
+      }
+      case 'ask-choose': {
+        const id = data.item;
+        if (!id) return;
+        ui.asks[id] = {...(ui.asks[id] || {}), [data.name]: value};
+        draw(v);
+        $(`.dg-arm[data-ask-id="${CSS.escape(id)}"] [data-cmd=ask-choose][data-name="${CSS.escape(data.name)}"][data-value="${CSS.escape(value)}"]`)?.focus({preventScroll:true});
+        return;
+      }
+      case 'answer': {
+        if (!chatSession?.canAnswer || !value) return;
+        const item = chatView?.turns.flatMap(t=>t.items).find(it=>it.id===value && it.state==='blocked');
+        if (!item) return;
+        let checked;
+        try { checked = checkInput({input:item.input || []}, ui.asks[value] || {}); }
+        catch (e) { return notice(e.message); }
+        return chatSession.answer(value, checked).then(()=>{ delete ui.asks[value]; if (!destroyed) draw(client.read()); }).catch(e=>notice(e.message));
       }
       // Leaving the explorer leaves whatever it shows.
       case 'close': ui.chat = null; break;
@@ -732,26 +874,37 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
   on(root,'input',e=>{
     if (e.target===filter) dispatch('filter',filter.value);
     if (e.target.matches('.dg-palette-input')) list();
-    if (ui.armed && e.target.closest('.dg-arm') && e.target.name) ui.armed.values[e.target.name]=e.target.value;
-    if (e.target.closest('.dg-compose')) { ui.drafts[ui.chat]=e.target.value; e.target.rows=lines(e.target.value); }
+    if (e.target.closest('.dg-arm[data-ask-id]') && e.target.dataset?.askItem) {
+      const id = e.target.dataset.askItem;
+      ui.asks[id] = {...(ui.asks[id] || {}), [e.target.name]: e.target.type==='number' ? (e.target.value===''?'':Number(e.target.value)) : e.target.value};
+    } else if (ui.armed && e.target.closest('.dg-arm') && e.target.name) ui.armed.values[e.target.name]=e.target.value;
+    if (e.target.closest('.dg-compose')) { ui.drafts[ui.chat || SOLO]=e.target.value; e.target.rows=lines(e.target.value); }
   });
+  root.addEventListener('toggle',e=>{
+    const id = e.target?.dataset?.thoughtId;
+    if (id) { if (e.target.open) ui.thoughts.add(id); else ui.thoughts.delete(id); }
+  },{capture:true,signal:events.signal});
   // The event is queued. A form opened since then belongs to a newer dialog.
   on(dialog,'close',()=>{ if (!dialog.open && ui.armed?.modal) ui.armed=null; });
   on(window,'keydown',e=>{
     if (e.isComposing || e.defaultPrevented) return;
     const field = e.target.closest?.('.dg-arm');
-    // In a thread, Enter sends and Shift+Enter breaks the line. Escape leaves the field, not the record.
-    if (e.target.closest?.('.dg-compose')) {
+    // In chat, Enter sends and Shift+Enter breaks the line. Escape leaves the field, not the record.
+    if (e.target.matches?.('.dg-compose textarea')) {
       if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); return dispatch('say'); }
       if (e.key==='Escape') { e.preventDefault(); return $('.dg-detail-title')?.focus({preventScroll:true}); }
     }
     if (field) {
-      if (e.key==='Enter' && !e.shiftKey && e.target.matches('input,textarea')) { e.preventDefault(); return dispatch('confirm'); }
+      const askId = field.dataset.askId;
+      if (e.key==='Enter' && !e.shiftKey && e.target.matches('input,textarea')) {
+        e.preventDefault();
+        return askId ? dispatch('answer',askId) : dispatch('confirm');
+      }
       if (e.key.startsWith('Arrow') && e.target.matches('.dg-choice-opt')) {
         e.preventDefault();
         const options=[...e.target.parentElement.children];
         const to=options[(options.indexOf(e.target)+(/Up|Left/.test(e.key)?-1:1)+options.length)%options.length];
-        return dispatch('choose',to.dataset.value,to.dataset);
+        return askId ? dispatch('ask-choose',to.dataset.value,to.dataset) : dispatch('choose',to.dataset.value,to.dataset);
       }
     }
     if (dialog.open) {
@@ -783,7 +936,7 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
       return;
     }
     if (!shortcuts || field || e.ctrlKey || e.altKey || e.metaKey || e.target.matches('input,textarea,select') || e.target.isContentEditable) return;
-    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next'],['a','act'],['m','compose']]).get(e.key);
+    const cmd = new Map([[':','palette'],['/','focus'],['j','next'],['k','previous'],['[','previous'],[']','next'],['a','act'],...(chatSession?[['m','compose']]:[])]).get(e.key);
     // A core action's own key, the one shown on its button.
     const core = !cmd && client.read().actions.find(x=>x.key===e.key && !x.unavailable);
     if (core) { e.preventDefault(); return run(client.prepare(core.id,null)); }
@@ -794,11 +947,14 @@ export async function mountWorkbench(root, api, {name='Workspace',storagePrefix=
         filter.focus();
       // The key reaches the primary action. Invoking it stays a second, visible step.
       } else if (cmd==='act') $('[data-slot=gate] [data-cmd=invoke]')?.focus();
-      // `m` talks to whoever owns the open record; with nobody to talk to yet, it asks who.
-      else if (cmd==='compose') { const to = $('[data-slot=header] [data-cmd=chat]')?.dataset.value ?? client.read().participants.find(p=>p.id===ui.chat)?.id;
-        if (to) dispatch('chat',to,{open:true}); else dispatch('roster'); }
+      // `m` opens chat when ChatApi is attached (targeting open record's owner, or solo assistant).
+      else if (cmd==='compose') {
+        const btn = $('[data-slot=header] [data-cmd=chat]');
+        const to = btn ? (btn.dataset.value || SOLO) : (client.read().participants.find(p=>p.id===ui.chat)?.id ?? (!client.read().participants.some(p=>!p.you) ? SOLO : null));
+        if (to) dispatch('chat',chatAttr(to),{open:true}); else dispatch('roster');
+      }
       else dispatch(cmd);
     }
   });
-  return {client,dispatch,refresh:session.refresh,destroy(){unmountStage();if(rafId)cancelAnimationFrame(rafId);events.abort();clearTimeout(timer);clearInterval(tick);session.close();root.replaceChildren();}};
+  return {client,dispatch,refresh:session.refresh,destroy(){destroyed=true;unmountStage();if(rafId)cancelAnimationFrame(rafId);events.abort();clearTimeout(timer);clearInterval(tick);chatSession?.close();session.close();root.replaceChildren();}};
 }

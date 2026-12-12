@@ -88,13 +88,11 @@ export interface TerminalSize {
  * Pure terminal interaction state machine over one `Connection`.
  *
  * Keys: `1–9` lenses, `j`/`k` select, `enter` inspect, `up`/`down` scroll detail,
- * `a`/`x` record actions (including ownership ops), `m` message the open record's
- * owner (or ask whom), `o` linked records, `g` table or group-by drawer,
- * `/` filter, `:` search (lenses, records, actions, participants), `f` signal,
- * `?` keys, `escape` back, `q` quit, plus any workspace core-action `key`.
+ * `a`/`x` record actions (including ownership ops), `o` linked records,
+ * `g` table or group-by drawer, `/` filter, `:` search (lenses, records, actions),
+ * `f` signal, `?` keys, `escape` back, `q` quit, plus any workspace core-action `key`.
  *
- * Explorer renders `activity` (record transitions only) and, when the record's
- * owner is a connected non-you participant, a separate `chat with <id>` block.
+ * Explorer renders `activity` (record transitions only).
  */
 export interface Terminal {
   press(key: TerminalKey): 'quit' | Promise<void> | null | undefined;

@@ -14,7 +14,7 @@ Exit codes: `0` ok, `1` drift or refused, `2` usage error.
 
 | target     | generated (brand-aware, via `loadTokens` + `generateOutputs`) | copied from `dist/` |
 |------------|------------------------------------|---------------------|
-| `web`      | `tokens.css` `tokens.ts` `states.json` | `grammar.css` `grammar.js` `client.js` `workbench.js` `workbench.css` `http.js` + their declarations |
+| `web`      | `tokens.css` `tokens.ts` `states.json` | `grammar.css` `grammar.js` `client.js` `chat.js` `workbench.js` `workbench.css` `http.js` + their declarations |
 | `terminal` | `states.json` `tokens.ts` | `terminal.js` `terminal-host.js` `cli.js` `mcp.js` `http.js` `client.js` `grammar.js` + their declarations |
 | `swift`    | `tokens.swift` | |
 | `rust`     | `tokens.rs` | |

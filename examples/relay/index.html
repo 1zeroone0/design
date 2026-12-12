@@ -13,6 +13,7 @@
   <script type="module">
     import { mountWorkbench } from '../../dist/workbench.js';
     import { remote, realtime } from '../../dist/http.js';
+    import { createRelayChat } from '../../examples/relay/chat.js';
 
     const params = new URLSearchParams(location.search);
     const root = document.querySelector('#app');
@@ -22,8 +23,9 @@
       const api = location.pathname === '/'
         ? (params.get('transport') === 'ws' ? realtime('/ws') : remote())
         : (await import('./core.js')).createCore();
+      const chat = params.get('chat') === 'off' ? undefined : createRelayChat(api);
       const ui = await mountWorkbench(root, api, {
-        name:'Relay', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}
+        name:'Relay', storagePrefix:'relay', lensIcons:{replay:'history',release:'upload'}, ...(chat ? { chat } : {})
       });
       if (params.has('view')) ui.dispatch('lens',params.get('view'));
       if (params.get('layout')==='table') ui.dispatch('table');

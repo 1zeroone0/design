@@ -22,16 +22,16 @@ test('Relay seeds who is connected; the contract has no agent records and no age
   const s=fixedCore().snapshot();
   assert.equal(s.revision,1,'seeded participants are not a change');
   assert.deepEqual(s.participants,[
-    {id:'Operator',kind:'human',state:'idle',you:true,chat:[]},
-    {id:'atlas',kind:'agent',state:'blocked',on:'RUN-184',note:'Waiting on the mismatch',chat:[]},
-    {id:'echo',kind:'agent',state:'working',on:'RUN-197',note:'Replaying the write log',chat:[]}]);
+    {id:'Operator',kind:'human',state:'idle',you:true},
+    {id:'atlas',kind:'agent',state:'blocked',on:'RUN-184',note:'Waiting on the mismatch'},
+    {id:'echo',kind:'agent',state:'working',on:'RUN-197',note:'Replaying the write log'}]);
   assert.ok(s.records.every(r=>r.kind!=='agent' && r.id.startsWith('RUN-')),'every record is a run');
   assert.deepEqual(s.lenses.map(l=>l.id),['replay','release']);
   assert.deepEqual(views.map(v=>v.id),['inbox']);
   assert.deepEqual(s.columns,['title','status','age','owner','Service','Region']);
   assert.deepEqual(s.connect,{title:'Plug in an agent',text:'It joins by connecting under any name, and appears here when it does.',
     rows:[['MCP','node examples/relay/mcp.mjs <name>'],['API','/<name>/api']]});
-  assert.deepEqual(s.actions.map(a=>[a.id,!!a.thread,!!a.presence]),[['replay.start',false,false],['say',true,false],['report',false,true]]);
+  assert.deepEqual(s.actions.map(a=>[a.id,!!a.presence]),[['replay.start',false],['report',true]]);
   assert.deepEqual(lintSnapshot(s),[],'Relay composes cleanly');
 });
 
@@ -42,7 +42,7 @@ test('presence is derived: a participant exists from its first call under a name
   const first=core.snapshot('nova');
   assert.equal(first.revision,2);
   assert.deepEqual(heard,[2],'subscribers hear the arrival');
-  assert.deepEqual(person(first,'nova'),{id:'nova',kind:'agent',state:'idle',you:true,chat:[]});
+  assert.deepEqual(person(first,'nova'),{id:'nova',kind:'agent',state:'idle',you:true});
   assert.deepEqual(first.principal,{id:'nova',label:'nova',kind:'agent'});
   assert.equal(core.snapshot('nova').revision,2,'a second read is not an arrival');
   core.catalog('lumen');
@@ -57,14 +57,14 @@ test('report: any of the five states, on a record that exists; it changes no rec
   const core=fixedCore();
   const before=core.snapshot().records;
   const after=core.invoke({id:'report',target:null,input:{state:'error',on:'RUN-182',note:'Restore fails'}},'echo');
-  assert.deepEqual(person(after,'echo'),{id:'echo',kind:'agent',state:'error',on:'RUN-182',note:'Restore fails',you:true,chat:[]});
+  assert.deepEqual(person(after,'echo'),{id:'echo',kind:'agent',state:'error',on:'RUN-182',note:'Restore fails',you:true});
   assert.equal(after.revision,2);
   assert.deepEqual(after.records.map(r=>[r.version,r.history.length]),before.map(r=>[r.version,r.history.length]));
   assert.equal(codeOf(()=>core.invoke({id:'report',target:null,input:{state:'waiting'}},'echo')),'invalid_input');
   assert.equal(codeOf(()=>core.invoke({id:'report',target:null,input:{state:'done',on:'RUN-000'}},'echo')),'invalid_input');
   // Reporting without a record or note clears them.
   assert.deepEqual(person(core.invoke({id:'report',target:null,input:{state:'done'}},'echo'),'echo'),
-    {id:'echo',kind:'agent',state:'done',you:true,chat:[]});
+    {id:'echo',kind:'agent',state:'done',you:true});
   // A person reports the same way.
   assert.equal(person(core.invoke({id:'report',target:null,input:{state:'working',on:'RUN-191'}}),'Operator').state,'working');
 });
@@ -117,53 +117,22 @@ test('what an operation requires is its own rule: an agent never decides, whoeve
   assert.ok(core.snapshot().records.every(r=>r.actions.every(a=>!a.unavailable)),'the operator has nothing withheld');
 });
 
-test('say: chat is between two participants, optionally about a record; it changes no record',()=>{
-  const core=fixedCore();
-  const say=offer(core.snapshot('atlas'),null,'say');
-  assert.deepEqual(say.input.map(f=>[f.name,f.type,f.required??true]),[['to','choice',true],['text','text',true],['about','text',false]]);
-  assert.deepEqual(say.input[0].options.map(o=>o.value),['Operator','echo'],'the others, not yourself');
-  const versions=()=>core.snapshot().records.map(r=>[r.version,r.history.length]);
-  const before=versions();
-  core.time.now=T0+60000;
-  core.invoke({id:'say',target:null,input:{to:'Operator',text:'The index is one short.',about:'RUN-184'}},'atlas');
-  core.time.now=T0+120000;
-  core.invoke({id:'say',target:null,input:{to:'atlas',text:'Retry it.'}});
-  core.invoke({id:'say',target:null,input:{to:'echo',text:'Keep going.'}});
-  assert.deepEqual(versions(),before,'nothing said is a transition');
-  assert.equal(core.revision(),4);
-  // Each side reads the same conversation, oldest first, without `to`.
-  const chat=[{at:T0+60000,by:'atlas',kind:'agent',text:'The index is one short.',rev:2,about:'RUN-184'},
-    {at:T0+120000,by:'Operator',kind:'human',text:'Retry it.',rev:3}];
-  assert.deepEqual(person(core.snapshot(),'atlas').chat,chat);
-  assert.deepEqual(person(core.snapshot('atlas'),'Operator').chat,chat);
-  assert.deepEqual(person(core.snapshot('atlas'),'echo').chat,[],'a third party hears nothing');
-  assert.equal(person(core.snapshot('echo'),'Operator').chat[0].text,'Keep going.');
-  // Text may be 4000 characters; about must name a record; to must be someone else connected.
-  core.invoke({id:'say',target:null,input:{to:'echo',text:'x'.repeat(4000)}});
-  const bad=input=>codeOf(()=>core.invoke({id:'say',target:null,input}));
-  assert.equal(bad({to:'echo',text:'x'.repeat(4001)}),'invalid_input');
-  assert.equal(bad({to:'echo',text:'Hi',about:'RUN-000'}),'invalid_input');
-  assert.equal(bad({to:'Operator',text:'Hi'}),'invalid_input');
-  assert.equal(bad({to:'ghost',text:'Hi'}),'invalid_input');
-  assert.equal(bad({to:'echo',text:'   '}),'invalid_input');
-});
-
-test('createKernel: seeded participants, owned kinds, and nobody to talk to when alone',()=>{
+test('createKernel: seeded participants and owned kinds stay pure domain state (no chat mailbox)',()=>{
   const runs=[{id:'T-1',title:'Ship it',version:1,history:[]}];
   const kernel=createKernel({clock:()=>T0,ontology:{},records:()=>runs,ops:{},kind:()=>'task',
     describe:r=>({...r,status:'idle'}),owned:[{on:'task',when:r=>r.title!=='Done'}]});
   let s=kernel.snapshot('mira');
   assert.deepEqual(s.participants.map(p=>[p.id,p.kind]),[['mira','agent']],'only Operator is assumed human');
-  assert.deepEqual(s.actions.map(a=>a.id),['report'],'say needs someone else');
+  assert.deepEqual(s.actions.map(a=>a.id),['report']);
   assert.deepEqual(s.records[0].actions.map(a=>[a.id,a.owns]),[['task.take','take']]);
   kernel.snapshot('Operator');
   s=kernel.snapshot('mira');
-  assert.deepEqual(s.actions.map(a=>a.id),['say','report']);
+  assert.deepEqual(s.actions.map(a=>a.id),['report']);
   runs[0].title='Done';
   assert.deepEqual(kernel.snapshot().records[0].actions,[],'`when` limits which records can have an owner');
   const seeded=createKernel({ontology:{},records:()=>[],ops:{},kind:()=>'x',describe:r=>r,
     participants:[{id:'Ada',kind:'human',state:'working',note:'Reviewing'}]});
-  assert.deepEqual(seeded.snapshot('Ada').participants,[{id:'Ada',kind:'human',state:'working',note:'Reviewing',you:true,chat:[]}]);
+  assert.deepEqual(seeded.snapshot('Ada').participants,[{id:'Ada',kind:'human',state:'working',note:'Reviewing',you:true}]);
   assert.equal(seeded.revision(),1);
 });
 
@@ -262,7 +231,7 @@ test('replay.start creates a run from typed workspace input',async()=>{
   const sent=[];
   const conn=await connect({snapshot:()=>core.snapshot(),invoke:r=>{sent.push(r);return core.invoke(r);}},()=>{});
   const view=conn.client.read();
-  assert.equal(view.say.id,'say');
+  assert.equal('say' in view,false,'domain kernel carries no chat mailbox');
   assert.equal('add' in view,false,'Inbox names no operation that adds to it');
   assert.deepEqual(conn.client.search('start replay').filter(e=>e.type==='action'),
     [{type:'action',id:'replay.start',label:'Start a replay',target:null}]);
@@ -327,7 +296,7 @@ test('errors carry a stable code',()=>{
 test('catalog() describes exactly the operations each participant may invoke',()=>{
   const core=fixedCore();
   const ids=catalog=>catalog.map(op=>op.id).sort();
-  const shared=['report','run.give','run.release','run.take','say'];
+  const shared=['report','run.give','run.release','run.take'];
   assert.deepEqual(core.catalog('Operator'),core.catalog(),'Operator is the default');
   assert.deepEqual(ids(core.catalog()),['replay.start','run.allow','run.answer','run.ask','run.decline','run.pause','run.resume','run.retry',...shared].sort());
   assert.deepEqual(ids(core.catalog('atlas')),['replay.start','run.ask','run.pause','run.resume','run.retry',...shared].sort(),'no human-only operations');
